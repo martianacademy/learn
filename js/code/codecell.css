@@ -1,0 +1,33 @@
+/* Python code cell — uses only the design-token variables from docs/ARCHITECTURE.md */
+.mal-cc{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font:13px/1.5 var(--sans);color:var(--text);margin:16px 0}
+.mal-cc-head{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mal-cc-title{font-weight:600;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mal-cc-tag{font:11px var(--mono);color:var(--dim);border:1px solid var(--line2);border-radius:999px;padding:0 7px}
+.mal-cc-spacer{flex:1}
+.mal-cc-btn{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:5px 11px;font:12px var(--sans);color:var(--text);cursor:pointer;white-space:nowrap}
+.mal-cc-btn:hover:not(:disabled){border-color:var(--accent)}
+.mal-cc-btn:disabled{opacity:.4;cursor:default}
+.mal-cc-btn:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+.mal-cc-run{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.mal-cc-code{display:block;width:100%;box-sizing:border-box;margin:0;border:0;border-bottom:1px solid var(--line);background:var(--bg);color:var(--text);
+  font:13px/1.6 var(--mono);padding:12px 14px;resize:vertical;outline:none;tab-size:4;white-space:pre;overflow:auto;min-height:60px}
+.mal-cc-code:focus{box-shadow:inset 2px 0 0 var(--accent)}
+.mal-cc-status{padding:6px 14px;font-size:12px;color:var(--muted);white-space:pre-wrap}
+.mal-cc-status.bad{color:var(--bad)}
+.mal-cc-banner{margin:0 14px 10px;padding:8px 12px;border-radius:8px;border:1px solid var(--line2);font-size:13px;white-space:pre-wrap}
+.mal-cc-banner.pass{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.mal-cc-banner.fail{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.mal-cc-banner[hidden],.mal-cc-visual[hidden],.mal-cc-out[hidden]{display:none}
+.mal-cc-visual{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.mal-cc-chart{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px 4px;min-width:0}
+.mal-cc-chart canvas{display:block;width:100%;height:220px}
+.mal-cc-cap{font:11px var(--mono);color:var(--muted);margin-bottom:4px;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.mal-cc-matrix{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow-x:auto;min-width:0}
+.mal-cc-brackets{display:inline-block;border-left:1.5px solid var(--muted);border-right:1.5px solid var(--muted);border-radius:4px;padding:2px 4px}
+.mal-cc-mtable{border-collapse:collapse;font:12.5px var(--mono)}
+.mal-cc-mtable td{padding:2px 9px;text-align:right;color:var(--text);white-space:nowrap}
+.mal-cc-out{margin:0 0 0;padding:10px 14px;border-top:1px solid var(--line);background:var(--bg);font:12.5px/1.55 var(--mono);
+  white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto}
+.mal-cc-stdout{color:var(--text)}
+.mal-cc-stderr{color:var(--warn)}
+.mal-cc-error{color:var(--bad)}

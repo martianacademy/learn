@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dev · Widgets</title>
+<link rel="icon" href="data:,">
+<style>
+/* Design tokens (normally from css/app.css; this page is standalone) */
+:root{
+  --bg:#0a0b0d;--panel:#101216;--panel2:#161920;--line:#1f232a;--line2:#2a2f38;
+  --text:#e7e9ee;--muted:#8a919c;--dim:#5b616b;--accent:#7aa2f7;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+main{max-width:1200px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:36px 0 8px;font-weight:600}
+p{color:var(--muted);margin:6px 0}
+code{font:12.5px var(--mono);background:var(--panel2);padding:1px 5px;border-radius:4px;color:var(--text)}
+.narrow{max-width:420px}
+#log{font:12px/1.6 var(--mono);color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;white-space:pre-wrap;margin-top:14px;max-height:160px;overflow:auto}
+</style>
+<link rel="stylesheet" href="../js/widgets/widgets.css">
+</head>
+<body>
+<main>
+  <h1>Widgets — dev test page</h1>
+  <p>Several independent instances of <code>mountWidget(el, name, config)</code> from <code>js/widgets/index.js</code>. Embedded widgets zoom with Ctrl/⌘ + scroll (plain scroll moves the page); the playground zooms with plain scroll.</p>
+  <p><button id="remount" type="button">destroy all + mount again</button> <span id="errcount" style="font:12px var(--mono)">console errors/warnings: 0</span></p>
+  <div id="log">onChange log:</div>
+
+  <h2>graph #1 — x + y = 5, x − y = 10</h2>
+  <div id="w-graph1"></div>
+
+  <h2>graph #2 — substitution (board example), height 460</h2>
+  <div id="w-graph2"></div>
+
+  <h2>graph #3 — read-only (editable: false, showSystem: false)</h2>
+  <div id="w-graph3"></div>
+
+  <h2>vectors</h2>
+  <div id="w-vectors"></div>
+
+  <h2>matrix</h2>
+  <div id="w-matrix"></div>
+
+  <h2>elimination</h2>
+  <div id="w-elim"></div>
+
+  <h2>narrow container (420px) — graph, stacked layout</h2>
+  <div id="w-narrow" class="narrow"></div>
+
+  <h2>playground (full four-tab lab)</h2>
+  <div id="w-playground"></div>
+</main>
+<script>
+// mirror console errors/warnings and uncaught errors onto the page (for checking without DevTools)
+(() => {
+  let n = 0;
+  const bump = (kind, msg) => {
+    n++;
+    const c = document.getElementById('errcount'); if (c) c.textContent = `console errors/warnings: ${n}`;
+    const l = document.getElementById('log'); if (l) l.textContent += `\n[${kind}] ${msg}`;
+  };
+  for (const k of ['error', 'warn']) { const orig = console[k].bind(console); console[k] = (...a) => { bump(k, a.map(String).join(' ')); orig(...a); }; }
+  window.addEventListener('error', e => bump('uncaught', e.message));
+  window.addEventListener('unhandledrejection', e => bump('rejection', String(e.reason)));
+})();
+</script>
+<script type="module">
+import { mountWidget } from '../js/widgets/index.js';
+const logEl = document.getElementById('log');
+const log = (name) => (state) => {
+  logEl.textContent += `\n${new Date().toLocaleTimeString()} ${name}: ${JSON.stringify(state).slice(0, 160)}`;
+  logEl.scrollTop = logEl.scrollHeight;
+};
+const $ = id => document.getElementById(id);
+// ?only=graph1,playground mounts just those (smaller page for testing); default: all
+const only = new URLSearchParams(location.search).get('only');
+const want = only ? new Set(only.split(',')) : null;
+const defs = {
+  graph1: () => mountWidget($('w-graph1'), 'graph', { items: ['x + y = 5', 'x - y = 10'], onChange: log('graph1') }),
+  graph2: () => mountWidget($('w-graph2'), 'graph', { items: ['10/(x+y) + 2/(x-y) = 4', '15/(x+y) - 5/(x-y) = -2'], height: 460, onChange: log('graph2') }),
+  graph3: () => mountWidget($('w-graph3'), 'graph', { items: ['y = 2x + 1', 'x + 2y <= 8', 'x >= 0', '(1, 3)'], editable: false, showSystem: false, height: 340 }),
+  vectors: () => mountWidget($('w-vectors'), 'vectors', { defs: ['u = (3, 1)', 'v = (1, 2)'], pair: ['u', 'v'], show: { combo: true, proj: true, para: false, span: false }, target: '(-1, 3)', onChange: log('vectors') }),
+  matrix: () => mountWidget($('w-matrix'), 'matrix', { m: ['2', '1', '1', '2'], t: 1, show: { grid: true, square: true, eig: true, vec: true }, lines: ['x + y = 2'], onChange: log('matrix') }),
+  elim: () => mountWidget($('w-elim'), 'elimination', { a: '2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3', op: 'solve', onChange: log('elim') }),
+  narrow: () => mountWidget($('w-narrow'), 'graph', { items: ['y = 2x + 1', 'y = -x + 4'], height: 320 }),
+  playground: () => mountWidget($('w-playground'), 'playground', { height: 640 }),
+};
+const ids = { graph1: 'w-graph1', graph2: 'w-graph2', graph3: 'w-graph3', vectors: 'w-vectors', matrix: 'w-matrix', elim: 'w-elim', narrow: 'w-narrow', playground: 'w-playground' };
+window.widgets = {};
+for (const [k, mount] of Object.entries(defs)) {
+  if (want && !want.has(k)) { const sec = $(ids[k]); sec.previousElementSibling.remove(); sec.remove(); continue; }
+  window.widgets[k] = mount();
+}
+// destroy() test: every container must be empty afterwards, then mount everything again
+$('remount').addEventListener('click', () => {
+  const left = [];
+  for (const [k, w] of Object.entries(window.widgets)) { w.destroy(); if ($(ids[k]).childElementCount) left.push(k); }
+  logEl.textContent += `\ndestroyed ${Object.keys(window.widgets).length} widgets; containers not empty: ${left.length ? left.join(', ') : 'none'}`;
+  for (const k of Object.keys(window.widgets)) window.widgets[k] = defs[k]();
+  logEl.textContent += `\nmounted again: ${Object.keys(window.widgets).join(', ')}`;
+});
+</script>
+</body>
+</html>

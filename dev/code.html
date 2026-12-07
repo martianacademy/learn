@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dev · Python code cells</title>
+<link rel="icon" href="data:,">
+<style>
+/* Design tokens (normally from css/app.css; this page is standalone) */
+:root{
+  --bg:#0a0b0d;--panel:#101216;--panel2:#161920;--line:#1f232a;--line2:#2a2f38;
+  --text:#e7e9ee;--muted:#8a919c;--dim:#5b616b;--accent:#7aa2f7;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+main{max-width:860px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:32px 0 0;font-weight:600}
+p{color:var(--muted);margin:6px 0}
+code{font:12.5px var(--mono);background:var(--panel2);padding:1px 5px;border-radius:4px;color:var(--text)}
+#stats{font:12px/1.6 var(--mono);color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;white-space:pre-wrap;margin-top:14px}
+</style>
+<link rel="stylesheet" href="../js/code/codecell.css">
+</head>
+<body>
+<main>
+  <h1>Python code cells — dev test page</h1>
+  <p>Each Run starts with a fresh namespace. <code>np</code>, <code>plot</code>, <code>scatter</code>, <code>log_metric</code>, <code>show_matrix</code> are always available.</p>
+  <div id="stats">runner: idle</div>
+
+  <h2>(a) Hello + NumPy</h2>
+  <div id="cell-a"></div>
+
+  <h2>(b) Check — starter passes</h2>
+  <div id="cell-b1"></div>
+  <h2>(b) Check — wrong starter fails</h2>
+  <div id="cell-b2"></div>
+
+  <h2>(c) Linear regression with gradient descent</h2>
+  <div id="cell-c"></div>
+
+  <h2>(d) Infinite loop — press Stop</h2>
+  <div id="cell-d"></div>
+</main>
+<script type="module">
+import { mountCodeCell, getRunner } from '../js/code/codecell.js';
+
+const results = (window.__cellResults = {});
+const mk = (id, opts) => mountCodeCell(document.getElementById(id), { ...opts, onResult: (r) => { results[id] = r; console.log('[result]', id, JSON.stringify(r)); } });
+
+mk('cell-a', { title: 'Hello, NumPy', code:
+`print("Hello from Python in your browser!")
+a = np.array([1, 2, 3])
+b = np.array([10, 20, 30])
+print("a + b =", a + b)
+print("a · b =", a @ b)
+M = np.array([[2, 1], [1, 2]])
+show_matrix(M, label="M")
+show_matrix(M @ M, label="M @ M")` });
+
+const dotCheck =
+`assert 'result' in dir(), "Create a variable called result."
+assert np.isclose(result, 32), f"result should be the dot product of u and v (1·4 + 2·5 + 3·6), but it is {result}."`;
+mk('cell-b1', { title: 'Your turn: dot product', check: dotCheck, code:
+`u = np.array([1, 2, 3])
+v = np.array([4, 5, 6])
+result = u @ v
+print(result)` });
+mk('cell-b2', { title: 'Your turn: dot product (wrong starter)', check: dotCheck, code:
+`u = np.array([1, 2, 3])
+v = np.array([4, 5, 6])
+result = (u * v)[0]   # wrong: only the first product
+print(result)` });
+
+mk('cell-c', { title: 'Train y = w·x + b', code:
+`rng = np.random.default_rng(0)
+x = rng.uniform(-3, 3, 200)
+y = 2.5 * x - 1.0 + rng.normal(0, 0.8, 200)   # true w = 2.5, b = -1.0
+
+w, b, lr = 0.0, 0.0, 0.01
+for step in range(300):
+    pred = w * x + b
+    err = pred - y
+    loss = np.mean(err ** 2)
+    w -= lr * 2 * np.mean(err * x)
+    b -= lr * 2 * np.mean(err)
+    log_metric("loss", step, loss)
+    for _ in range(20000): pass   # slow down a little so you can watch the chart
+
+print(f"learned w = {w:.3f}, b = {b:.3f}, final loss = {loss:.4f}")
+scatter(x, y, label="data")
+xs = np.linspace(-3, 3, 50)
+plot(xs, w * xs + b, label="fitted line")` });
+
+mk('cell-d', { title: 'Infinite loop', code:
+`i = 0
+while True:
+    i += 1
+    if i % 2_000_000 == 0:
+        print("still running…", i)` });
+
+const runner = getRunner();
+const stats = document.getElementById('stats');
+runner.subscribe((r) => {
+  const res = r.stats.resources ? r.stats.resources.filter((x) => /pyodide|python_stdlib|numpy/.test(x.name)) : [];
+  const sum = (k) => res.reduce((s, x) => s + (x[k] || 0), 0);
+  stats.textContent = `runner: ${r.status}${r.progress ? ' — ' + r.progress : ''}\nloads: ${r.stats.loads}  last load: ${r.stats.lastLoadMs ?? '–'} ms` +
+    (res.length ? `\ntransfer ${(sum('transfer') / 1e6).toFixed(2)} MB · encoded ${(sum('encoded') / 1e6).toFixed(2)} MB · decoded ${(sum('decoded') / 1e6).toFixed(2)} MB\n` +
+      res.map((x) => `  ${x.name}  transfer ${x.transfer}  encoded ${x.encoded}  ${x.ms} ms`).join('\n') : '');
+});
+</script>
+</body>
+</html>
