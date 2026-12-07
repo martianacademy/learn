@@ -6,8 +6,18 @@ import { VectorsWidget } from './vectors.js';
 import { MatrixWidget } from './matrix.js';
 import { EliminationWidget } from './elimination.js';
 import { Playground } from './playground.js';
+/* extra widgets, one registry file per track (see tracks/tN.js) */
+import t1 from './tracks/t1.js';
+import t2 from './tracks/t2.js';
+import t3 from './tracks/t3.js';
+import t4 from './tracks/t4.js';
+import t5 from './tracks/t5.js';
+import t6 from './tracks/t6.js';
+import t7 from './tracks/t7.js';
+import t8 from './tracks/t8.js';
 
-const WIDGETS = { graph: GraphWidget, vectors: VectorsWidget, matrix: MatrixWidget, elimination: EliminationWidget, playground: Playground };
+const WIDGETS = { graph: GraphWidget, vectors: VectorsWidget, matrix: MatrixWidget, elimination: EliminationWidget, playground: Playground,
+  ...t1, ...t2, ...t3, ...t4, ...t5, ...t6, ...t7, ...t8 };
 const CSS_URL = new URL('./widgets.css', import.meta.url).href;
 
 /* the shell links widgets.css in index.html; if a page forgot, add it once */

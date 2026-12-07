@@ -48,7 +48,7 @@ function widgetFallback(name, cfg = {}) {
     case 'vectors': return `Interactive vector diagram with ${(cfg.defs || []).map(esc).join(' and ') || 'vectors'}. Drag the arrow tips to change them.`;
     case 'matrix': return `Interactive matrix transformation${cfg.m ? ` for the matrix [${cfg.m.map(esc).join(', ')}]` : ''}. Watch the grid move.`;
     case 'elimination': return 'Step-by-step Gaussian elimination calculator.';
-    default: return 'Interactive tool.';
+    default: return esc(cfg.alt || 'Interactive tool.'); // new widgets: give config.alt a one-sentence description
   }
 }
 
