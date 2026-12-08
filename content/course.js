@@ -77,11 +77,11 @@ export const COURSE = {
       seoDescription: 'Just enough calculus to understand how machine learning models learn: rates of change, derivatives, the chain rule, gradients and gradient descent.',
       num: 5, title: 'Calculus for ML', blurb: 'Just enough calculus to understand how models learn.',
       lessons: [
-        L('calc-5-1-rate-of-change', 'rate-of-change', '5.1', 'Rate of change', 15),
-        L('calc-5-2-derivative-rules', 'derivative-rules-power-chain', '5.2', 'Derivative rules: power and chain', 20),
-        L('calc-5-3-gradient', 'partial-derivatives-and-gradient', '5.3', 'Partial derivatives and the gradient', 20),
-        L('calc-5-4-gradient-descent', 'gradient-descent', '5.4', 'Gradient descent', 20),
-        L('calc-5-5-computation-graphs', 'chain-rule-computation-graphs', '5.5', 'The chain rule on computation graphs', 25),
+        L('calc-5-1-rate-of-change', 'rate-of-change', '5.1', 'Rate of change', 15, 'ready'),
+        L('calc-5-2-derivative-rules', 'derivative-rules-power-chain', '5.2', 'Derivative rules: power and chain', 20, 'ready'),
+        L('calc-5-3-gradient', 'partial-derivatives-and-gradient', '5.3', 'Partial derivatives and the gradient', 20, 'ready'),
+        L('calc-5-4-gradient-descent', 'gradient-descent', '5.4', 'Gradient descent', 20, 'ready'),
+        L('calc-5-5-computation-graphs', 'chain-rule-computation-graphs', '5.5', 'The chain rule on computation graphs', 25, 'ready'),
       ],
     },
     {
@@ -90,10 +90,10 @@ export const COURSE = {
       seoDescription: 'The probability you need for machine learning: mean, variance, distributions, softmax and cross-entropy, in plain English with auto-checked practice.',
       num: 6, title: 'Probability for ML', blurb: 'Averages, spread, distributions, softmax and cross-entropy.',
       lessons: [
-        L('prob-6-1-mean-variance', 'mean-variance-standard-deviation', '6.1', 'Mean, variance and standard deviation', 15),
-        L('prob-6-2-distributions', 'probability-and-distributions', '6.2', 'Probability and distributions', 20),
-        L('prob-6-3-softmax', 'softmax', '6.3', 'Softmax', 15),
-        L('prob-6-4-cross-entropy', 'cross-entropy', '6.4', 'Cross-entropy', 20),
+        L('prob-6-1-mean-variance', 'mean-variance-standard-deviation', '6.1', 'Mean, variance and standard deviation', 15, 'ready'),
+        L('prob-6-2-distributions', 'probability-and-distributions', '6.2', 'Probability and distributions', 20, 'ready'),
+        L('prob-6-3-softmax', 'softmax', '6.3', 'Softmax', 15, 'ready'),
+        L('prob-6-4-cross-entropy', 'cross-entropy', '6.4', 'Cross-entropy', 20, 'ready'),
       ],
     },
     {
