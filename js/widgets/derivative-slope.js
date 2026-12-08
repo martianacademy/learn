@@ -2,7 +2,7 @@
    to the right, the secant line through P and Q with its rise/run, and the tangent line at P (the derivative).
    Config: { fn: 'x^2', fns: ['x^2', '2x+1', 'x^3-3x', 'sin'], a: 1, h: 1, tangent: true, editable, view, height, alt } */
 import { esc } from './lib/format.js';
-import { Base, stageHTML } from './base.js';
+import { Base, stageHTML, reducedMotion } from './base.js';
 import { fx, ensureStyle } from './calcprob-common.js';
 
 export const SLOPE_FUNCS = {
@@ -75,6 +75,7 @@ export class DerivativeSlopeWidget extends Base {
     this.refresh(); this.emit();
   }
   shrink() {
+    if (reducedMotion()) { this.setH(Math.sign(this.h || 1) * 0.01); return; }
     const tick = () => {
       if (Math.abs(this.h) <= 0.0101) { this._anim = 0; return; }
       this.setH(Math.abs(this.h) * 0.8 > 0.01 ? this.h * 0.8 : Math.sign(this.h) * 0.01);

@@ -19,7 +19,7 @@ export class Playground {
     root.classList.add('mal-pg');
     root.innerHTML = `
       <div class="mal-pg-head">
-        <div class="mal-pg-tabs" role="tablist">${TABS.map(([k, label]) => `<button type="button" role="tab" data-tab="${k}">${label}</button>`).join('')}</div>
+        <div class="mal-pg-tabs" role="tablist" aria-label="Playground tools">${TABS.map(([k, label]) => `<button type="button" role="tab" data-tab="${k}">${label}</button>`).join('')}</div>
         <div class="mal-pg-hint"></div>
         <button type="button" class="mal-link" data-act="reset" title="Start again with the examples">reset</button>
       </div>
@@ -30,7 +30,23 @@ export class Playground {
       if (b.dataset.tab) this.setTab(b.dataset.tab);
       else if (b.dataset.act === 'reset') this.reset();
     };
+    this.onKey = e => {
+      const b = e.target.closest('.mal-pg-tabs [role="tab"]');
+      if (!b) return;
+      const tabs = [...this.root.querySelectorAll('.mal-pg-tabs [role="tab"]')];
+      const i = tabs.indexOf(b);
+      let j = -1;
+      if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = tabs.length - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      this.setTab(tabs[j].dataset.tab);
+      tabs[j].focus();
+    };
     root.addEventListener('click', this.onClick);
+    root.addEventListener('keydown', this.onKey);
     this.build(this.load());
   }
   load() {
@@ -93,6 +109,7 @@ export class Playground {
     clearTimeout(this._t);
     for (const t of Object.values(this.tools)) t.destroy();
     this.root.removeEventListener('click', this.onClick);
+    this.root.removeEventListener('keydown', this.onKey);
     this.root.innerHTML = '';
   }
 }

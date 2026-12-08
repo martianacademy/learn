@@ -4,7 +4,7 @@
    Config: { surface: 'bowl' | 'stretched' | { a, b, c: [c₁, c₂], label }, surfaces: true (show the picker),
              lr: 0.1, start: [-4, 3], maxSteps: 40, arrow: true, editable, view, height, alt } */
 import { esc } from './lib/format.js';
-import { Base, stageHTML } from './base.js';
+import { Base, stageHTML, reducedMotion } from './base.js';
 import { fx, ensureStyle } from './calcprob-common.js';
 
 export const GD_SURFACES = {
@@ -101,6 +101,7 @@ export class GradientDescentWidget extends Base {
   run() {
     this.stop();
     if (this.done) this.reset();
+    if (reducedMotion()) { while (this.step()) {} return; }
     const tick = () => { this._timer = this.step() ? setTimeout(tick, 110) : 0; };
     tick();
   }

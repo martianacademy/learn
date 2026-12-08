@@ -2,6 +2,8 @@
 import { esc } from './lib/format.js';
 import { Plot } from './plot.js';
 
+export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export function stageHTML() {
   return `<div class="mal-stage">
     <canvas></canvas>

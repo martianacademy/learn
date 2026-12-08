@@ -8,7 +8,7 @@ import { $, $$, runAll } from './core/dom.js';
 import { esc } from './core/format.js';
 import { progress, MASTERY_STREAK } from './core/store.js';
 import { COURSE, LESSONS, lessonInfo, lessonPath, trackPath } from '../content/course.js';
-import { statRowHTML, skillCardHTML } from './lesson/markup.js';
+import { statRowHTML, skillCardHTML, progressHTML } from './lesson/markup.js';
 
 const BASE = document.documentElement.dataset.base || '/';
 const PAGE = document.body.dataset.page || '';
@@ -43,16 +43,18 @@ window.addEventListener('hashchange', redirectLegacy);
 
 /* ---------------- shared ---------------- */
 
-async function skillStats() {
-  const { GENERATORS } = await import('./practice/generators/index.js');
-  return { GENERATORS, mastered: GENERATORS.filter(g => progress.skill(g.skill).mastered).length };
+/* [[id, title, skill], …] embedded by the build on home / practice / progress, so those pages do not need to import
+   every generator module just to show titles and mastery */
+function genData() {
+  const el = $('#gen-data');
+  try { return el ? JSON.parse(el.textContent).map(([id, title, skill, file]) => ({ id, title, skill, file: !!file })) : []; } catch (e) { console.error('bad #gen-data', e); return []; }
 }
 
-async function fillStats(root = document) {
-  const boxes = $$('[data-stats]', root);
+function fillStats(gens) {
+  const boxes = $$('[data-stats]');
   if (!boxes.length) return;
-  const { GENERATORS, mastered } = await skillStats();
-  const html = statRowHTML({ done: progress.doneCount(), mastered, total: GENERATORS.length, streak: progress.dayStreak() });
+  const mastered = gens.filter(g => progress.skill(g.skill).mastered).length;
+  const html = statRowHTML({ done: progress.doneCount(), mastered, total: gens.length, streak: progress.dayStreak() });
   boxes.forEach(b => { b.outerHTML = html; });
 }
 
@@ -89,7 +91,7 @@ const pages = {
       a.href = BASE + lessonPath(last);
       a.textContent = `Continue: ${last.num} ${last.title}`;
     }
-    fillStats();
+    fillStats(genData());
     markLessonRows();
   },
   course: markLessonRows,
@@ -100,57 +102,80 @@ const pages = {
     await hydrateLesson($('article.lesson'));
   },
 
-  async practice() {
-    const [{ GENERATORS, SKILL_GROUPS, byId }, { mountExercise }] = await Promise.all([
-      import('./practice/generators/index.js'), import('./practice/engine.js')]);
+  practice() {
+    const gens = genData(), byId = Object.fromEntries(gens.map(g => [g.id, g]));
     const stage = $('.ex-stage');
     let ex = null;
     const cleanups = [];
     const seen = () => progress.seenSkills().filter(id => byId[id]);
-    const cards = () => $$('.skills').forEach((box, k) => {
-      box.innerHTML = SKILL_GROUPS[k].ids.map(id => skillCardHTML(byId[id], progress.skill(byId[id].skill), MASTERY_STREAK)).join('');
+    /* the generator modules for a set: each on its own when the build marked its file importable, else the registry */
+    async function loadGenerators(ids) {
+      if (ids.every(id => byId[id].file)) {
+        const [X, ...mods] = await Promise.all([import('./practice/exercise.js'), ...ids.map(id => import(`./practice/generators/${id}.js`))]);
+        return { mount: X.mountExercise, list: mods.map(m => m.default) };
+      }
+      const E = await import('./practice/engine.js');
+      return { mount: E.mountExercise, list: ids };
+    }
+    const cards = () => $$('a.skill[data-skill]').forEach(a => {
+      const g = byId[a.dataset.skill];
+      if (g) a.outerHTML = skillCardHTML(g, progress.skill(g.skill), MASTERY_STREAK);
     });
     const mixedNote = () => {
       const n = seen().length;
       $('[data-mixed-note]').textContent = n
-        ? `10 problems across the ${n} skill${n === 1 ? '' : 's'} you have met so far, weighted toward skills you have not mastered yet.`
-        : 'You have not met any skills yet, so this mixes all of them. Lessons add their skills here as you go.';
+        ? `10 problems across your ${n} skill${n === 1 ? '' : 's'}, weighted toward ones not mastered yet.`
+        : '10 problems across all skills until you visit a lesson, weighted toward ones not mastered yet.';
     };
-    function open() {
+    async function open() {
       runAll(cleanups);
-      stage.innerHTML = '';
-      stage.classList.remove('active');
       const sub = decodeURIComponent(location.hash.slice(1));
-      if (!sub) return;
-      const s = seen();
-      const gen = sub === 'mixed' ? (s.length ? s : GENERATORS.map(g => g.id)) : byId[sub] ? sub : null;
+      const isSet = sub === 'mixed' || !!byId[sub];
+      if (!sub || sub.startsWith('skills-')) { stage.innerHTML = ''; stage.classList.remove('active', 'pending'); return; } // empty or a track jump link
       stage.classList.add('active');
-      if (!gen) { stage.innerHTML = `<p class="bad">Unknown skill “${esc(sub)}”.</p>`; return; }
-      ex = mountExercise(stage, { generator: gen, count: sub === 'mixed' ? 10 : 5 });
+      if (!isSet) { stage.classList.remove('pending'); stage.innerHTML = `<p class="bad">Unknown skill “${esc(sub)}”.</p>`; return; }
+      const s = seen(), ids = sub === 'mixed' ? (s.length ? s : gens.map(g => g.id)) : [sub];
+      let generator;
+      try { generator = await loadGenerators(ids); } catch (e) {
+        stage.classList.remove('pending'); stage.innerHTML = `<div class="blk-error">Could not load practice: ${esc(e.message)}</div>`; return;
+      }
+      if (decodeURIComponent(location.hash.slice(1)) !== sub) return; // the hash changed while loading
+      stage.innerHTML = '';
+      stage.classList.remove('pending');
+      ex = generator.mount(stage, { generator: generator.list, count: sub === 'mixed' ? 10 : 5 });
       cleanups.push(() => ex.destroy());
       const foot = document.createElement('div');
       foot.className = 'stage-foot';
-      foot.innerHTML = '<button type="button" class="link btn-link" data-act="close">Close</button>';
+      foot.innerHTML = '<button type="button" class="link btn-link" data-act="close">Close practice</button>';
       stage.appendChild(foot);
       stage.scrollIntoView({ block: 'nearest' });
+      $('input, .choice', stage)?.focus({ preventScroll: true });
     }
     stage.addEventListener('click', e => {
       if (!e.target.closest('[data-act="close"]')) return;
       history.pushState(null, '', location.pathname);
       open();
     });
-    cards(); mixedNote();
-    progress.subscribe(() => { cards(); mixedNote(); });
+    const applyFilter = wireFilter();
+    cards(); applyFilter(); mixedNote();
+    progress.subscribe(() => { cards(); applyFilter(); mixedNote(); });
     window.addEventListener('hashchange', open);
     open();
   },
 
   async playground() {
     const host = $('.playground-host');
+    const cfg = { height: 640, alt: 'Interactive linear algebra playground: graph, vectors, matrix transformation and elimination tools.' };
     try {
+      // the build names the playground module (data-src / data-export) so the page skips the other widgets
+      const src = host.dataset.src, exp = host.dataset.export;
+      if (src && /^[a-z0-9][a-z0-9-]*\.js$/.test(src)) {
+        const [{ mountWidgetClass }, mod] = await Promise.all([import('./widgets/mount.js'), import(`./widgets/${src}`)]);
+        if (mod[exp]) { host.innerHTML = ''; mountWidgetClass(host, 'playground', mod[exp], cfg); return; }
+      }
       const { mountWidget } = await import('./widgets/index.js');
       host.innerHTML = '';
-      mountWidget(host, 'playground', { height: 640 });
+      mountWidget(host, 'playground', cfg);
     } catch (e) {
       console.error(e);
       host.innerHTML = `<div class="blk-error">Could not load the playground: ${esc(e.message)}</div>`;
@@ -162,26 +187,14 @@ const pages = {
     $$('[data-code-cell]').forEach(host => mountCell(C, host));
   },
 
-  async progress() {
-    const { GENERATORS } = await import('./practice/generators/index.js');
+  progress() {
+    const gens = genData().map(g => [g.id, g.title, g.skill]);
     const box = $('[data-progress]');
     const render = () => {
-      const mastered = GENERATORS.filter(g => progress.skill(g.skill).mastered).length;
-      box.innerHTML = `${statRowHTML({ done: progress.doneCount(), mastered, total: GENERATORS.length, streak: progress.dayStreak() })}
-      <p class="muted small">Best day streak: ${progress.bestDayStreak()} · Lessons ready so far: ${readyLessons().length} of ${LESSONS.length}</p>
-      <h2 class="sec">Lessons</h2>
-      <div class="tracks-prog">${COURSE.tracks.map(t => {
-        const done = t.lessons.filter(l => progress.isLessonDone(l.id)).length;
-        return `<div class="tp"><a class="tp-t" href="${BASE}${trackPath(t)}">${t.num}. ${esc(t.title)}</a><span class="meter"><span style="width:${(100 * done) / t.lessons.length}%"></span></span><span class="tp-n">${done}/${t.lessons.length}</span></div>`;
-      }).join('')}</div>
-      <h2 class="sec">Skills</h2>
-      <table class="tbl"><thead><tr><th>Skill</th><th>Tried</th><th>First-try correct</th><th>Streak</th><th>Status</th></tr></thead>
-      <tbody>${GENERATORS.map(g => {
-        const s = progress.skill(g.skill);
-        return `<tr><td><a href="${BASE}practice/#${g.id}">${esc(g.title)}</a></td><td>${s.attempts}</td><td>${s.attempts ? `${s.correct} (${Math.round((100 * s.correct) / s.attempts)}%)` : '—'}</td>
-          <td>${s.streak}</td><td>${s.mastered ? '<span class="ok">Mastered</span>' : s.attempts ? 'Learning' : '<span class="dim">New</span>'}</td></tr>`;
-      }).join('')}</tbody></table>
-      <div class="danger"><button type="button" class="btn ghost" data-act="reset">Reset all progress</button></div>`;
+      box.innerHTML = progressHTML({
+        base: BASE, tracks: COURSE.tracks, gens, readyCount: readyLessons().length, lessonCount: LESSONS.length, mastery: MASTERY_STREAK,
+        p: { done: progress.doneCount(), streak: progress.dayStreak(), best: progress.bestDayStreak(), isLessonDone: id => progress.isLessonDone(id), skill: k => progress.skill(k) },
+      });
       $('[data-act="reset"]', box).addEventListener('click', () => {
         if (confirm('Reset all progress? Lessons, skills and streaks will be cleared.')) progress.reset();
       });
@@ -191,10 +204,50 @@ const pages = {
   },
 };
 
-$('#menu-btn')?.addEventListener('click', () => {
-  const open = document.body.classList.toggle('nav-open');
-  $('#menu-btn').setAttribute('aria-expanded', String(open));
-});
+/* practice hub search box: hides skill cards whose title does not contain every typed word */
+function wireFilter() {
+  const input = $('#skill-filter');
+  if (!input) return () => {};
+  const count = $('#skill-filter-n'), empty = $('[data-filter-empty]');
+  const apply = () => {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    $$('.pgroup').forEach(gr => {
+      let n = 0;
+      $$('a.skill', gr).forEach(a => {
+        const ok = words.every(w => a.textContent.toLowerCase().includes(w) || a.dataset.skill.includes(w));
+        a.hidden = !ok; n += ok;
+      });
+      gr.hidden = !n; shown += n;
+    });
+    $$('.ptrack').forEach(t => { t.hidden = !$$('.pgroup', t).some(g => !g.hidden); });
+    const total = $$('a.skill').length;
+    count.textContent = words.length ? `${shown} of ${total} skills` : `${total} skills`;
+    empty.hidden = shown > 0;
+  };
+  input.addEventListener('input', apply);
+  if (input.value) apply(); // the browser may restore a typed value on back/forward
+  return apply;
+}
+
+/* phone menu: toggle, close with Escape or a tap outside, and keep keyboard focus out of it while closed (CSS hides it) */
+const menuBtn = $('#menu-btn');
+function setMenu(open) {
+  document.body.classList.toggle('nav-open', open);
+  menuBtn.setAttribute('aria-expanded', String(open));
+  menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  if (open) $('.side .nav a')?.focus();
+}
+if (menuBtn) {
+  menuBtn.setAttribute('aria-controls', 'site-nav');
+  menuBtn.addEventListener('click', () => setMenu(!document.body.classList.contains('nav-open')));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.body.classList.contains('nav-open')) { setMenu(false); menuBtn.focus(); }
+  });
+  document.addEventListener('click', e => {
+    if (document.body.classList.contains('nav-open') && !e.target.closest('.side, #menu-btn')) setMenu(false);
+  });
+}
 progress.subscribe(updateSide);
 updateSide();
 Promise.resolve(pages[PAGE]?.()).catch(e => console.error(`page "${PAGE}" failed:`, e));

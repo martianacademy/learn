@@ -6,7 +6,7 @@ import { lineSegInView } from './lib/geom.js';
 import { matHTML } from './lib/frac.js';
 import { parseGraphItem } from './lib/linsys.js';
 import { eig2, niceDir } from './lib/vecmath.js';
-import { Base, stageHTML, togglesHTML } from './base.js';
+import { Base, stageHTML, togglesHTML, reducedMotion } from './base.js';
 
 const CI = '#4ade80', CJ = '#f472b6';
 export const MPRESETS = [
@@ -144,6 +144,7 @@ export class MatrixWidget extends Base {
   stop() { cancelAnimationFrame(this.anim); this.anim = 0; }
   play() {
     this.stop();
+    if (reducedMotion()) { this.setT(this.t > 0.99 ? 0 : 1); this.plot.request(); this.emit(); return; }
     const t0 = performance.now(), dur = 1400;
     const step = now => {
       const u = clamp((now - t0) / dur, 0, 1);

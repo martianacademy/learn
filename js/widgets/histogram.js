@@ -4,6 +4,7 @@
    Config: { data: [..numbers], dist: 'normal' | 'uniform', mu: 0, sigma: 1, lo: 0, hi: 1, n: 100, sample: false (sample
              at start instead of using data), sampler: true (show the sampling card), binWidth, range: [xmin, xmax],
              decimals: 1, seed: 1, editable, height, alt } */
+import { esc } from './lib/format.js';
 import { Base } from './base.js';
 import { fx, makeRand, stats, niceTick, ensureStyle } from './calcprob-common.js';
 
@@ -54,7 +55,7 @@ export class HistogramWidget extends Base {
           <div class="mcp-kv" data-role="stats"></div>
         </div>
       </div>
-      <div class="mcp-svgwrap"><svg role="img" aria-label="histogram"></svg></div>`;
+      <div class="mcp-svgwrap"><svg role="img" aria-label="${esc(cfg.alt || 'histogram')}"></svg></div>`;
     const r = k => this.$(`[data-role="${k}"]`);
     this.el = { data: r('data'), err: r('err'), stats: r('stats'), svg: this.$('svg'), dist: r('dist'), n: r('n'),
       mu: r('mu'), muv: r('muv'), sigma: r('sigma'), sigmav: r('sigmav'), lo: r('lo'), lov: r('lov'), hi: r('hi'), hiv: r('hiv'),

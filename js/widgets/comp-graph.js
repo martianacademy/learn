@@ -101,7 +101,7 @@ export class CompGraphWidget extends Base {
           <div class="mal-math" data-role="tout"></div>
         </div>` : ''}
       </div>
-      <div class="mcp-svgwrap"><svg role="img" aria-label="computation graph"></svg></div>`;
+      <div class="mcp-svgwrap"><svg role="img" aria-label="${esc(cfg.alt || 'computation graph')}"></svg></div>`;
     this.svg = this.$('svg');
     this.mid = `cgArr${++UID}`;
     this.$$('input[data-in]').forEach(inp => inp.addEventListener('input', () => { this.inputs[inp.dataset.in] = +inp.value; this.history = []; this.$('[data-role="nout"]').textContent = ''; this.refresh(); this.emit(); }, this.sig));
