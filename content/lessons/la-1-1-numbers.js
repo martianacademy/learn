@@ -24,7 +24,7 @@ export default {
 <ul>
   <li><b>Temperature:</b> −5 °C is 5 degrees below zero. It is colder than 2 °C.</li>
   <li><b>Money:</b> a bank balance of −200 means you owe the bank 200.</li>
-  <li><b>Height:</b> a diver at −10 m is 10 metres below the surface of the sea.</li>
+  <li><b>Height:</b> a diver at −10 m is 10 meters below the surface of the sea.</li>
 </ul>
 <p>The whole numbers …, −3, −2, −1, 0, 1, 2, 3, … are called <b>integers</b>. The line keeps going in both directions forever; the arrows at the ends of a drawn number line mean exactly that.</p>
 <h3>Right means bigger</h3>

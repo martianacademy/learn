@@ -5,7 +5,7 @@ export default {
   minutes: 20,
   seo: {
     description: 'Learn probability and distributions from zero: events, the uniform and normal distributions, and random sampling with NumPy, with an interactive histogram.',
-    teaches: ['Probability of an event', 'Complement, or and and rules', 'Probability distributions', 'Uniform distribution', 'Normal distribution and the 68–95 rule', 'Sampling with NumPy'],
+    teaches: ['Probability of an event', 'Complement, “or” and “and” rules', 'Probability distributions', 'Uniform distribution', 'Normal distribution and the 68–95 rule', 'Sampling with NumPy'],
   },
   summary: 'Probability puts a number between 0 and 1 on how likely something is. A <b>distribution</b> lists how likely every possible outcome is. Machine learning uses distributions everywhere: to start the weights, to shuffle data, and as the output of every classifier and language model.',
   objectives: [
@@ -50,14 +50,14 @@ export default {
 <h2>Distributions</h2>
 <p>A <b>probability distribution</b> gives the probability of every possible outcome. The probabilities are never negative and they always add up to 1, because something must happen.</p>
 <p>For a fair die every outcome has probability 1/6. A distribution where every outcome is equally likely is called <b>uniform</b>. It also exists for numbers on a range: a <b>uniform distribution from 0 to 1</b> is equally likely to give any number between 0 and 1; its histogram is flat.</p>
-<p>Many measurements instead pile up around a middle value and get rarer further out: heights of adults, small measurement errors, test scores in a big group. Their histogram has a bell shape: the <b>normal distribution</b> (also called Gaussian). It is described by two numbers you know from 6.1: its mean μ (the centre) and its standard deviation σ (the width).</p>`,
+<p>Many measurements instead pile up around a middle value and get rarer further out: heights of adults, small measurement errors, test scores in a big group. Their histogram has a bell shape: the <b>normal distribution</b> (also called Gaussian). It is described by two numbers you know from 6.1: its mean μ (the center) and its standard deviation σ (the width).</p>`,
     },
     {
       type: 'math',
       formula: 'normal(μ, σ):  about 68% within μ ± σ,  about 95% within μ ± 2σ',
       caption: 'the 68–95 rule',
       explain: [
-        ['μ', 'the mean: the centre of the bell'],
+        ['μ', 'the mean: the center of the bell'],
         ['σ', 'the standard deviation: how wide the bell is'],
         ['68%, 95%', 'more precisely 68.27% and 95.45% of the values, for a normal distribution'],
         ['example (toy numbers)', 'heights with μ = 170 cm, σ = 10 cm: about 68% between 160 and 180 cm, about 95% between 150 and 190 cm'],

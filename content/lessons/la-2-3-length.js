@@ -4,15 +4,15 @@ export default {
   title: 'Length and distance',
   minutes: 15,
   seo: {
-    description: 'Learn the length of a vector with Pythagoras, the distance between two points as |u − v|, unit vectors, and how AI uses distance for nearest-neighbour search.',
-    teaches: ['Length (norm) of a vector', 'Distance between two points', 'Unit vectors and normalising', 'Nearest-neighbour search'],
+    description: 'Learn the length of a vector with Pythagoras, the distance between two points as |u − v|, unit vectors, and how AI uses distance for nearest-neighbor search.',
+    teaches: ['Length (norm) of a vector', 'Distance between two points', 'Unit vectors and normalizing', 'Nearest-neighbor search'],
   },
   summary: 'How long is an arrow, and how far apart are two points? Both answers come from one old rule — Pythagoras — and both work for any list of numbers. Distance is how an AI system finds the stored item closest to what you asked for.',
   objectives: [
     'compute the length of a vector in 2-D and 3-D',
     'compute the distance between two points as the length of their difference',
-    'turn a vector into a unit vector (normalise it)',
-    'find the nearest neighbour of a query point',
+    'turn a vector into a unit vector (normalize it)',
+    'find the nearest neighbor of a query point',
   ],
   blocks: [
     {
@@ -65,14 +65,14 @@ export default {
       type: 'text',
       html: `
 <h2>Unit vectors: direction only</h2>
-<p>Sometimes only the direction of a vector matters, not its length. A vector of length exactly 1 is called a <b>unit vector</b>. You can turn any non-zero vector into one by dividing it by its own length. This is called <b>normalising</b>.</p>
+<p>Sometimes only the direction of a vector matters, not its length. A vector of length exactly 1 is called a <b>unit vector</b>. You can turn any non-zero vector into one by dividing it by its own length. This is called <b>normalizing</b>.</p>
 <p><b>Example.</b> <span class="m">u = (3, 4)</span> has length 5, so its unit vector is <span class="m">(3, 4) / 5 = (0.6, 0.8)</span>. Check: 0.6² + 0.8² = 0.36 + 0.64 = 1. It points exactly the same way as u.</p>
-<p>The zero vector cannot be normalised: it has no direction, and dividing by its length 0 is not allowed.</p>`,
+<p>The zero vector cannot be normalized: it has no direction, and dividing by its length 0 is not allowed.</p>`,
     },
     {
       type: 'math',
       formula: 'û = u / |u|',
-      caption: 'normalising: the unit vector in the direction of u',
+      caption: 'normalizing: the unit vector in the direction of u',
       explain: [
         ['û', 'read “u hat”: the unit vector pointing the same way as u'],
         ['u / |u|', 'every component of u divided by the length of u'],
@@ -83,14 +83,14 @@ export default {
     {
       type: 'ai',
       html: `
-<p><b>Nearest-neighbour search.</b> Store every item — a product, a photo, a paragraph — as a vector. When a query arrives, turn it into a vector too and return the stored vectors with the smallest distance to it. These are its <b>nearest neighbours</b>.</p>
+<p><b>Nearest-neighbor search.</b> Store every item — a product, a photo, a paragraph — as a vector. When a query arrives, turn it into a vector too and return the stored vectors with the smallest distance to it. These are its <b>nearest neighbors</b>.</p>
 <p>A toy example with 2 numbers per item: the query is <span class="m">q = (2, 3)</span> and the stored items are A = (5, 7), B = (−1, 3) and C = (4, 1). The distances are |A − q| = |(3, 4)| = 5, |B − q| = |(−3, 0)| = 3 and |C − q| = |(2, −2)| = √8 ≈ 2.83. So C is the nearest, even though B shares the same second number as q.</p>
-<p>The same idea gives a simple classifier, <b>k-nearest neighbours</b>: label a new example with the most common label among the k closest training examples. Search systems built on embeddings do this at scale, comparing a query with millions of stored vectors by distance, or by cosine similarity, which you will meet in the next lesson, 2.4. Normalising all vectors to length 1 first is common, because then the two measures rank items in the same order.</p>`,
+<p>The same idea gives a simple classifier, <b>k-nearest neighbors</b>: label a new example with the most common label among the k closest training examples. Search systems built on embeddings do this at scale, comparing a query with millions of stored vectors by distance, or by cosine similarity, which you will meet in the next lesson, 2.4. Normalizing all vectors to length 1 first is common, because then the two measures rank items in the same order.</p>`,
     },
     { type: 'practice', generator: 'nearest-neighbour', count: 3, intro: 'Compare squared distances — the smallest squared distance is also the smallest distance.' },
     {
       type: 'code',
-      title: 'Find the nearest neighbour',
+      title: 'Find the nearest neighbor',
       intro: `<p><span class="m">np.linalg.norm(v)</span> returns the length of v, so <span class="m">np.linalg.norm(p - q)</span> is the distance between p and q.</p>
 <p><b>Task:</b> make <span class="m">nearest(q, points)</span> return the <b>position</b> (0, 1, 2, …) of the point closest to q. For the example from this lesson it should print 2 (point C).</p>`,
       code: `import numpy as np
@@ -131,16 +131,16 @@ print("Correct: nearest() finds the closest point by distance.")`,
           why: 'u − v goes from the tip of v to the tip of u, so its length is how far apart they are. Note that |u − v| is usually not |u| − |v|: two arrows of equal length can still point to points far apart.',
         },
         {
-          q: 'You normalise <span class="m">u = (0, 7)</span>. What do you get?',
+          q: 'You normalize <span class="m">u = (0, 7)</span>. What do you get?',
           options: ['(0, 7)', '(0, 1)', '(0, 1/49)', '(1, 1)'],
           answer: 1,
           why: 'The length of (0, 7) is 7, so u / 7 = (0, 1): same direction, length 1. Dividing by 49 would divide by the squared length, which is too much.',
         },
         {
-          q: 'A search engine uses nearest-neighbour search. What does it return for a query?',
+          q: 'A search engine uses nearest-neighbor search. What does it return for a query?',
           options: ['The longest stored vectors', 'The stored vectors with the largest components', 'The stored vectors closest to the query vector', 'A random sample of stored vectors'],
           answer: 2,
-          why: 'Nearest neighbours are the items with the smallest distance to the query. The length of a stored vector on its own says nothing about how similar it is to the query.',
+          why: 'Nearest neighbors are the items with the smallest distance to the query. The length of a stored vector on its own says nothing about how similar it is to the query.',
         },
       ],
     },
@@ -150,8 +150,8 @@ print("Correct: nearest() finds the closest point by distance.")`,
       html: `
 <p><b>Length</b>: <span class="m">|u| = √(u₁² + u₂² + …)</span>, Pythagoras with one square per component. <span class="m">|(3, 4)| = 5</span>.</p>
 <p><b>Distance</b> between two points: the length of their difference, <span class="m">|u − v|</span>.</p>
-<p><b>Unit vector</b>: <span class="m">u / |u|</span> has length 1 and keeps the direction. The zero vector cannot be normalised.</p>
-<p><b>Nearest neighbours</b>: the stored vectors with the smallest distance to a query — the core of vector search.</p>
+<p><b>Unit vector</b>: <span class="m">u / |u|</span> has length 1 and keeps the direction. The zero vector cannot be normalized.</p>
+<p><b>Nearest neighbors</b>: the stored vectors with the smallest distance to a query — the core of vector search.</p>
 <p>Next: 2.4 — the dot product and cosine similarity, which compare directions.</p>`,
     },
   ],

@@ -72,7 +72,7 @@ export default {
   <li><b>It points uphill</b>, in the steepest direction. So <span class="m">−∇f</span>, the opposite vector, points <b>steepest downhill</b>.</li>
   <li><b>It crosses the contour lines at right angles</b>. Moving along a contour line keeps the height the same; the gradient is the direction that changes it most.</li>
 </ul>
-<p>At the bottom of the bowl, (0, 0), the gradient is (0, 0): no direction goes down any more. A zero gradient is how you recognise a flat spot such as a minimum.</p>`,
+<p>At the bottom of the bowl, (0, 0), the gradient is (0, 0): no direction goes down any more. A zero gradient is how you recognize a flat spot such as a minimum.</p>`,
     },
     {
       type: 'widget', name: 'gradient-descent',

@@ -9,7 +9,7 @@ export default {
   },
   summary: 'Perpendicular directions do not get in each other’s way. A basis made of perpendicular unit vectors makes coordinates as easy as one dot product each, Gram–Schmidt builds such a basis from any vectors, and matrices built from it turn space without stretching it.',
   objectives: [
-    'recognise orthogonal vectors and orthonormal bases',
+    'recognize orthogonal vectors and orthonormal bases',
     'find coordinates in an orthonormal basis with dot products',
     'carry out a Gram–Schmidt step by subtracting a projection',
     'check whether a matrix is orthogonal with QᵀQ = I',
@@ -87,7 +87,7 @@ export default {
     },
     {
       type: 'text',
-      html: `<p>In 3-D you do the same thing one more time. With orthonormal <span class="m">q₁, q₂</span> already found, take the third vector <span class="m">c</span>, subtract its projections onto both, and normalise:</p>
+      html: `<p>In 3-D you do the same thing one more time. With orthonormal <span class="m">q₁, q₂</span> already found, take the third vector <span class="m">c</span>, subtract its projections onto both, and normalize:</p>
 <p class="m">w₃ = c − (q₁·c)·q₁ − (q₂·c)·q₂,   q₃ = w₃ / |w₃|</p>
 <p>Each new vector loses its parts along all the earlier directions. If what is left is the zero vector, the new vector was not independent of the earlier ones (it was in their span), so it adds no new direction.</p>`,
     },
@@ -132,7 +132,7 @@ export default {
     {
       type: 'code',
       title: 'Gram–Schmidt in NumPy',
-      intro: `<p>Write one Gram–Schmidt step and normalise. <span class="m">np.dot(a, b)</span> is the dot product and <span class="m">np.linalg.norm(v)</span> is the length.</p>
+      intro: `<p>Write one Gram–Schmidt step and normalize. <span class="m">np.dot(a, b)</span> is the dot product and <span class="m">np.linalg.norm(v)</span> is the length.</p>
 <p><b>Task:</b> make <span class="m">gram_schmidt(a, b)</span> return <span class="m">q1, q2</span>: <span class="m">q1</span> is <span class="m">a</span> divided by its length; <span class="m">q2</span> is <span class="m">b</span> minus its projection onto <span class="m">a</span>, divided by its length. For a = (3, 1), b = (2, 2) you should get about (0.9487, 0.3162) and (−0.3162, 0.9487).</p>`,
       code: `import numpy as np
 
@@ -197,7 +197,7 @@ print("Correct: gram_schmidt() gives orthonormal vectors for all three test pair
       html: `
 <p><b>Orthogonal</b> vectors have dot product 0. An <b>orthonormal basis</b> has unit vectors that are all orthogonal.</p>
 <p>In an orthonormal basis each coordinate is one dot product: <span class="m">cᵢ = qᵢ·x</span>.</p>
-<p><b>Gram–Schmidt</b> makes vectors perpendicular by subtracting projections: <span class="m">w = b − (a·b / a·a)·a</span>, then normalising.</p>
+<p><b>Gram–Schmidt</b> makes vectors perpendicular by subtracting projections: <span class="m">w = b − (a·b / a·a)·a</span>, then normalizing.</p>
 <p>An <b>orthogonal matrix</b> has orthonormal columns: <span class="m">QᵀQ = I</span>, <span class="m">Q⁻¹ = Qᵀ</span>. Rotations and mirror flips are examples; they keep lengths and angles.</p>
 <p>Next: least squares — what to do when a system has more equations than unknowns and no exact solution.</p>`,
     },

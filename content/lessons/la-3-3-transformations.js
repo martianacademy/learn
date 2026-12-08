@@ -13,7 +13,7 @@ export default {
   objectives: [
     'read the columns of a matrix as the landing places of î and ĵ',
     'find where any point goes, using x·(column 1) + y·(column 2)',
-    'recognise the matrices for rotation, scaling, shear, reflection and projection',
+    'recognize the matrices for rotation, scaling, shear, reflection and projection',
     'write the matrix of a transformation from a description',
   ],
   blocks: [
@@ -21,7 +21,7 @@ export default {
       type: 'text',
       html: `
 <h2>The columns are where î and ĵ land</h2>
-<p>Look at a photo on your phone and rotate it, stretch it or flip it. Every point of the picture moves to a new place, but the picture is still recognisable: straight edges stay straight. A matrix describes exactly this kind of move.</p>
+<p>Look at a photo on your phone and rotate it, stretch it or flip it. Every point of the picture moves to a new place, but the picture is still recognizable: straight edges stay straight. A matrix describes exactly this kind of move.</p>
 <p>In lesson 3.2 you multiplied a matrix by a vector. Now think of it as a machine: a point <span class="m">(x, y)</span> goes in, the point <span class="m">A·(x, y)</span> comes out. Doing this to every point of the plane at once is called a <b>transformation</b>.</p>
 <p>Two arrows are special. <span class="m">î = (1, 0)</span> points one step right and <span class="m">ĵ = (0, 1)</span> points one step up (read “i-hat” and “j-hat”). Watch what A does to them, with</p>
 <div class="m" style="margin:12px 0">A = ${T([[2, '−1'], [1, 1]])}</div>
@@ -78,7 +78,7 @@ export default {
 <ul>
   <li><b>Rotation</b> by any angle θ counter-clockwise has the matrix <span class="m">[cos θ  −sin θ; sin θ  cos θ]</span>. For θ = 90°, cos θ = 0 and sin θ = 1, which gives the first row of the table.</li>
   <li>A <b>shear</b> keeps the x-axis fixed and slides every horizontal line sideways by an amount that grows with its height: the point <span class="m">(0, 2)</span> goes to <span class="m">(2, 2)</span>.</li>
-  <li>A <b>projection</b> flattens the whole plane onto a line. Every point <span class="m">(x, y)</span> becomes <span class="m">(x, 0)</span>, its shadow on the x-axis (lesson 2.5). Many points land on the same spot, so you can not undo it.</li>
+  <li>A <b>projection</b> flattens the whole plane onto a line. Every point <span class="m">(x, y)</span> becomes <span class="m">(x, 0)</span>, its shadow on the x-axis (lesson 2.5). Many points land on the same spot, so you cannot undo it.</li>
 </ul>`,
     },
     { type: 'practice', generator: 'matrix-transform', level: 2, count: 4, title: 'Where does the point go?', intro: 'Find where î and ĵ go first. That gives the matrix; then use x·(column 1) + y·(column 2).' },

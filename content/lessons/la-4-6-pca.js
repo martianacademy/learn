@@ -4,12 +4,12 @@ export default {
   title: 'Principal component analysis (PCA)',
   minutes: 25,
   seo: {
-    description: 'Learn principal component analysis (PCA) step by step: centre the data, build the covariance matrix, find principal directions and project 2-D data to 1-D.',
-    teaches: ['Centring data by subtracting the mean', 'The covariance matrix', 'Principal components as eigenvectors of the covariance matrix', 'Explained variance', 'Projecting data onto the first principal component', 'PCA in NumPy'],
+    description: 'Learn principal component analysis (PCA) step by step: center the data, build the covariance matrix, find principal directions and project 2-D data to 1-D.',
+    teaches: ['Centering data by subtracting the mean', 'The covariance matrix', 'Principal components as eigenvectors of the covariance matrix', 'Explained variance', 'Projecting data onto the first principal component', 'PCA in NumPy'],
   },
   summary: 'Data with many numbers per example often varies mainly along a few directions. PCA finds those directions — the eigenvectors of the data’s covariance matrix — and lets you describe each example with fewer numbers while keeping most of the variation.',
   objectives: [
-    'centre a dataset by subtracting its mean',
+    'center a dataset by subtracting its mean',
     'compute a 2 × 2 covariance matrix',
     'find the first principal direction and the variance along it',
     'project 2-D points to 1-D and say how much variance is kept',
@@ -22,24 +22,24 @@ export default {
 <p>Measure a group of people’s height and arm span. Tall people tend to have long arms, so the points on a height-vs-arm-span plot lie close to a slanted line. Two numbers per person, but most of the information is really one number: “how big is this person.”</p>
 <p><b>Principal component analysis</b> (<b>PCA</b>) finds such directions automatically. The direction along which the data spreads out most is the <b>first principal component</b> (PC1); the next one, perpendicular to it, is PC2, and so on.</p>
 <p>We will use four toy points: <span class="m">(1, 2), (2, 1), (4, 5), (5, 4)</span>.</p>
-<h3>Step 1: centre the data</h3>
+<h3>Step 1: center the data</h3>
 <p>The <b>mean</b> (average) point is <span class="m">((1 + 2 + 4 + 5)/4, (2 + 1 + 5 + 4)/4) = (3, 3)</span>. Subtract it from every point, so the cloud sits around the origin:</p>
 <p class="m">(−2, −1), (−1, −2), (1, 2), (2, 1)</p>
-<p>From now on we only work with these <b>centred</b> points. Put them as the rows of a matrix X (4 rows, 2 columns).</p>`,
+<p>From now on we only work with these <b>centered</b> points. Put them as the rows of a matrix X (4 rows, 2 columns).</p>`,
     },
     {
       type: 'text',
       html: `
 <h2>Step 2: the covariance matrix</h2>
-<p>The <b>variance</b> of a list of centred numbers is the average of their squares: it measures spread. The <b>covariance</b> of two centred lists is the average of their products: positive when they tend to be big together, negative when one is big while the other is small, near 0 when there is no such pattern.</p>
+<p>The <b>variance</b> of a list of centered numbers is the average of their squares: it measures spread. The <b>covariance</b> of two centered lists is the average of their products: positive when they tend to be big together, negative when one is big while the other is small, near 0 when there is no such pattern.</p>
 <p>Both fit into one matrix, the <b>covariance matrix</b>:</p>`,
     },
     {
       type: 'math',
       formula: 'C = (1/n)·XᵀX = [var(x)  cov(x, y); cov(x, y)  var(y)]',
-      caption: 'covariance matrix of centred data',
+      caption: 'covariance matrix of centered data',
       explain: [
-        ['X', 'the centred data: one row per point, one column per feature'],
+        ['X', 'the centered data: one row per point, one column per feature'],
         ['n', 'the number of points'],
         ['var(x)', 'average of x²: the spread along the x-axis'],
         ['cov(x, y)', 'average of x·y: do x and y move together?'],
@@ -48,7 +48,7 @@ export default {
     {
       type: 'text',
       html: `
-<p>For our centred points:</p>
+<p>For our centered points:</p>
 <ul>
   <li>var(x) = (4 + 1 + 1 + 4)/4 = 2.5</li>
   <li>var(y) = (1 + 4 + 4 + 1)/4 = 2.5</li>
@@ -57,7 +57,7 @@ export default {
 <p class="m">C = [2.5 2; 2 2.5]</p>
 <p>The positive covariance says x and y rise together. (Many tools, including NumPy’s <span class="m">np.cov</span> by default, divide by n − 1 instead of n. That scales C by a constant and does not change the principal directions.)</p>`,
     },
-    { type: 'practice', generator: 'covariance-2x2', count: 2, intro: 'Mean first, then subtract it. C holds the averages of x², x·y and y² of the centred points.' },
+    { type: 'practice', generator: 'covariance-2x2', count: 2, intro: 'Mean first, then subtract it. C holds the averages of x², x·y and y² of the centered points.' },
     {
       type: 'text',
       html: `
@@ -73,7 +73,7 @@ export default {
     {
       type: 'widget', name: 'pca-cloud',
       config: { n: 40, angle: 30, ratio: 3, seed: 7, height: 460, alt: 'Interactive PCA diagram: a cloud of 2-D points with its mean, the principal axes PC1 and PC2, the covariance matrix and the projection of every point onto PC1.' },
-      caption: 'A random cloud of 40 points. PC1 (yellow) follows the long direction and the side panel shows C, λ₁, λ₂ and the share PC1 keeps. Turn the angle slider: PC1 turns with the cloud. Set the shape slider to 1 (a round cloud): the share drops towards 50% and PC1 becomes unstable. Then drag one point far away from the rest and watch PC1 swing towards it — PCA is sensitive to outliers.',
+      caption: 'A random cloud of 40 points. PC1 (yellow) follows the long direction and the side panel shows C, λ₁, λ₂ and the share PC1 keeps. Turn the angle slider: PC1 turns with the cloud. Set the shape slider to 1 (a round cloud): the share drops toward 50% and PC1 becomes unstable. Then drag one point far away from the rest and watch PC1 swing toward it — PCA is sensitive to outliers.',
     },
     { type: 'practice', generator: 'pca-direction', count: 3, intro: 'λ² − (trace)·λ + det = 0 gives the variances. The larger root is the variance along PC1; its eigenvector is the direction.' },
     {
@@ -87,7 +87,7 @@ export default {
       formula: 'zᵢ = (pᵢ − mean) · u₁',
       caption: 'the 1-D PCA coordinate of point pᵢ',
       explain: [
-        ['pᵢ − mean', 'the centred point'],
+        ['pᵢ − mean', 'the centered point'],
         ['u₁', 'the first principal direction, a unit vector'],
         ['zᵢ', 'one number per point: its position along PC1'],
       ],
@@ -103,7 +103,7 @@ export default {
   <li>(2, 1) → 3/√2 ≈ 2.121</li>
 </ul>
 <p>The variance of these four numbers is <span class="m">(4 · 4.5)/4 = 4.5 = λ₁</span>, as promised. What is lost is the PC2 coordinate, ±1/√2 ≈ ±0.707 for each point, with variance 0.5 = λ₂. In the widget, the small yellow dots on the PC1 line are exactly these projections.</p>
-<p>With more features the recipe is the same: centre, build the covariance matrix, take its top k eigenvectors, and keep k numbers per example. In practice PCA is usually computed with the SVD of the centred data matrix X (lesson 4.5): the right singular vectors of X are the principal directions, and <span class="m">σᵢ²/n</span> are the variances. This avoids forming C and is more accurate numerically.</p>`,
+<p>With more features the recipe is the same: center, build the covariance matrix, take its top k eigenvectors, and keep k numbers per example. In practice PCA is usually computed with the SVD of the centered data matrix X (lesson 4.5): the right singular vectors of X are the principal directions, and <span class="m">σᵢ²/n</span> are the variances. This avoids forming C and is more accurate numerically.</p>`,
     },
     {
       type: 'ai',
@@ -111,14 +111,14 @@ export default {
 <ul>
   <li><b>Looking at embeddings.</b> Word and sentence embeddings (lesson 2.4) have hundreds of numbers each. To get a first look at them, a common step is to project them onto their top 2 principal components and draw the result as a 2-D scatter plot.</li>
   <li><b>Compression and pre-processing.</b> PCA can shrink many correlated features to a few before training a simpler model, and dropping the smallest components often removes some noise.</li>
-  <li><b>Limits.</b> PCA only finds straight-line directions, it is sensitive to outliers (as the widget shows), and features measured in larger units get more weight, so data is often standardised first. The directions of largest variance are not automatically the ones that matter for your task.</li>
+  <li><b>Limits.</b> PCA only finds straight-line directions, it is sensitive to outliers (as the widget shows), and features measured in larger units get more weight, so data is often standardized first. The directions of largest variance are not automatically the ones that matter for your task.</li>
 </ul>`,
     },
     {
       type: 'code',
       title: 'PCA in NumPy',
       intro: `<p>The code makes 200 toy 2-D points that spread mostly along the direction (2, 1). <span class="m">np.linalg.eigh(C)</span> returns the eigenvalues of a symmetric matrix in <em>increasing</em> order and the eigenvectors as columns.</p>
-<p><b>Task:</b> finish <span class="m">pca(X)</span>: centre X, build <span class="m">C = Xcᵀ·Xc / n</span>, and return the mean, the eigenvectors as columns ordered by <em>decreasing</em> eigenvalue, and the eigenvalues in decreasing order. PC1 should come out close to ±(0.894, 0.447), the unit vector along (2, 1).</p>`,
+<p><b>Task:</b> finish <span class="m">pca(X)</span>: center X, build <span class="m">C = Xcᵀ·Xc / n</span>, and return the mean, the eigenvectors as columns ordered by <em>decreasing</em> eigenvalue, and the eigenvalues in decreasing order. PC1 should come out close to ±(0.894, 0.447), the unit vector along (2, 1).</p>`,
       code: `import numpy as np
 
 def pca(X):
@@ -162,9 +162,9 @@ print("Correct: pca() matches the SVD of the centred data, for the 2-D toy data 
       questions: [
         {
           q: 'Why do we subtract the mean before PCA?',
-          options: ['To make all numbers positive', 'So the covariance matrix measures spread around the centre of the cloud, not distance from the origin', 'Because eigenvectors only exist for centred data', 'To make the dataset smaller'],
+          options: ['To make all numbers positive', 'So the covariance matrix measures spread around the center of the cloud, not distance from the origin', 'Because eigenvectors only exist for centered data', 'To make the dataset smaller'],
           answer: 1,
-          why: 'Variance and covariance are about spread around the mean. Without centring, a cloud far from the origin would get a “principal direction” that just points from the origin to the cloud.',
+          why: 'Variance and covariance are about spread around the mean. Without centering, a cloud far from the origin would get a “principal direction” that just points from the origin to the cloud.',
         },
         {
           q: 'A covariance matrix has eigenvalues 9 and 1. What share of the total variance does PC1 keep?',
@@ -180,9 +180,9 @@ print("Correct: pca() matches the SVD of the centred data, for the 2-D toy data 
         },
         {
           q: 'You drag one point far away from an otherwise tight, slanted cloud. What happens to PC1?',
-          options: ['Nothing; PCA ignores single points', 'It swings towards the outlier, because squared distances give that point a large weight', 'It becomes perpendicular to the cloud', 'It disappears'],
+          options: ['Nothing; PCA ignores single points', 'It swings toward the outlier, because squared distances give that point a large weight', 'It becomes perpendicular to the cloud', 'It disappears'],
           answer: 1,
-          why: 'Variance uses squared distances, so one far point adds a lot of variance in its own direction. PCA is sensitive to outliers; data is often cleaned or standardised first.',
+          why: 'Variance uses squared distances, so one far point adds a lot of variance in its own direction. PCA is sensitive to outliers; data is often cleaned or standardized first.',
         },
       ],
     },
@@ -190,10 +190,10 @@ print("Correct: pca() matches the SVD of the centred data, for the 2-D toy data 
       type: 'note',
       title: 'Summary',
       html: `
-<p><b>Centre</b> the data: subtract the mean point.</p>
+<p><b>Center</b> the data: subtract the mean point.</p>
 <p><b>Covariance matrix</b> <span class="m">C = (1/n)·XᵀX</span>: variances on the diagonal, covariances off it.</p>
 <p><b>Principal components</b> are the eigenvectors of C, ordered by eigenvalue; each eigenvalue is the variance along its direction. <b>Explained variance</b> of PC1 = λ₁ / (λ₁ + λ₂ + …).</p>
-<p><b>Projection</b>: the 1-D coordinate is <span class="m">(p − mean)·u₁</span>. In practice PCA is computed with the SVD of the centred data.</p>
+<p><b>Projection</b>: the 1-D coordinate is <span class="m">(p − mean)·u₁</span>. In practice PCA is computed with the SVD of the centered data.</p>
 <p>Next: tensors, shapes and broadcasting — how NumPy and deep-learning libraries handle data with many axes.</p>`,
     },
   ],

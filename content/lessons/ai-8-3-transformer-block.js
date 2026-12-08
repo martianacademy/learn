@@ -64,7 +64,7 @@ export default {
 <p><b>Worked example (taking <span class="m">ε = 0</span>, <span class="m">γ = 1</span>, <span class="m">β = 0</span>).</b> Let <span class="m">x = (2, 8, 8, 10)</span>.</p>
 <ol>
   <li>Mean: <span class="m">μ = (2 + 8 + 8 + 10) / 4 = 28 / 4 = 7</span>.</li>
-  <li>Centred vector: <span class="m">x − μ = (−5, 1, 1, 3)</span>.</li>
+  <li>Centered vector: <span class="m">x − μ = (−5, 1, 1, 3)</span>.</li>
   <li>Variance: <span class="m">((−5)² + 1² + 1² + 3²) / 4 = (25 + 1 + 1 + 9) / 4 = 36 / 4 = 9</span>, so <span class="m">σ = √9 = 3</span>.</li>
   <li>Normalized vector: <span class="m">(−5/3, 1/3, 1/3, 1) ≈ (−1.67, 0.33, 0.33, 1)</span>, which now has mean 0 and variance 1.</li>
 </ol>`,
@@ -79,7 +79,7 @@ export default {
       type: 'text',
       html: `
 <h2>4. Feed-forward MLP and the full block</h2>
-<p>Self-attention lets tokens <b>communicate</b> with each other, but every token also needs space to <b>process</b> what it gathered. Right after attention, every token vector passes independently through a small two-layer neural network (MLP, lesson 7.5): expand from width <span class="m">d</span> to a wider hidden size <span class="m">d<sub>ff</sub></span> (often <span class="m">4d</span>), apply a nonlinearity such as ReLU or GELU, and project back to width <span class="m">d</span>.</p>
+<p>Self-attention lets tokens <b>communicate</b> with each other, but every token also needs space to <b>process</b> what it gathered. Right after attention, every token vector passes independently through a small two-layer neural network (MLP, lesson 7.5): expand from width <span class="m">d</span> to a wider hidden size <span class="m">d<sub>ff</sub></span> (often <span class="m">4d</span>), apply a non-linearity such as ReLU or GELU, and project back to width <span class="m">d</span>.</p>
 <p>Modern transformers usually apply LayerNorm <em>before</em> each sublayer (called <b>Pre-Norm</b>). The entire transformer block is just two lines:</p>`,
     },
     {
@@ -211,9 +211,9 @@ print("Correct: your transformer block preserves shape (4, 8) and matches the Pr
         },
         {
           q: 'In a transformer block, what does the feed-forward MLP do that self-attention does not?',
-          options: ['It compares every token with every other token in the sequence', 'It applies a nonlinear two-layer transformation to each token vector independently', 'It masks out future tokens', 'It turns integer IDs into vectors'],
+          options: ['It compares every token with every other token in the sequence', 'It applies a non-linear two-layer transformation to each token vector independently', 'It masks out future tokens', 'It turns integer IDs into vectors'],
           answer: 1,
-          why: 'Self-attention mixes information across tokens (linearly in V), while the MLP processes each token vector separately through a wider hidden layer and a nonlinear activation.',
+          why: 'Self-attention mixes information across tokens (linearly in V), while the MLP processes each token vector separately through a wider hidden layer and a non-linear activation.',
         },
       ],
     },
@@ -223,7 +223,7 @@ print("Correct: your transformer block preserves shape (4, 8) and matches the Pr
       html: `
 <p><b>Positional information</b> gives self-attention a sense of word order.</p>
 <p><b>Multi-head attention</b> splits width <span class="m">d</span> into <span class="m">h</span> parallel heads of width <span class="m">d / h</span>, then merges them with <span class="m">W<sub>O</sub></span>.</p>
-<p><b>LayerNorm</b> stabilizes each token vector; <b>residual connections</b> (<span class="m">x + f(x)</span>) keep gradients flowing; the <b>MLP</b> processes each token nonlinearly.</p>
+<p><b>LayerNorm</b> stabilizes each token vector; <b>residual connections</b> (<span class="m">x + f(x)</span>) keep gradients flowing; the <b>MLP</b> processes each token non-linearly.</p>
 <p>Next: lesson 8.4 — leave frozen weights behind and <b>train a real tiny character-level language model</b> right here in your browser.</p>`,
     },
   ],

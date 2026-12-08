@@ -95,8 +95,8 @@ export default {
     {
       type: 'ai',
       html: `
-<p>Machine learning treats data as points. Describe each flat by two numbers, its size and its distance to the city centre, and every flat becomes a point <span class="m">(x, y)</span> on a plane. Flats that are alike end up close together.</p>
-<p>One of the simplest prediction methods, <b>nearest neighbours</b>, uses exactly the distance formula from this lesson: to guess the price of a new flat, find the known flats whose points are closest to it and look at their prices. Real data usually has more than two numbers per item; the same formula then just has more squares under the root. You will see that in 2.3 and 2.7.</p>`,
+<p>Machine learning treats data as points. Describe each flat by two numbers, its size and its distance to the city center, and every flat becomes a point <span class="m">(x, y)</span> on a plane. Flats that are alike end up close together.</p>
+<p>One of the simplest prediction methods, <b>nearest neighbors</b>, uses exactly the distance formula from this lesson: to guess the price of a new flat, find the known flats whose points are closest to it and look at their prices. Real data usually has more than two numbers per item; the same formula then just has more squares under the root. You will see that in 2.3 and 2.7.</p>`,
     },
     {
       type: 'code',

@@ -7,10 +7,10 @@ export default {
     description: 'Derive backpropagation from scratch using the chain rule on a 2-layer neural network, implement the backward pass in NumPy, and run a numerical gradient check.',
     teaches: ['Backpropagation via the chain rule', 'Forward and backward pass for a 2-layer MLP', 'Gradient shapes and transposes', 'Numerical gradient checking'],
   },
-  summary: 'Backpropagation is the chain rule run backwards through a network’s computation graph. One forward pass and one backward pass compute exact gradients for every single weight at once — and a numerical check proves your code has zero bugs.',
+  summary: 'Backpropagation is the chain rule run backwards through a network’s computation graph. One forward pass and one backward pass compute exact gradients for every single weight at once — and a numerical check catches bugs in your gradient code.',
   objectives: [
     'trace a forward pass and compute local gradients backwards on a tiny scalar network',
-    'write the six backward-pass equations for a 2-layer tanh + sigmoid network',
+    'write the seven backward-pass equations for a 2-layer tanh + sigmoid network',
     'use parameter shapes to verify matrix transposes in backprop',
     'check analytical gradients against centered finite differences in NumPy',
   ],
@@ -53,7 +53,7 @@ export default {
 <h2>Backprop for a 2-layer matrix network</h2>
 <p>Now replace single numbers with batches and weight matrices (just like 7.5). Take a 2-layer binary classifier on a batch <span class="m">X</span> of <span class="m">n</span> examples with <span class="m">tanh</span> hidden activation and sigmoid + binary cross-entropy output:</p>
 <p class="m">Forward: &nbsp; Z₁ = X·W₁ + b₁ &nbsp;→&nbsp; H = tanh(Z₁) &nbsp;→&nbsp; Z₂ = H·W₂ + b₂ &nbsp;→&nbsp; P = σ(Z₂) &nbsp;→&nbsp; L = BCE(P, y)</p>
-<p>Remember two simple derivatives: for sigmoid + binary cross-entropy (from 7.4), <span class="m">∂L/∂Z₂ = (P − y) / n</span>; and for <span class="m">h = tanh(z)</span>, the local slope is <span class="m">1 − h²</span>. Running the chain rule backwards gives six compact lines:</p>`,
+<p>Remember two simple derivatives: for sigmoid + binary cross-entropy (from 7.4), <span class="m">∂L/∂Z₂ = (P − y) / n</span>; and for <span class="m">h = tanh(z)</span>, the local slope is <span class="m">1 − h²</span>. Running the chain rule backwards gives seven compact lines:</p>`,
     },
     {
       type: 'math',
@@ -84,7 +84,7 @@ export default {
     {
       type: 'text',
       html: `
-<h2>Gradient checking: prove your backprop has zero bugs</h2>
+<h2>Gradient checking: test your backprop for bugs</h2>
 <p>Backprop bugs are sneaky — a missing factor of <span class="m">1/n</span> or wrong sign can still make the loss go down slowly while giving bad results. The gold-standard test is a <b>numerical gradient check</b>: nudge one entry <span class="m">θᵢ</span> up and down by <span class="m">ε = 10⁻⁵</span> and compute the centered slope:</p>`,
     },
     {
@@ -110,7 +110,7 @@ export default {
         height: 460,
         alt: 'Interactive 2-layer tanh MLP trained by backpropagation on concentric circles, showing the live curved decision boundary, loss curve and accuracy.',
       },
-      caption: 'Every step of this Circles classifier executes the exact six backward-pass equations above. Press Step a few times, then Run, and watch those gradients carve a closed loop around the blue inner circle (reaching 100% accuracy).',
+      caption: 'Every step of this Circles classifier executes the exact seven backward-pass equations above. Press Step a few times, then Run, and watch those gradients carve a closed loop around the blue inner circle (reaching 100% accuracy).',
     },
     {
       type: 'ai',
@@ -121,7 +121,7 @@ export default {
       type: 'code',
       title: 'Implement backprop and verify with a gradient check',
       intro: `<p>The forward pass and numerical gradient checker are already written for a 2 → 4 → 1 <span class="m">tanh</span> network on 8 points (seed 0).</p>
-<p><b>Task:</b> complete the six gradient lines inside <span class="m">backward(...)</span> using the formulas above. When your gradients are right, every parameter’s relative error drops below <span class="m">10⁻⁹</span> (about <span class="m">5 × 10⁻¹¹</span>).</p>`,
+<p><b>Task:</b> complete the seven gradient lines inside <span class="m">backward(...)</span> using the formulas above. When your gradients are right, every parameter’s relative error drops below <span class="m">10⁻⁹</span> (about <span class="m">5 × 10⁻¹¹</span>).</p>`,
       code: `import numpy as np
 
 rng = np.random.default_rng(0)

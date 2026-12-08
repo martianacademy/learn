@@ -5,12 +5,12 @@ export default {
   minutes: 20,
   seo: {
     description: 'Learn how AI embeddings turn words and tokens into vectors, why similarity is measured by cosine, and explore an interactive 2-D embedding map.',
-    teaches: ['Tokens and embedding tables', 'Representing words as learned vectors', 'Nearest neighbours by cosine similarity', 'Vector analogies and their real-world limits'],
+    teaches: ['Tokens and embedding tables', 'Representing words as learned vectors', 'Nearest neighbors by cosine similarity', 'Vector analogies and their real-world limits'],
   },
   summary: 'Computers cannot multiply words — they multiply numbers. An embedding turns every token into a learned vector so that similar meanings point in similar directions.',
   objectives: [
     'explain how an embedding table turns a token ID into a vector',
-    'find the nearest neighbours of a token using cosine similarity',
+    'find the nearest neighbors of a token using cosine similarity',
     'distinguish cosine similarity (direction) from straight-line distance',
     'state what word-vector analogies show — and where they break down',
   ],
@@ -55,7 +55,7 @@ export default {
       html: `
 <p>Here is a small 3-D toy example (made-up numbers to show the calculation):</p>
 <p class="m">cat = (0.9, 0.8, 0.1) &nbsp;&nbsp; dog = (0.85, 0.75, 0.2) &nbsp;&nbsp; car = (0.1, 0.2, 0.9)</p>
-<p>Computing the cosine similarity gives <span class="m">cos(cat, dog) ≈ 0.9958</span>, while <span class="m">cos(cat, car) ≈ 0.3034</span>. The tokens with the highest cosine similarity to a word are called its <b>nearest neighbours</b>.</p>
+<p>Computing the cosine similarity gives <span class="m">cos(cat, dog) ≈ 0.9958</span>, while <span class="m">cos(cat, car) ≈ 0.3034</span>. The tokens with the highest cosine similarity to a word are called its <b>nearest neighbors</b>.</p>
 <p>Notice why cosine similarity is different from straight-line distance. Take <span class="m">a = (1, 2)</span>, <span class="m">b = (3, 6)</span>, and <span class="m">c = (2, 1)</span>. By straight-line distance, <span class="m">c</span> is much closer to <span class="m">a</span> (<span class="m">√2 ≈ 1.41</span>) than <span class="m">b</span> is (<span class="m">√20 ≈ 4.47</span>). By cosine similarity, <span class="m">cos(a, b) = 1.0</span> because <span class="m">b = 3a</span> points in the exact same direction, while <span class="m">cos(a, c) = 0.8</span>. Cosine compares <b>direction</b>, not length.</p>`,
     },
     {
@@ -66,7 +66,7 @@ export default {
         height: 440,
         alt: 'Interactive 2-D map of 30 hand-made toy word vectors grouped by topic. Clicking a word shows its nearest neighbours by cosine similarity; dragging a point updates the scores live.',
       },
-      caption: 'These 30 word vectors are hand-made 2-D toy coordinates (real embeddings have hundreds of dimensions). Click any word to see its nearest neighbours by cosine similarity. Drag "cat" closer to the origin along the same ray — its neighbours barely change. Then drag it into the Food cluster and watch the nearest neighbours flip.',
+      caption: 'These 30 word vectors are hand-made 2-D toy coordinates (real embeddings have hundreds of dimensions). Click any word to see its nearest neighbors by cosine similarity. Drag "cat" closer to the origin along the same ray — its neighbors barely change. Then drag it into the Food cluster and watch the nearest neighbors flip.',
     },
     {
       type: 'practice',
@@ -100,7 +100,7 @@ export default {
     },
     {
       type: 'code',
-      title: 'Nearest neighbour by cosine in NumPy',
+      title: 'Nearest neighbor by cosine in NumPy',
       intro: `<p>Here is a tiny 6-word toy embedding matrix <span class="m">E</span> of shape <span class="m">(6, 4)</span> (each row is one 4-D word vector). We want <span class="m">nearest(word, E, words)</span> to return the single closest <b>other</b> word and its cosine similarity.</p>
 <p><b>Task:</b> replace the starter body of <span class="m">nearest</span> so it computes the cosine similarity between <span class="m">E[idx]</span> and every row of <span class="m">E</span>, ignores <span class="m">idx</span> itself (set its score to <span class="m">-np.inf</span>), and returns <span class="m">(words[best], float(sims[best]))</span>.</p>`,
       code: `import numpy as np
@@ -173,7 +173,7 @@ print("Correct: nearest() finds the closest word by cosine similarity on every t
       title: 'Summary',
       html: `
 <p>An <b>embedding matrix</b> <span class="m">E</span> (shape <span class="m">V × d</span>) maps every token ID to a learned vector of length <span class="m">d</span>.</p>
-<p><b>Cosine similarity</b> compares directions between vectors (from −1 to +1) and ignores length; the highest-cosine tokens are a token's <b>nearest neighbours</b>.</p>
+<p><b>Cosine similarity</b> compares directions between vectors (from −1 to +1) and ignores length; the highest-cosine tokens are a token's <b>nearest neighbors</b>.</p>
 <p>Vector analogies like <span class="m">king − man + woman ≈ queen</span> are a useful geometric picture, not a universal law.</p>
 <p>Next: lesson 8.2 — <b>attention</b>, which lets each token vector look at the rest of the sentence and update its meaning in context.</p>`,
     },

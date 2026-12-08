@@ -19,16 +19,16 @@ export default {
       type: 'text',
       html: `
 <h2>From numbers to tensors</h2>
-<p>A colour photo is a grid of pixels, and each pixel has three numbers (red, green, blue). A 28 × 28 colour image is therefore 28 · 28 · 3 = 2,352 numbers arranged along three <b>axes</b>: height, width and colour channel. A batch of 32 such photos adds a fourth axis.</p>
+<p>A color photo is a grid of pixels, and each pixel has three numbers (red, green, blue). A 28 × 28 color image is therefore 28 · 28 · 3 = 2,352 numbers arranged along three <b>axes</b>: height, width and color channel. A batch of 32 such photos adds a fourth axis.</p>
 <p>The general name for “numbers arranged along some axes” is a <b>tensor</b>. You already know the first few:</p>
 <table>
   <thead><tr><th>name</th><th>axes (ndim)</th><th>example shape</th><th>example</th></tr></thead>
   <tbody>
     <tr><td>scalar</td><td>0</td><td><span class="m">()</span></td><td>a temperature, 21.5</td></tr>
     <tr><td>vector</td><td>1</td><td><span class="m">(3,)</span></td><td>one RGB pixel</td></tr>
-    <tr><td>matrix</td><td>2</td><td><span class="m">(28, 28)</span></td><td>a greyscale image</td></tr>
-    <tr><td>3-D tensor</td><td>3</td><td><span class="m">(28, 28, 3)</span></td><td>a colour image</td></tr>
-    <tr><td>4-D tensor</td><td>4</td><td><span class="m">(32, 28, 28, 3)</span></td><td>a batch of 32 colour images</td></tr>
+    <tr><td>matrix</td><td>2</td><td><span class="m">(28, 28)</span></td><td>a grayscale image</td></tr>
+    <tr><td>3-D tensor</td><td>3</td><td><span class="m">(28, 28, 3)</span></td><td>a color image</td></tr>
+    <tr><td>4-D tensor</td><td>4</td><td><span class="m">(32, 28, 28, 3)</span></td><td>a batch of 32 color images</td></tr>
   </tbody>
 </table>
 <p>The <b>shape</b> lists the size of each axis; <b>ndim</b> is how many axes there are; <b>size</b> is the total number of entries, the product of the shape. The batch of images has <span class="m">32 · 28 · 28 · 3 = 75,264</span> numbers. (In NumPy a 1-axis shape is written with a comma, <span class="m">(3,)</span>, so Python does not read it as just the number 3.)</p>
@@ -82,7 +82,7 @@ print("Correct: axis=1 adds across a row (per student), axis=0 adds down a colum
   <li><span class="m">(4, 3) + (3,)</span>: pad to (1, 3); compare 4 vs 1 (stretch) and 3 vs 3 (equal) → <span class="m">(4, 3)</span>. The vector is added to every row.</li>
   <li><span class="m">(4, 1) + (1, 3)</span>: 4 vs 1 and 1 vs 3, both stretch → <span class="m">(4, 3)</span>. Every pair is added: a little addition table.</li>
   <li><span class="m">(4, 3) + (4,)</span>: pad to (1, 4); compare 3 vs 4 → <b>error</b>. To add one number per <em>row</em>, give the vector shape (4, 1) with <span class="m">v[:, None]</span> or <span class="m">v.reshape(4, 1)</span>.</li>
-  <li><span class="m">(32, 28, 28, 3) * (3,)</span>: the (3,) lines up with the channel axis → <span class="m">(32, 28, 28, 3)</span>. One scale factor per colour channel, applied to every pixel of every image.</li>
+  <li><span class="m">(32, 28, 28, 3) * (3,)</span>: the (3,) lines up with the channel axis → <span class="m">(32, 28, 28, 3)</span>. One scale factor per color channel, applied to every pixel of every image.</li>
 </ul>`,
     },
     {
@@ -93,7 +93,7 @@ print("Correct: axis=1 adds across a row (per student), axis=0 adds down a colum
     { type: 'practice', generator: 'broadcast-shape', count: 4, intro: 'Align from the right, pad with 1s on the left, then check each position: equal, or one of them is 1.' },
     {
       type: 'code',
-      title: 'Standardise columns with broadcasting',
+      title: 'Standardize columns with broadcasting',
       intro: `<p>A common first step before training: make every feature (column) have mean 0 and standard deviation 1. With broadcasting this needs no loop: <span class="m">X.mean(axis=0)</span> has shape (n_features,), and subtracting it from X of shape (n_examples, n_features) subtracts each column’s own mean.</p>
 <p><b>Task:</b> make <span class="m">standardise(X)</span> return <span class="m">(X − column means) / column standard deviations</span>, using <span class="m">.mean(axis=0)</span> and <span class="m">.std(axis=0)</span>.</p>`,
       code: `import numpy as np
@@ -188,7 +188,7 @@ print("Correct: (…, 4) @ (4, 6) + (6,) works for a batch of sequences and for 
           q: 'X has shape (100, 3): 100 examples, 3 features. What does <span class="m">X − X.mean(axis=0)</span> do?',
           options: ['Subtracts each row’s mean from that row', 'Subtracts each column’s mean from that column, for all 100 rows', 'Raises an error, because (100, 3) and (3,) do not match', 'Subtracts one overall mean from everything'],
           answer: 1,
-          why: 'X.mean(axis=0) averages down the rows, giving shape (3,): one mean per feature. Broadcasting stretches it to (100, 3), so each column has its own mean removed. This is exactly the centring step of PCA.',
+          why: 'X.mean(axis=0) averages down the rows, giving shape (3,): one mean per feature. Broadcasting stretches it to (100, 3), so each column has its own mean removed. This is exactly the centering step of PCA.',
         },
         {
           q: 'What is the shape of <span class="m">a @ b</span> for <span class="m">a.shape = (8, 10, 4)</span> and <span class="m">b.shape = (4, 6)</span>?',

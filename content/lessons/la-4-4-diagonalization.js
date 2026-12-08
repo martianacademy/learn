@@ -29,7 +29,7 @@ export default {
   <li><span class="m">D</span> stretches each of those coordinates by its own eigenvalue;</li>
   <li><span class="m">P</span> turns the result back into ordinary coordinates.</li>
 </ol>
-<p>Not every matrix can be diagonalised. A shear such as <span class="m">[1 1; 0 1]</span> has only one eigenvector direction, so there are not enough columns to build an invertible P.</p>`,
+<p>Not every matrix can be diagonalized. A shear such as <span class="m">[1 1; 0 1]</span> has only one eigenvector direction, so there are not enough columns to build an invertible P.</p>`,
     },
     {
       type: 'math',
@@ -52,7 +52,7 @@ export default {
   <li><span class="m">A² = [25 4; 25 −8]·P⁻¹ = [50/3 + 4/3  25/3 − 4/3; 50/3 − 8/3  25/3 + 8/3] = [18 7; 14 11]</span></li>
 </ul>
 <p>Direct multiplication agrees: <span class="m">[4 1; 2 3]·[4 1; 2 3] = [16 + 2  4 + 3; 8 + 6  2 + 9] = [18 7; 14 11]</span>.</p>
-<p>For <span class="m">A¹⁰⁰</span> the work is the same size: only <span class="m">5¹⁰⁰</span> and <span class="m">2¹⁰⁰</span> change. It also shows the long-run behaviour at a glance: the eigenvalue with the largest size wins. After many steps, <span class="m">Aᵏ·v</span> points almost exactly along the eigenvector for λ = 5, because 5ᵏ grows much faster than 2ᵏ.</p>`,
+<p>For <span class="m">A¹⁰⁰</span> the work is the same size: only <span class="m">5¹⁰⁰</span> and <span class="m">2¹⁰⁰</span> change. It also shows the long-run behavior at a glance: the eigenvalue with the largest size wins. After many steps, <span class="m">Aᵏ·v</span> points almost exactly along the eigenvector for λ = 5, because 5ᵏ grows much faster than 2ᵏ.</p>`,
     },
     { type: 'practice', generator: 'matrix-power-diag', count: 3, intro: 'Raise the two diagonal numbers of D to the power, then multiply P·Dᵏ·P⁻¹. Brackets matter for negative numbers: (−2)⁴ = 16.' },
     {
@@ -84,7 +84,7 @@ export default {
     {
       type: 'ai',
       html: `
-<p><b>PageRank.</b> In 1998 Google’s founders described PageRank, a way to rank web pages. It imagines a random surfer who keeps clicking links (and now and then jumps to a random page). That is a Markov chain on the web’s pages, and a page’s rank is its probability in the chain’s steady state: the eigenvector for eigenvalue 1 of a huge transition matrix. Because that matrix is far too big to diagonalise, the steady state is found by repeated multiplication, <span class="m">x ← M·x</span>, exactly the process you just watched converge.</p>
+<p><b>PageRank.</b> In 1998 Google’s founders described PageRank, a way to rank web pages. It imagines a random surfer who keeps clicking links (and now and then jumps to a random page). That is a Markov chain on the web’s pages, and a page’s rank is its probability in the chain’s steady state: the eigenvector for eigenvalue 1 of a huge transition matrix. Because that matrix is far too big to diagonalize, the steady state is found by repeated multiplication, <span class="m">x ← M·x</span>, exactly the process you just watched converge.</p>
 <p><b>Language.</b> The simplest text generators are Markov chains too: the next word is drawn using probabilities that depend only on the current word. Modern language models look at much more context than one word, but the idea of “a probability for what comes next” is the same.</p>`,
     },
     {

@@ -58,13 +58,13 @@ export default {
       html: `
 <h2>Why the logarithm?</h2>
 <p>Training wants the model to give high probability to the right answer on <em>all</em> training examples together. For independent examples that combined probability is a <b>product</b>, like the “and” rule in 6.2: p₁ · p₂ · p₃ · … With thousands of examples this product becomes a tiny number that is awkward to work with.</p>
-<p>The logarithm turns the product into a sum: <span class="m">ln(p₁ · p₂) = ln p₁ + ln p₂</span>. So making the product as large as possible is the same as making the sum of the −ln pᵢ as small as possible, and that sum (divided by the number of examples) is exactly the average cross-entropy. Minimising cross-entropy means maximising the probability the model gives to the correct answers.</p>`,
+<p>The logarithm turns the product into a sum: <span class="m">ln(p₁ · p₂) = ln p₁ + ln p₂</span>. So making the product as large as possible is the same as making the sum of the −ln pᵢ as small as possible, and that sum (divided by the number of examples) is exactly the average cross-entropy. Minimizing cross-entropy means maximizing the probability the model gives to the correct answers.</p>`,
     },
     {
       type: 'widget', name: 'softmax',
       config: { labels: ['cat', 'dog', 'bird'], logits: [2, 1, 0], T: 1, temperature: false, table: false, ce: true, target: 0, height: 420,
         alt: 'Softmax widget with a chosen correct class, showing the probabilities and the cross-entropy loss −ln p of the correct class as the scores change.' },
-      caption: 'The correct class is cat. With scores (2, 1, 0), p(cat) ≈ 0.665 and the loss ≈ 0.408. Raise the cat score: the loss falls towards 0. Now raise the dog score far above cat: the model is confidently wrong and the loss climbs. Change the correct class to bird and watch the loss jump.',
+      caption: 'The correct class is cat. With scores (2, 1, 0), p(cat) ≈ 0.665 and the loss ≈ 0.408. Raise the cat score: the loss falls toward 0. Now raise the dog score far above cat: the model is confidently wrong and the loss climbs. Change the correct class to bird and watch the loss jump.',
     },
     {
       type: 'text',
@@ -158,7 +158,7 @@ print("Correct: your cross-entropy is right and stable.")`,
       title: 'Summary',
       html: `
 <p><b>Cross-entropy</b> for one example: L = −ln p(correct). 0.9 → 0.105, 0.5 → 0.693, 0.1 → 2.303. For a batch: the average.</p>
-<p><b>Why ln</b>: it turns the product of probabilities over all examples into a sum; minimising cross-entropy maximises the probability of the correct answers.</p>
+<p><b>Why ln</b>: it turns the product of probabilities over all examples into a sum; minimizing cross-entropy maximizes the probability of the correct answers.</p>
 <p><b>From logits</b>: L = log-sum-exp(z) − z(correct), computed stably with the max trick. Gradient: p − y.</p>
 <p>Next: Track 7, machine learning, where these pieces come together to train real models.</p>`,
     },

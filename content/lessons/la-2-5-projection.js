@@ -26,7 +26,7 @@ export default {
     {
       type: 'widget', name: 'vectors',
       config: { alt: 'Vector u = (2, 4) and its projection (3, 1) onto b = (3, 1), with the perpendicular drop line and the formula worked out.', defs: ['u = (2, 4)', 'b = (3, 1)'], pair: ['u', 'b'], show: { proj: true, combo: false }, height: 420 },
-      caption: 'The faint arrow labelled “proj” is the shadow of u on the line of b; the dashed grey line drops from the tip of u to it at a right angle. At the start the shadow is exactly (3, 1), so it lies under the arrow of b; the side panel works out the formula. Drag the tip of u to (5, 5) and watch the shadow grow past b. Then drag u to (−1, 3): the shadow disappears, because u is now perpendicular to b. Then drag u to (−4, 1) and watch the shadow point the opposite way to b.',
+      caption: 'The faint arrow labeled “proj” is the shadow of u on the line of b; the dashed gray line drops from the tip of u to it at a right angle. At the start the shadow is exactly (3, 1), so it lies under the arrow of b; the side panel works out the formula. Drag the tip of u to (5, 5) and watch the shadow grow past b. Then drag u to (−1, 3): the shadow disappears, because u is now perpendicular to b. Then drag u to (−4, 1) and watch the shadow point the opposite way to b.',
     },
     {
       type: 'text',

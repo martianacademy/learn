@@ -37,7 +37,7 @@ export default {
       type: 'text',
       html: `
 <h2>Variance and standard deviation: the spread</h2>
-<p>Take the small data set <span class="m">4, 8, 6, 5, 7</span>. Its mean is 30 / 5 = 6. Now measure how far each value is from the mean:</p>
+<p>Take the small dataset <span class="m">4, 8, 6, 5, 7</span>. Its mean is 30 / 5 = 6. Now measure how far each value is from the mean:</p>
 <table>
   <thead><tr><th>value x</th><th>distance from the mean x − μ</th><th>squared (x − μ)²</th></tr></thead>
   <tbody>
@@ -111,7 +111,7 @@ print("Correct: standardize() gives mean 0 and standard deviation 1.")`,
       type: 'quiz',
       questions: [
         {
-          q: 'Data set P is 9, 10, 11 and data set Q is 0, 10, 20. Which statement is true?',
+          q: 'Dataset P is 9, 10, 11 and dataset Q is 0, 10, 20. Which statement is true?',
           options: ['P has the larger mean', 'Q has the larger mean', 'Same mean; Q has the larger standard deviation', 'Same mean and same standard deviation'],
           answer: 2,
           why: 'Both means are 10. Q’s values are much further from 10, so its standard deviation is larger.',
@@ -123,7 +123,7 @@ print("Correct: standardize() gives mean 0 and standard deviation 1.")`,
           why: 'Values below the mean cancel values above it, so the plain distances always sum to 0. Squaring makes every term ≥ 0, so spread cannot cancel out.',
         },
         {
-          q: 'A data set has standard deviation 0. What does that mean?',
+          q: 'A dataset has standard deviation 0. What does that mean?',
           options: ['The mean is 0', 'All values are equal', 'There is no data', 'The values are spread very widely'],
           answer: 1,
           why: 'The std is 0 only if every squared distance is 0, so every value equals the mean.',

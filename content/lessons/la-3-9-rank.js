@@ -21,7 +21,7 @@ export default {
       type: 'text',
       html: `
 <h2>How much information is really there?</h2>
-<p>Imagine a spreadsheet of houses with three columns: area in square metres, the same area in square feet, and the number of rooms. It has three columns, but only two independent pieces of information. The second column adds nothing: it is the first column times about 10.76.</p>
+<p>Imagine a spreadsheet of houses with three columns: area in square meters, the same area in square feet, and the number of rooms. It has three columns, but only two independent pieces of information. The second column adds nothing: it is the first column times about 10.76.</p>
 <p>Matrices have the same issue. Look at</p>
 <p>A = ${mat([[1, 2, 3], [2, 4, 6], [1, 0, 1]])}</p>
 <p>Row 2 is 2 times row 1. And column 3 is column 1 plus column 2: (1, 2, 1) + (2, 4, 0) = (3, 6, 1). So this 3×3 matrix holds less than it seems.</p>
@@ -187,7 +187,7 @@ print("Correct: rank 2, nullity 1, and your x spans the null space.")`,
 <p><b>Rank</b> = number of pivots = number of independent columns (or rows).</p>
 <p><b>Column space</b> = all outputs A·x; A·x = b has a solution exactly when b is in it. Its dimension is the rank.</p>
 <p><b>Null space</b> = all x with A·x = 0; any of them can be added to a solution. Its dimension is the nullity, and <span class="m">rank + nullity = n</span>.</p>
-<p><b>Low rank</b> means a matrix can be stored as a product of thin matrices — the idea behind LoRA. Next track: linear algebra for ML, starting with orthogonality.</p>`,
+<p><b>Low rank</b> means a matrix can be stored as a product of thin matrices — the idea behind LoRA. Next: Track 4 — linear algebra for ML, starting with orthogonality.</p>`,
     },
   ],
 };

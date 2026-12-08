@@ -79,8 +79,8 @@ export default {
     {
       type: 'ai',
       html: `
-<p>What you just did is <b>linear regression</b>, one of the oldest and most used models in statistics and machine learning. Given examples (x, y), it learns the weights of a linear rule <span class="m">y ≈ w·x + b</span> by minimising the squared error. With many input features the rule becomes <span class="m">y ≈ w₁x₁ + w₂x₂ + … + b</span>, and A simply gets more columns; the normal equations stay the same.</p>
-<p>The same idea of minimising a <b>mean squared error</b> (the sum of squared errors divided by the number of examples) is a standard training loss when a neural network predicts a number, such as a price or a temperature. For those bigger models there is no neat formula like the normal equations, so they are trained step by step with gradient descent (Track 5). Least squares is the special case where the best weights can be written down exactly.</p>`,
+<p>What you just did is <b>linear regression</b>, one of the oldest and most used models in statistics and machine learning. Given examples (x, y), it learns the weights of a linear rule <span class="m">y ≈ w·x + b</span> by minimizing the squared error. With many input features the rule becomes <span class="m">y ≈ w₁x₁ + w₂x₂ + … + b</span>, and A simply gets more columns; the normal equations stay the same.</p>
+<p>The same idea of minimizing a <b>mean squared error</b> (the sum of squared errors divided by the number of examples) is a standard training loss when a neural network predicts a number, such as a price or a temperature. For those bigger models there is no neat formula like the normal equations, so they are trained step by step with gradient descent (Track 5). Least squares is the special case where the best weights can be written down exactly.</p>`,
     },
     {
       type: 'code',
@@ -125,7 +125,7 @@ print("Correct: fit_line() matches the least-squares line on three datasets.")`,
           why: 'Two unknowns can usually satisfy two equations. A third equation is an extra condition, and with real, noisy data it almost never holds exactly. A line can pass through 3 points when they happen to be collinear.',
         },
         {
-          q: 'What does least squares minimise?',
+          q: 'What does least squares minimize?',
           options: ['The largest single error', 'The sum of the errors', 'The sum of the squared errors', 'The number of points the line misses'],
           answer: 2,
           why: 'Plain errors can cancel (+2 and −2 add to 0), so they are squared first. Least squares makes the sum of squared errors as small as possible.',

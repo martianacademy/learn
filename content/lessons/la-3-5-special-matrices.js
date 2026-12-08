@@ -13,7 +13,7 @@ export default {
   objectives: [
     'write the transpose of a matrix of any shape',
     'use the identity matrix and explain why I·A = A',
-    'recognise diagonal, symmetric and zero matrices',
+    'recognize diagonal, symmetric and zero matrices',
     'use the rule (A·B)ᵀ = Bᵀ·Aᵀ',
   ],
   blocks: [

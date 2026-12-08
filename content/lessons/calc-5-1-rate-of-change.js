@@ -57,7 +57,7 @@ export default {
     <tr><td>0.001</td><td>x = 1.001</td><td>2.001</td></tr>
   </tbody>
 </table>
-<p>The answers settle down towards <b>2</b>. That number is the <b>derivative</b> of <span class="m">x²</span> at <span class="m">x = 1</span>, written <span class="m">f′(1) = 2</span> (read “f prime of 1”). It is the slope of the curve at that one point.</p>`,
+<p>The answers settle down toward <b>2</b>. That number is the <b>derivative</b> of <span class="m">x²</span> at <span class="m">x = 1</span>, written <span class="m">f′(1) = 2</span> (read “f prime of 1”). It is the slope of the curve at that one point.</p>`,
     },
     {
       type: 'math',
@@ -67,7 +67,7 @@ export default {
         ['f′(a)', 'the derivative of f at the point a: the slope of the curve right there'],
         ['h', 'a small step to the right of a'],
         ['(f(a + h) − f(a)) / h', 'rise over run between the points at a and a + h'],
-        ['limit … as h → 0', 'the value this rise over run gets closer and closer to as h shrinks towards 0 (h itself is never 0)'],
+        ['limit … as h → 0', 'the value this rise over run gets closer and closer to as h shrinks toward 0 (h itself is never 0)'],
       ],
     },
     {
@@ -100,7 +100,7 @@ export default {
       type: 'code',
       title: 'A derivative from numbers',
       intro: `<p>A computer can estimate a derivative exactly the way the table did: pick a small <span class="m">h</span> and compute rise over run.</p>
-<p><b>Task:</b> complete <span class="m">slope(f, a, h)</span> so it returns <span class="m">(f(a + h) − f(a)) / h</span>. Run it: for <span class="m">x²</span> at 1 the printed slopes should go 3, 2.1, 2.01, … towards 2.</p>`,
+<p><b>Task:</b> complete <span class="m">slope(f, a, h)</span> so it returns <span class="m">(f(a + h) − f(a)) / h</span>. Run it: for <span class="m">x²</span> at 1 the printed slopes should go 3, 2.1, 2.01, … toward 2.</p>`,
       code: `def slope(f, a, h):
     # TODO: return rise over run between a and a + h
     return 0.0
@@ -129,10 +129,10 @@ print("Correct: your slope() estimates derivatives. Smaller h gives a closer est
           why: 'Rise over run: (10 − 4) / (5 − 2) = 6 / 3 = 2 cm per day. 6 cm is the total change, not the rate.',
         },
         {
-          q: 'What happens to the secant line through P and Q when the gap h shrinks towards 0?',
+          q: 'What happens to the secant line through P and Q when the gap h shrinks toward 0?',
           options: ['It becomes vertical', 'It disappears', 'It turns into the tangent line at P', 'It turns into the x-axis'],
           answer: 2,
-          why: 'As Q slides towards P, the line through them settles on the tangent line at P, and its slope settles on the derivative f′(a).',
+          why: 'As Q slides toward P, the line through them settles on the tangent line at P, and its slope settles on the derivative f′(a).',
         },
         {
           q: 'At some point the derivative of a function is −3. What does that tell you?',
