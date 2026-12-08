@@ -90,8 +90,8 @@ export default {
 <p>the predicted probabilities minus the one-hot truth. For scores (2, 1, 0) with cat correct: p − y ≈ (0.665 − 1, 0.245, 0.090) = (−0.335, 0.245, 0.090). Gradient descent subtracts a multiple of this, so it <b>raises</b> the cat score and <b>lowers</b> the others, exactly what we want. The more wrong a probability is, the bigger its push.</p>
 <p><b>Why not squared error?</b> You could compare p and y with a squared error, but when softmax (or the sigmoid in lesson 7.4) is confidently wrong, the squared-error gradient becomes very small, so learning nearly stops exactly when the model is most wrong. With cross-entropy the gradient p − y stays large in that case.</p>`,
     },
-    { type: 'practice', generator: 'cross-entropy-compute', count: 2, level: 2, title: 'Cross-entropy from scores', intro: 'Softmax first to get p(correct), then −ln p. Keep all the digits until the end.' },
-    { type: 'practice', generator: 'cross-entropy-compute', count: 2, level: 3, title: 'Average over a batch', intro: 'Loss of each example, then the average.' },
+    { type: 'practice', generator: 'cross-entropy-compute', count: 3, level: 2, title: 'Cross-entropy from scores', intro: 'Softmax first to get p(correct), then −ln p. Keep all the digits until the end.' },
+    { type: 'practice', generator: 'cross-entropy-compute', count: 3, level: 3, title: 'Average over a batch', intro: 'Loss of each example, then the average.' },
     {
       type: 'ai',
       html: `

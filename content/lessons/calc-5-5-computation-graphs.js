@@ -76,7 +76,7 @@ export default {
         alt: 'Computation graph of one neuron with squared-error loss: y = w·x + b, e = y − t, L = e², with a backward pass and a button for one gradient-descent step on w and b.' },
       caption: 'Show all gradients and compare with the numbers above (∂L/∂w = −16, ∂L/∂b = −8). Then press “Gradient step” once: L goes 16 → 4. Press it a few more times and watch L approach 0 while y approaches t = 7.',
     },
-    { type: 'practice', generator: 'chain-rule', count: 2, title: 'Review: the chain rule', intro: 'The same idea in formula form: outer slope times inner slope.' },
+    { type: 'practice', generator: 'chain-rule', count: 3, title: 'Review: the chain rule', intro: 'The same idea in formula form: outer slope times inner slope.' },
     {
       type: 'ai',
       html: `

@@ -75,7 +75,7 @@ export default {
       caption: 'The data 4, 8, 6, 5, 7: mean 6 (yellow line) and the band mean ± 1 std (blue). Add the value 20: type it at the end of the list (or click on the chart at 20). The mean jumps to about 8.33 and the std to about 5.37: one extreme value, an outlier, moves both a lot. Edit the numbers in the box to undo it.',
     },
     { type: 'practice', generator: 'mean-variance', count: 3, level: 2, title: 'Variance', intro: 'Mean first, then the squared distances, then their average.' },
-    { type: 'practice', generator: 'mean-variance', count: 2, level: 3, title: 'Standard deviation', intro: 'Variance first, then the square root. Round to 2 decimal places.' },
+    { type: 'practice', generator: 'mean-variance', count: 3, level: 3, title: 'Standard deviation', intro: 'Variance first, then the square root. Round to 2 decimal places.' },
     {
       type: 'ai',
       html: `

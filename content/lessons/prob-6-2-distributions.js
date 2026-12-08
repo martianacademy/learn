@@ -85,7 +85,7 @@ export default {
   <li><span class="m">rng.integers(1, 7, size=1000)</span>: 1000 die rolls (whole numbers from 1 up to, but not including, 7).</li>
 </ul>`,
     },
-    { type: 'practice', generator: 'probability-basic', count: 2, level: 3, title: 'Two events together', intro: 'Two dice: count pairs out of 36. Marble put back: multiply.' },
+    { type: 'practice', generator: 'probability-basic', count: 3, level: 3, title: 'Two events together', intro: 'Two dice: count pairs out of 36. Marble put back: multiply.' },
     {
       type: 'ai',
       html: `

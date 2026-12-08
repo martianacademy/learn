@@ -48,7 +48,7 @@ export default {
 </table>
 <p>The slope is negative (the loss goes down to the right), so subtracting η·slope moves w to the right, towards 3. As w gets closer the slope gets smaller, so the steps get smaller too. Here every step shrinks the distance to 3 by the same factor, 1 − 2η = 0.8.</p>`,
     },
-    { type: 'practice', generator: 'gd-step', count: 4, intro: 'Slope at the current w first. Then new w = w − η·slope. Watch the signs.' },
+    { type: 'practice', generator: 'gd-step', count: 3, level: 1, title: 'One step on one weight', intro: 'Slope at the current w first. Then new w = w − η·slope. Watch the signs.' },
     {
       type: 'text',
       html: `
@@ -82,6 +82,7 @@ export default {
         alt: 'Gradient descent on the stretched bowl L = w₁² + 5w₂², showing a zigzag path when the learning rate is close to its limit.' },
       caption: 'Stretched bowl L = w₁² + 5w₂², η = 0.15. Press Run and watch the zigzag. Then try η = 0.21 (it diverges) and η = 0.05 (smooth but slow). You can also switch back to the round bowl in the menu.',
     },
+    { type: 'practice', generator: 'gd-step', count: 3, level: 2, title: 'One step on two weights', intro: 'The gradient has one entry per weight (5.3). Update each weight with its own entry: new wᵢ = wᵢ − η·∂L/∂wᵢ.' },
     {
       type: 'ai',
       html: `

@@ -39,7 +39,7 @@ export default {
 <p>You have seen this formula before: it is the slope of a line through two points, from lesson 1.4. The straight line through two points of a curve is called a <b>secant line</b>.</p>
 <p><b>Example.</b> Take <span class="m">f(x) = x²</span>. From <span class="m">x = 1</span> to <span class="m">x = 3</span>: f(1) = 1 and f(3) = 9, so the average rate is (9 − 1) / (3 − 1) = 8 / 2 = <b>4</b>.</p>`,
     },
-    { type: 'practice', generator: 'line-slope', count: 2, level: 1, title: 'Warm-up: slope through two points', intro: 'Rise over run, exactly as in lesson 1.4.' },
+    { type: 'practice', generator: 'line-slope', count: 3, level: 1, title: 'Warm-up: slope through two points', intro: 'Rise over run, exactly as in lesson 1.4.' },
     { type: 'practice', generator: 'average-rate', count: 4, intro: 'Compute f at both x values first. Then divide the change in f by the change in x.' },
     {
       type: 'text',

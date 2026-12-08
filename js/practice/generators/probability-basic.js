@@ -28,7 +28,8 @@ export default {
   levels: 3,
   make(rng, level) {
     const counts = [rng.int(1, 6), rng.int(1, 6), rng.int(1, 6)], N = counts[0] + counts[1] + counts[2];
-    const bag = `A bag has ${counts[0]} red, ${counts[1]} blue and ${counts[2]} green marbles.`;
+    // "marbles: 6 red, 4 blue and 1 green" reads correctly for any count, including 1
+    const bag = `A bag holds marbles: ${counts[0]} red, ${counts[1]} blue and ${counts[2]} green.`;
     const ci = rng.int(0, 2), c1 = COLORS[ci];
     let d, prompt, st, hint;
     const useDie = rng.bool(0.4);

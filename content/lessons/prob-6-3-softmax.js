@@ -82,7 +82,7 @@ export default {
         ['why it is equal', 'subtracting the same number multiplies top and bottom by the same factor, which cancels'],
       ],
     },
-    { type: 'practice', generator: 'softmax-compute', count: 2, level: 3, title: 'Softmax with temperature', intro: 'Divide every score by T first, then softmax as usual.' },
+    { type: 'practice', generator: 'softmax-compute', count: 3, level: 3, title: 'Softmax with temperature', intro: 'Divide every score by T first, then softmax as usual.' },
     {
       type: 'ai',
       html: `
