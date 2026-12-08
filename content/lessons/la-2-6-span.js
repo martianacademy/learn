@@ -102,7 +102,7 @@ export default {
       html: `
 <ul>
   <li><b>A neural layer is a linear combination.</b> A layer multiplies its input x by a matrix W. In 3.2 you will see that W·x is a linear combination of the columns of W, with the numbers in x as the weights. So the span of those columns is everything the layer can produce (before the bias and the activation are added).</li>
-  <li><b>Dependent features cause trouble.</b> Suppose a dataset stores a price twice, once in rupees and once in paise. The second column is 100 times the first: the two are dependent. In linear regression (4.2) the model's weights then have no single best value, because a change in one weight can be cancelled exactly by a change in the other. Spotting dependent columns is part of preparing data.</li>
+  <li><b>Dependent features cause trouble.</b> Suppose a dataset stores a price twice, once in rupees and once in paise. The second column is 100 times the first: the two are dependent. In linear regression (4.2) the model's weights then have no single best value, because a change in one weight can be canceled exactly by a change in the other. Spotting dependent columns is part of preparing data.</li>
   <li><b>Coordinates are a choice.</b> The same data can be described in a different basis. PCA (4.6) is exactly that: it picks a new basis in which the first few coordinates carry most of the information.</li>
 </ul>`,
     },

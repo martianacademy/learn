@@ -64,7 +64,7 @@ export default {
       html: `
 <h2>Language modeling = predicting the next token</h2>
 <p>At its core, a language model does one simple task over and over: given the tokens seen so far, assign a probability to every possible next token in the vocabulary. Once it can do that, generating text is just sampling one token from those probabilities, appending it to the prompt, and repeating.</p>
-<p>Real LLMs work with vocabularies of tens of thousands of subword tokens or more. To train a real model in a few seconds right inside your browser, we will work at the <b>character level</b> on a small self-written English story of <b>1,994 characters</b>. It contains <span class="m">V = 28</span> distinct characters: the 24 lowercase letters that appear in it (there is no x or z), plus space, newline, comma and full stop.</p>
+<p>Real LLMs work with vocabularies of tens of thousands of subword tokens or more. To train a real model in a few seconds right inside your browser, we will work at the <b>character level</b> on a small self-written English story of <b>1,994 characters</b>. It contains <span class="m">V = 28</span> distinct characters: the 24 lowercase letters that appear in it (there is no x or z), plus space, newline, comma and period.</p>
 <p>As in lesson 7.3, we split the text into two parts before training: the first <b>90%</b> for training and the last <b>10%</b> held out for validation, so we can check whether the model generalizes to sentences it never trained on.</p>
 <h2>How we score a language model: cross-entropy loss</h2>
 <p>Suppose the model assigns probability <span class="m">p</span> to the actual next character. From lesson 6.4, the <b>cross-entropy loss</b> on that character is <span class="m">−ln(p)</span>, averaged over all positions:</p>`,
@@ -160,7 +160,7 @@ print(f"Correct: your smoothed bigram table drops held-out loss from {np.log(V):
         note: 'Hand-made 2-D illustration of character embeddings: models group vowels, common consonants, and separators into similar directions so patterns generalize.',
         alt: 'Interactive 2-D toy map of character embeddings showing vowels, common consonants, and separators clustered by direction. Click or drag any character to see its nearest neighbours by cosine.',
       },
-      caption: 'Illustration of what the embedding table C learns (hand-made 2-D toy layout; our MLP below uses 10-D vectors learned from scratch). Click "a" to see the other vowels as its nearest neighbours, or drag "e" into the consonant cluster.',
+      caption: 'Illustration of what the embedding table C learns (hand-made 2-D toy layout; our MLP below uses 10-D vectors learned from scratch). Click "a" to see the other vowels as its nearest neighbors, or drag "e" into the consonant cluster.',
     },
     {
       type: 'practice',

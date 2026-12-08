@@ -47,17 +47,17 @@ export default {
     },
     {
       type: 'math',
-      formula: 'w ← w − α · (∂L/∂w) &nbsp;&nbsp;&nbsp; b ← b − α · (∂L/∂b)',
+      formula: 'w ← w − η · (∂L/∂w) &nbsp;&nbsp;&nbsp; b ← b − η · (∂L/∂b)',
       caption: 'one gradient descent update step',
       explain: [
-        ['α', 'the <b>learning rate</b> (step size): a small positive number such as 0.01'],
+        ['η', 'the <b>learning rate</b> (Greek letter “eta”, step size): a small positive number such as 0.01; some books and practice problems write α'],
         ['−', 'minus sign moves <i>downhill</i>, opposite to the uphill gradient'],
       ],
     },
     {
       type: 'text',
       html: `
-<p><b>Worked example.</b> Take two points <span class="m">(1, 3)</span> and <span class="m">(2, 5)</span>, start at <span class="m">w = 0, b = 0</span>, and choose <span class="m">α = 0.1</span>:</p>
+<p><b>Worked example.</b> Take two points <span class="m">(1, 3)</span> and <span class="m">(2, 5)</span>, start at <span class="m">w = 0, b = 0</span>, and choose <span class="m">η = 0.1</span>:</p>
 <ol>
   <li>Predictions are <span class="m">(0, 0)</span>, so errors are <span class="m">e = (0 − 3, 0 − 5) = (−3, −5)</span>. Starting MSE is <span class="m">(9 + 25) / 2 = <b>17</b></span>.</li>
   <li>Gradients: <span class="m">∂L/∂w = (2/2)·((−3)·1 + (−5)·2) = <b>−13</b></span>, and <span class="m">∂L/∂b = (2/2)·(−3 + (−5)) = <b>−8</b></span>.</li>
@@ -77,13 +77,13 @@ export default {
       type: 'practice',
       generator: 'gd-step-linreg',
       count: 4,
-      intro: 'Compute the errors eᵢ = (wxᵢ + b) − yᵢ, find ∂L/∂w and ∂L/∂b, then subtract α times each gradient.',
+      intro: 'Compute the errors eᵢ = (wxᵢ + b) − yᵢ, find ∂L/∂w and ∂L/∂b, then subtract the learning rate (written α in these problems, same as η) times each gradient.',
     },
     {
       type: 'text',
       html: `
 <h2>Choosing the learning rate</h2>
-<p>The learning rate <span class="m">α</span> controls how big each step is. If <span class="m">α</span> is tiny, the model creeps downhill slowly. If <span class="m">α</span> is too large, each step overshoots the bottom of the bowl and bounces higher and higher until the loss explodes.</p>
+<p>The learning rate <span class="m">η</span> controls how big each step is. If <span class="m">η</span> is tiny, the model creeps downhill slowly. If <span class="m">η</span> is too large, each step overshoots the bottom of the bowl and bounces higher and higher until the loss explodes.</p>
 <p>Test both extremes below, and compare gradient descent with the <b>Exact fit</b> (normal equations) button.</p>`,
     },
     {
@@ -169,18 +169,18 @@ print(f"Correct: GD matches lstsq within {max(abs(w - w_exact), abs(b - b_exact)
             'Set w = 0',
           ],
           answer: 2,
-          why: 'A negative ∂L/∂w means increasing w lowers the loss. The rule w ← w − α·(∂L/∂w) subtracts a negative number, so w goes up.',
+          why: 'A negative ∂L/∂w means increasing w lowers the loss. The rule w ← w − η·(∂L/∂w) subtracts a negative number, so w goes up.',
         },
         {
           q: 'During training, your MSE jumps from 4 → 18 → 95 → 600. What is the first thing to check?',
           options: [
-            'The learning rate α is too large and is overshooting the minimum',
+            'The learning rate η is too large and is overshooting the minimum',
             'You need more data points',
             'The bias b should be removed',
             'MSE cannot be used with straight lines',
           ],
           answer: 0,
-          why: 'Rapidly growing, oscillating loss is the classic sign of a learning rate that is too large. Lowering α (for example by a factor of 10) fixes it.',
+          why: 'Rapidly growing, oscillating loss is the classic sign of a learning rate that is too large. Lowering η (for example by a factor of 10) fixes it.',
         },
         {
           q: 'Why does deep learning rely on gradient descent instead of normal equations?',
@@ -201,7 +201,7 @@ print(f"Correct: GD matches lstsq within {max(abs(w - w_exact), abs(b - b_exact)
       html: `
 <p><b>Closed form (4.2):</b> <span class="m">XᵀX θ = Xᵀy</span> finds the exact least-squares line in one step (<span class="m">np.linalg.lstsq</span>).</p>
 <p><b>MSE gradients:</b> <span class="m">∂L/∂w = (2/n) ∑ eᵢxᵢ</span> and <span class="m">∂L/∂b = (2/n) ∑ eᵢ</span>, where <span class="m">eᵢ = w·xᵢ + b − yᵢ</span>.</p>
-<p><b>Gradient descent:</b> repeat <span class="m">w ← w − α·(∂L/∂w)</span>, <span class="m">b ← b − α·(∂L/∂b)</span>. Too small α is slow; too large α diverges.</p>
+<p><b>Gradient descent:</b> repeat <span class="m">w ← w − η·(∂L/∂w)</span>, <span class="m">b ← b − η·(∂L/∂b)</span>. Too small η is slow; too large η diverges.</p>
 <p>Next: 7.3 — why fitting the training points too tightly can ruin predictions on new data, and how regularization prevents it.</p>`,
     },
   ],

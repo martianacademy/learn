@@ -20,7 +20,7 @@ export default {
       html: `
 <h2>A rule from input to output</h2>
 <p>A <b>function</b> is a rule that takes a number in and gives exactly one number out. Think of a machine: you put in an <b>input</b>, it follows its rule, and out comes the <b>output</b>.</p>
-<p>Example: a taxi charges a fixed 3 plus 2 for every kilometre. For a ride of x kilometres the price is <span class="m">2x + 3</span>. Put in 5 km, get out 2·5 + 3 = 13.</p>
+<p>Example: a taxi charges a fixed 3 plus 2 for every kilometer. For a ride of x kilometers the price is <span class="m">2x + 3</span>. Put in 5 km, get out 2·5 + 3 = 13.</p>
 <p>We give the rule a name, usually <b>f</b>, and write the output for input x as <span class="m">f(x)</span>, read “f of x”:</p>`,
     },
     {
@@ -86,7 +86,7 @@ export default {
       type: 'ai',
       html: `
 <p>An AI model <b>is</b> a function. The input is a list of numbers — the pixels of a photo, the size of a flat, the words of a sentence turned into numbers — and the output is a number or a list of numbers, such as a price or the chance that the photo shows a cat.</p>
-<p>The model from lesson 1.4, <span class="m">price = w·size + b</span>, is a linear function. A neural network chains many functions: a linear step, then a simple non-linear function such as <span class="m">max(0, x)</span> (called <b>ReLU</b>), then another linear step, and so on. The non-linear pieces matter: a chain of only linear functions is still just one linear function, a straight line, however long the chain. You will build such a network in Track 7.</p>`,
+<p>The model you will meet in lesson 1.4, <span class="m">price = w·size + b</span>, is a linear function. A neural network chains many functions: a linear step, then a simple non-linear function such as <span class="m">max(0, x)</span> (called <b>ReLU</b>), then another linear step, and so on. The non-linear pieces matter: a chain of only linear functions is still just one linear function, a straight line, however long the chain. You will build such a network in Track 7.</p>`,
     },
     {
       type: 'code',

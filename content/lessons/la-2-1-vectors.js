@@ -4,15 +4,15 @@ export default {
   title: 'What a vector is',
   minutes: 12,
   seo: {
-    description: 'What is a vector? Learn it from zero: an arrow and a list of numbers, its components, the zero vector, and how AI stores houses and colours as vectors.',
+    description: 'What is a vector? Learn it from zero: an arrow and a list of numbers, its components, the zero vector, and how AI stores houses and colors as vectors.',
     teaches: ['What a vector is', 'Vector components', 'A vector as an arrow from tail to tip', 'Data as vectors', 'The zero vector'],
   },
-  summary: 'A vector is two things at once: an arrow that says “move this far, in this direction”, and a short list of numbers. The list view is how computers store everything — a house, a colour, a word — so this is the first idea of AI.',
+  summary: 'A vector is two things at once: an arrow that says “move this far, in this direction”, and a short list of numbers. The list view is how computers store everything — a house, a color, a word — so this is the first idea of AI.',
   objectives: [
     'read the components of a vector from an arrow on a grid',
     'find the vector from one point to another (tip minus tail)',
     'write a piece of data, like a house, as a vector',
-    'recognise the zero vector',
+    'recognize the zero vector',
   ],
   blocks: [
     {
@@ -62,10 +62,10 @@ export default {
 <p>The list view is the important one for AI. Any object we can describe by a fixed list of numbers is a vector. Each position in the list has a fixed meaning that everyone agrees on in advance.</p>
 <ul>
   <li><b>A house</b> described by (size in m², number of rooms, age in years): <span class="m">(120, 3, 15)</span> is a 120 m² house with 3 rooms, built 15 years ago. These are toy numbers.</li>
-  <li><b>A colour on a screen</b> is (red, green, blue), each from 0 to 255: <span class="m">(255, 165, 0)</span> is orange and <span class="m">(0, 0, 0)</span> is black.</li>
+  <li><b>A color on a screen</b> is (red, green, blue), each from 0 to 255: <span class="m">(255, 165, 0)</span> is orange and <span class="m">(0, 0, 0)</span> is black.</li>
   <li><b>A point on a map</b> is (x, y), like the arrows above.</li>
 </ul>
-<p>The number of components is the <b>dimension</b> of the vector. The house and the colour are 3-dimensional vectors; the arrows on the grid are 2-dimensional. You cannot draw an arrow for a house, but the list works just the same — lesson 2.7 shows that every rule you learn here still holds with hundreds of components.</p>
+<p>The number of components is the <b>dimension</b> of the vector. The house and the color are 3-dimensional vectors; the arrows on the grid are 2-dimensional. You cannot draw an arrow for a house, but the list works just the same — lesson 2.7 shows that every rule you learn here still holds with hundreds of components.</p>
 <p>Because the positions have meanings, the order is part of the data. <span class="m">(120, 3, 15)</span> and <span class="m">(15, 3, 120)</span> are very different houses.</p>`,
     },
     { type: 'practice', generator: 'data-vector', count: 3, intro: 'Each position has a fixed meaning. Put every number where the stated order asks for it.' },
@@ -75,8 +75,8 @@ export default {
 <p>A machine learning model never sees a house, a photo or a sentence. It only sees vectors. Before any learning starts, each example is turned into a list of numbers, called a <b>feature vector</b>.</p>
 <ul>
   <li>A table of houses becomes one vector per row: (size, rooms, age, …).</li>
-  <li>A small grey-scale image of 28 × 28 pixels becomes a vector of 784 numbers, one brightness value per pixel.</li>
-  <li>A word becomes a learned list of numbers called an <b>embedding</b> — you met these in 2.4 and will build them in 8.1.</li>
+  <li>A small grayscale image of 28 × 28 pixels becomes a vector of 784 numbers, one brightness value per pixel.</li>
+  <li>A word becomes a learned list of numbers called an <b>embedding</b> — you will meet these in 2.4 and build them in 8.1.</li>
 </ul>
 <p>Everything the model does later — adding, scaling, measuring distances and angles — is done to these lists. That is why vectors come first in this course.</p>`,
     },
@@ -140,7 +140,7 @@ print("Correct: rooms() reads the second component, h[1].")`,
       html: `
 <p>A <b>vector</b> is a move: an arrow with a length and a direction, written as a list of numbers like <span class="m">(3, 1)</span>.</p>
 <p>The numbers are its <b>components</b>. The vector from A to B is <b>B − A</b> (tip minus tail); the same vector can be drawn anywhere.</p>
-<p><b>Data as vectors</b>: a house, a colour or a word becomes a list of numbers with a fixed meaning for each position. The number of components is the dimension.</p>
+<p><b>Data as vectors</b>: a house, a color or a word becomes a list of numbers with a fixed meaning for each position. The number of components is the dimension.</p>
 <p>The <b>zero vector</b> (0, 0) is no move at all.</p>
 <p>Next: 2.2 — adding, subtracting and scaling vectors.</p>`,
     },

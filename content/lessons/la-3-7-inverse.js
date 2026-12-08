@@ -122,7 +122,7 @@ export default {
       type: 'ai',
       html: `
 <p>Linear regression (4.2) has a famous formula for the best weights: <span class="m">w = (XᵀX)⁻¹ Xᵀ y</span>, where X holds the data and y the targets. It is written with an inverse, but libraries do not compute that inverse. They use matrix factorizations such as QR or the SVD (4.5), which avoid forming the inverse, for the reasons above.</p>
-<p>The formula also shows when training breaks. If two columns of X carry the same information — say, a house’s area in square metres and the same area in square feet — the columns are multiples of each other, <span class="m">XᵀX</span> has determinant 0, and the inverse does not exist. There is then no single best answer: many weight settings fit the data equally well. Removing duplicate features, or adding a small penalty on large weights (called regularization), fixes this.</p>`,
+<p>The formula also shows when training breaks. If two columns of X carry the same information — say, a house’s area in square meters and the same area in square feet — the columns are multiples of each other, <span class="m">XᵀX</span> has determinant 0, and the inverse does not exist. There is then no single best answer: many weight settings fit the data equally well. Removing duplicate features, or adding a small penalty on large weights (called regularization), fixes this.</p>`,
     },
     {
       type: 'code',

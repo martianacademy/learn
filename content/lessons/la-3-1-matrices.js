@@ -65,7 +65,7 @@ export default {
   <tr><td>150</td><td>4</td><td>8</td></tr>
 </table>
 <p>Without the headings this is a <b>4 × 3</b> matrix. Row 2 is the second house, <span class="m">(120, 3, 4)</span>: a feature vector. Column 3 is the age of every house. The entry <span class="m">a₄₁ = 150</span> is the size of house 4.</p>
-<p>A black-and-white photo is a matrix too. The picture is cut into tiny squares called <b>pixels</b>, and each pixel stores one brightness number, often from 0 (black) to 255 (white). A 28 × 28 pixel image of a handwritten digit is a 28 × 28 matrix: 784 numbers. A colour photo uses three such matrices, one each for red, green and blue.</p>`,
+<p>A black-and-white photo is a matrix too. The picture is cut into tiny squares called <b>pixels</b>, and each pixel stores one brightness number, often from 0 (black) to 255 (white). A 28 × 28 pixel image of a handwritten digit is a 28 × 28 matrix: 784 numbers. A color photo uses three such matrices, one each for red, green and blue.</p>`,
     },
     { type: 'practice', generator: 'matrix-shape-entry', level: 3, count: 3, title: 'Datasets as matrices', intro: 'Rows are examples (people), columns are features. The header line is not a row of data.' },
     {

@@ -57,7 +57,7 @@ export default {
       html: `
 <h2>Where the big vectors come from</h2>
 <ul>
-  <li><b>Images.</b> A grey-scale image of 28 × 28 pixels has 784 brightness values. Read them row by row and you get one vector in 784 dimensions. A colour image has three numbers per pixel (red, green, blue), so three times as many.</li>
+  <li><b>Images.</b> A grayscale image of 28 × 28 pixels has 784 brightness values. Read them row by row and you get one vector in 784 dimensions. A color image has three numbers per pixel (red, green, blue), so three times as many.</li>
   <li><b>Words.</b> A language model gives every word piece (token) an embedding: a learned vector. In BERT-base and in the smallest GPT-2 model each embedding has 768 components.</li>
   <li><b>People.</b> Your ratings, your purchases, the time you spent on each page — one component per item.</li>
 </ul>
@@ -94,7 +94,7 @@ export default {
       type: 'ai',
       html: `
 <p>Almost everything inside a modern AI model is an operation on long vectors. A transformer turns each token into an embedding with hundreds or thousands of components, compares tokens with dot products (8.2), and mixes them with linear combinations (2.6). A vector search system stores millions of such vectors and finds the nearest ones by distance or cosine similarity (2.3, 2.4).</p>
-<p>None of that needs new maths. It is exactly what you did in this track, with a larger n and a computer doing the sums. Libraries like NumPy are built for this: <span class="m">a + b</span>, <span class="m">np.dot(a, b)</span> and <span class="m">np.linalg.norm(a)</span> work the same for 2 components or 768.</p>`,
+<p>None of that needs new math. It is exactly what you did in this track, with a larger n and a computer doing the sums. Libraries like NumPy are built for this: <span class="m">a + b</span>, <span class="m">np.dot(a, b)</span> and <span class="m">np.linalg.norm(a)</span> work the same for 2 components or 768.</p>`,
     },
     {
       type: 'code',

@@ -11,7 +11,7 @@ export default {
   objectives: [
     'apply the update rule w ← w − η·∇L by hand',
     'explain what the learning rate does',
-    'recognise a learning rate that is too small, good, or too large (divergence)',
+    'recognize a learning rate that is too small, good, or too large (divergence)',
     'run gradient descent in NumPy and watch the loss fall',
   ],
   blocks: [
@@ -46,7 +46,7 @@ export default {
     <tr><td>2</td><td>1.08</td><td>3.6864</td><td>−3.84</td><td>1.08 + 0.384 = 1.464</td></tr>
   </tbody>
 </table>
-<p>The slope is negative (the loss goes down to the right), so subtracting η·slope moves w to the right, towards 3. As w gets closer the slope gets smaller, so the steps get smaller too. Here every step shrinks the distance to 3 by the same factor, 1 − 2η = 0.8.</p>`,
+<p>The slope is negative (the loss goes down to the right), so subtracting η·slope moves w to the right, toward 3. As w gets closer the slope gets smaller, so the steps get smaller too. Here every step shrinks the distance to 3 by the same factor, 1 − 2η = 0.8.</p>`,
     },
     { type: 'practice', generator: 'gd-step', count: 3, level: 1, title: 'One step on one weight', intro: 'Slope at the current w first. Then new w = w − η·slope. Watch the signs.' },
     {
@@ -87,14 +87,14 @@ export default {
       type: 'ai',
       html: `
 <p>This is how models learn. The loss measures the error on the training data, the gradient is computed with backpropagation (5.5, 7.6), and the weights take one step along <span class="m">−η∇L</span>. Then repeat, often many thousands of times.</p>
-<p>Real training uses small variations of this rule. <b>Stochastic gradient descent</b> computes the gradient on a small random batch of examples instead of all the data, which is much cheaper per step. Optimisers such as <b>momentum</b> and <b>Adam</b> adjust the steps to cope with stretched valleys like the one above.</p>
+<p>Real training uses small variations of this rule. <b>Stochastic gradient descent</b> computes the gradient on a small random batch of examples instead of all the data, which is much cheaper per step. Optimizers such as <b>momentum</b> and <b>Adam</b> adjust the steps to cope with stretched valleys like the one above.</p>
 <p>The learning rate is one of the first settings people tune when training goes wrong. A loss that explodes to huge values or <span class="m">nan</span> (“not a number”) is often a learning rate that is too large; a loss that barely moves can be one that is too small.</p>`,
     },
     {
       type: 'code',
       title: 'Gradient descent in NumPy',
       intro: `<p>The loss <span class="m">L(w) = (w₁ − 1)² + 5(w₂ + 2)²</span> has its minimum at (1, −2). Its gradient is already written for you. The loop logs the loss at every step with <span class="m">log_metric</span>, which draws a live chart.</p>
-<p><b>Task:</b> replace the line <span class="m">w = w</span> with the gradient descent update, using <span class="m">lr</span> and <span class="m">grad(w)</span>. Run it: the loss should fall towards 0 and w should end near (1, −2). Then try <span class="m">lr=0.21</span> and see what happens.</p>`,
+<p><b>Task:</b> replace the line <span class="m">w = w</span> with the gradient descent update, using <span class="m">lr</span> and <span class="m">grad(w)</span>. Run it: the loss should fall toward 0 and w should end near (1, −2). Then try <span class="m">lr=0.21</span> and see what happens.</p>`,
       code: `import numpy as np
 
 def loss(w):

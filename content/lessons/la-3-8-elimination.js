@@ -30,7 +30,7 @@ export default {
 </ul>
 <p>Call the prices x, y and z. Each receipt is one linear equation:</p>
 <div class="sys"><div>x + y + z = 6</div><div>2x + 3y + z = 11</div><div>x + 2y + 3z = 14</div></div>
-<p>In 1.5 you solved two equations by removing one unknown and then the other. Elimination does the same, in an organised way that works for any number of equations.</p>
+<p>In 1.5 you solved two equations by removing one unknown and then the other. Elimination does the same, in an organized way that works for any number of equations.</p>
 <p>First, drop the letters and keep only the numbers. The coefficients form the matrix A (as in 3.2), and the right-hand sides form the vector b. Written side by side with a bar, they make the <b>augmented matrix</b> <span class="m">[A | b]</span>:</p>
 <p>${aug([[1, 1, 1, 6], [2, 3, 1, 11], [1, 2, 3, 14]])}</p>
 <p>Each row is one equation; each column left of the bar belongs to one unknown.</p>`,

@@ -48,7 +48,7 @@ export default {
     {
       type: 'text',
       html: `
-<h2>Multi-class cross-entropy and its miracle gradient</h2>
+<h2>Multi-class cross-entropy and its clean gradient</h2>
 <p>If the true digit of example <span class="m">i</span> is <span class="m">yᵢ</span>, the <b>cross-entropy loss</b> (from 6.4) looks only at the probability assigned to that true class: <span class="m">L = −(1/n) ∑ ln(P[i, yᵢ])</span>. In our example <span class="m">p = (0.6652, 0.2447, 0.0900)</span>, if the true class is 0 the loss is <span class="m">−ln(0.6652) ≈ <b>0.4076</b></span>; if the true class was actually 2, the loss jumps to <span class="m">−ln(0.0900) ≈ <b>2.4076</b></span>.</p>
 <p>Write the true labels as a <b>one-hot matrix</b> <span class="m">Y</span> (a <span class="m">1</span> in column <span class="m">yᵢ</span> and <span class="m">0</span> elsewhere). Differentiating softmax + cross-entropy gives the exact same clean error-times-input rule we saw in 7.4:</p>`,
     },
@@ -86,7 +86,7 @@ export default {
       html: `
 <h2>Confusion matrix and an honest look at our toy digits</h2>
 <p>Below, we generate our own tiny dataset right inside the Python cell — no downloads, no external libraries. Each digit <span class="m">0–9</span> starts from one clean 7×5 pixel bitmap, is placed at a random 0-or-1-pixel vertical and horizontal shift inside an <b>8×6</b> grid (48 pixels), and has <b>10%</b> of its pixels randomly flipped.</p>
-<p><b>Be honest about how toy this is.</b> Real handwritten digits (like MNIST or scanned postal codes) have hundreds of writing styles, slanted strokes, varying thicknesses and rotations. Our synthetic dataset has only <b>one fixed template per digit</b> with tiny 1-pixel shifts and independent bit flips. Getting ~84% here proves our softmax math and training loop work — it does <i>not</i> mean a linear pixel template can read real handwriting, and if you increase the shift range from 1 pixel to 3 pixels, a linear template drops sharply because pixels no longer line up.</p>`,
+<p><b>Be honest about how toy this is.</b> Real handwritten digits (like MNIST or scanned postal codes) have hundreds of writing styles, slanted strokes, varying thicknesses and rotations. Our synthetic dataset has only <b>one fixed template per digit</b> with tiny 1-pixel shifts and independent bit flips. Getting ~84% here shows that our softmax math and training loop work — it does <i>not</i> mean a linear pixel template can read real handwriting, and if you increase the shift range from 1 pixel to 3 pixels, a linear template drops sharply because pixels no longer line up.</p>`,
     },
     {
       type: 'practice',
