@@ -147,7 +147,7 @@ def forward(W1, b1, W2, b2):
 def backward(cache, W2):
     z1, h, z2, p = cache
     n = len(X)
-    # TODO: replace the zero placeholders with the 6 backprop formulas
+    # TODO: replace the zero placeholders with the 7 backprop formulas
     dz2 = np.zeros_like(p)
     dW2 = np.zeros_like(W2)
     db2 = np.zeros_like(b2)
