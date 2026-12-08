@@ -53,6 +53,12 @@ export class Plot {
       this.request();
     }, sig);
     canvas.addEventListener('pointercancel', () => { this.drag = null; }, sig);
+    /* touch: the canvas has touch-action: pan-y (widgets.css) so a swipe scrolls the page; a touch that starts on a
+       draggable handle (vector tip, î/ĵ, point …) must drag it instead, so block the browser's scroll for that touch */
+    canvas.addEventListener('touchstart', e => {
+      const t = e.touches[0], r = canvas.getBoundingClientRect();
+      if (e.touches.length === 1 && hit(t.clientX - r.left, t.clientY - r.top)) e.preventDefault();
+    }, { passive: false, signal: ac.signal });
     canvas.addEventListener('pointerleave', () => { if (!this.drag) { this.hover = null; this.request(); } }, sig);
     canvas.addEventListener('wheel', e => {
       if (this.wheelMode === 'modifier' && !(e.ctrlKey || e.metaKey)) { this._flashHint(); return; } // let the page scroll

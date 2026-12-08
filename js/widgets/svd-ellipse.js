@@ -4,7 +4,7 @@
 import { clamp, esc, num } from './lib/format.js';
 import { constEval } from './lib/parse.js';
 import { matHTML } from './lib/frac.js';
-import { Base, stageHTML, togglesHTML } from './base.js';
+import { Base, stageHTML, togglesHTML, reducedMotion } from './base.js';
 
 const C1 = '#fbbf24', C2 = '#22d3ee', CC = '#7aa2f7';
 const r3 = x => Math.round(x * 1000) / 1000;
@@ -76,6 +76,7 @@ export class SvdEllipseWidget extends Base {
   stop() { cancelAnimationFrame(this.anim); this.anim = 0; }
   play() {
     this.stop();
+    if (reducedMotion()) { this.setS(this.s >= 2.99 ? 0 : 3); this.plot.request(); this.emit(); return; }
     const t0 = performance.now(), dur = 3600;
     const tick = now => {
       const u = clamp((now - t0) / dur, 0, 1);

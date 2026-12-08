@@ -48,6 +48,59 @@ const { makeRng } = await imp('js/core/rng.js');
 const { esc } = await imp('js/core/format.js');
 const M = await imp('js/lesson/markup.js');
 
+/* which module in js/widgets/ defines each widget (name → [file, exportName]), so a lesson page imports only the widget
+   modules it uses instead of the whole registry. Found by importing the modules in Node and matching the classes in
+   WIDGETS; if anything fails here, pages fall back to the full registry (js/widgets/index.js) at runtime. */
+async function widgetSources() {
+  try {
+    const { WIDGETS } = await imp('js/widgets/index.js');
+    const where = new Map();
+    const files = fs.readdirSync(path.join(ROOT, 'js/widgets')).filter(f => f.endsWith('.js') && f !== 'index.js' && f !== 'mount.js').sort();
+    for (const f of files) {
+      for (const [k, v] of Object.entries(await imp(`js/widgets/${f}`))) if (typeof v === 'function' && !where.has(v)) where.set(v, [f, k]);
+    }
+    return Object.fromEntries(Object.entries(WIDGETS).filter(([, W]) => where.has(W)).map(([n, W]) => [n, where.get(W)]));
+  } catch (e) {
+    console.warn(`warning: widget module map failed (${e.message}); lesson pages will load the full widget registry`);
+    return {};
+  }
+}
+const WIDGET_SRC = await widgetSources();
+
+/* a generator can be imported on its own when js/practice/generators/<id>.js exists and default-exports that id */
+const genFileOK = new Map();
+async function generatorFile(id) {
+  if (!genFileOK.has(id)) {
+    const rel = `js/practice/generators/${id}.js`;
+    let ok = false;
+    try { ok = fs.existsSync(path.join(ROOT, rel)) && (await imp(rel)).default?.id === id; } catch { ok = false; }
+    genFileOK.set(id, ok);
+  }
+  return genFileOK.get(id) ? `${id}.js` : '';
+}
+for (const g of GENERATORS) await generatorFile(g.id);
+
+/* practice hub sections: one per course track, in course order (generator registries live in generators/tracks/tN.js;
+   t3b.js is the second half of Track 3) */
+const PRACTICE_TRACKS = [];
+for (const f of fs.readdirSync(path.join(ROOT, 'js/practice/generators/tracks')).filter(f => /^t\d+[a-z]?\.js$/.test(f)).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)) || a.localeCompare(b))) {
+  const reg = (await imp(`js/practice/generators/tracks/${f}`)).default;
+  const track = COURSE.tracks[parseInt(f.slice(1)) - 1];
+  if (!track || !reg.groups?.length) continue;
+  let entry = PRACTICE_TRACKS.find(x => x.track === track);
+  if (!entry) PRACTICE_TRACKS.push(entry = { track, groups: [] });
+  entry.groups.push(...reg.groups.filter(g => g.ids.every(id => byId[id])));
+}
+{ // every hub group must appear; groups whose registry file does not map to a course track go to a last section
+  const shown = new Set(PRACTICE_TRACKS.flatMap(x => x.groups.flatMap(g => g.ids)));
+  const rest = SKILL_GROUPS.filter(g => g.ids.some(id => !shown.has(id)));
+  if (rest.length) PRACTICE_TRACKS.push({ track: { num: '+', title: 'More practice', slug: 'more' }, groups: rest });
+}
+/* generator data the browser needs on home / practice / progress without importing all generator modules:
+   [id, title, skill, 1 if js/practice/generators/<id>.js can be imported on its own else 0] */
+const GEN_DATA = GENERATORS.map(g => [g.id, g.title, g.skill, genFileOK.get(g.id) ? 1 : 0]);
+const genDataScript = () => `<script type="application/json" id="gen-data">${JSON.stringify(GEN_DATA).replace(/</g, '\\u003c')}</script>`;
+
 const READY = LESSONS.filter(l => l.status === 'ready');
 const lessonMods = {};
 for (const l of READY) {
@@ -137,7 +190,7 @@ ${ld}${ld ? '\n' : ''}</head>
 <body data-page="${page}">
 <a class="skip" href="#main">Skip to content</a>
 <div class="shell">
-<header class="side">
+<header class="side" id="site-nav">
   <a class="brand" href="${href('')}">${BRAND}</a>
   <nav class="nav" aria-label="Main">
     ${NAV.map(([p, key, label]) => `<a href="${href(p)}"${key === nav ? ' class="active" aria-current="page"' : ''}>${label}</a>`).join('\n    ')}
@@ -186,6 +239,7 @@ const firstReady = READY[0];
   </div>
 </section>
 <section class="col" aria-label="Your progress">${M.statRowHTML({ total: GENERATORS.length })}</section>
+${genDataScript()}
 <section class="col how">
   <div class="how-item"><h2 class="lbl">See it</h2><p>Interactive graphs, vectors and matrices. Drag, type an equation, watch what changes. <a href="${href('playground/')}">Open the linear algebra playground</a>.</p></div>
   <div class="how-item"><h2 class="lbl">Practice it</h2><p>Fresh problems every time, checked instantly, with hints and step-by-step solutions. <a href="${href('practice/')}">Try the practice problems</a>.</p></div>
@@ -223,11 +277,16 @@ const COURSE_DESC = `A free, interactive course that teaches linear algebra from
   const body = `<div class="page col">
 <h1 class="title">Course map: linear algebra for AI, from zero</h1>
 <p class="lede">${LESSONS.length} lessons in ${COURSE.tracks.length} tracks, from the number line to a tiny language model. ${READY.length} are ready now; the rest are on the way.</p>
-${COURSE.tracks.map(t => `<section class="track" id="track-${t.slug}">
-  <div class="track-head"><span class="tn">Track ${t.num}</span><h2><a href="${href(trackPath(t))}">${esc(t.title)}</a></h2></div>
+<nav class="jump" aria-label="Jump to a track">${COURSE.tracks.map(t => `<a class="chip" href="#track-${t.slug}">${t.num}. ${esc(t.title)}</a>`).join('')}</nav>
+${COURSE.tracks.map(t => {
+  const nReady = t.lessons.filter(l => l.status === 'ready').length;
+  const rows = `<ol class="lrows">${t.lessons.map(l => M.lessonRowHTML(l, BASE)).join('')}</ol>`;
+  return `<section class="track" id="track-${t.slug}">
+  <div class="track-head"><span class="tn">Track ${t.num}</span><h2><a href="${href(trackPath(t))}">${esc(t.title)}</a></h2><span class="tc" data-track-count="${t.id}">0/${t.lessons.length} done${nReady ? '' : ' · coming soon'}</span></div>
   <p class="muted">${esc(t.blurb)}</p>
-  <ol class="lrows">${t.lessons.map(l => M.lessonRowHTML(l, BASE)).join('')}</ol>
-</section>`).join('\n')}
+  ${nReady ? rows : `<details class="later"><summary>${t.lessons.length} lessons coming soon</summary>${rows}</details>`}
+</section>`;
+}).join('\n')}
 </div>`;
   const readyMin = READY.reduce((a, l) => a + l.minutes, 0);
   pages.push(layout({
@@ -289,8 +348,10 @@ for (const l of READY) {
     const g = byId[b.generator];
     if (!g) throw new Error(`lesson ${l.id}: unknown generator "${b.generator}"`);
     const p = g.make(makeRng(hashSeed(`${l.id}:${b.generator}`)), b.level || 1);
-    return { title: g.title, sample: p.prompt, type: p.answerType };
+    return { title: g.title, sample: p.prompt, type: p.answerType, file: genFileOK.get(g.id) ? `${g.id}.js` : '' };
   };
+  const outline = M.lessonOutline(mod);
+  const lessonCSS = [mod.blocks.some(b => b.type === 'code') && 'js/code/codecell.css', mod.blocks.some(b => b.type === 'widget') && 'js/widgets/widgets.css'].filter(Boolean);
   const body = `<article class="lesson" data-lesson-id="${l.id}">
 <div class="lesson-progress" aria-hidden="true"><div class="bar"></div></div>
 <header class="lesson-head col">
@@ -299,9 +360,10 @@ for (const l of READY) {
   <div class="lesson-meta"><span>${mod.minutes} min</span><span class="act-count"></span><span class="done-flag"></span></div>
   ${mod.summary ? `<p class="lede">${mod.summary}</p>` : ''}
   ${mod.objectives?.length ? `<div class="objectives"><div class="lbl">You will learn to</div><ul>${mod.objectives.map(o => `<li>${o}</li>`).join('')}</ul></div>` : ''}
+  ${outline.length >= 3 ? `<details class="toc"><summary>In this lesson: ${outline.length} parts</summary><ol>${outline.map(o => `<li><a href="#${o.id}">${o.html}</a></li>`).join('')}</ol></details>` : ''}
 </header>
 <div class="lesson-body">
-${M.lessonBlocksHTML(mod, { practice })}
+${M.lessonBlocksHTML(mod, { practice, outline, widgetSrc: name => WIDGET_SRC[name] || null })}
 </div>
 <footer class="lesson-foot col">
   <div class="complete-row">
@@ -317,7 +379,7 @@ ${M.lessonBlocksHTML(mod, { practice })}
 </article>`;
   pages.push(layout({
     file: `${lessonPath(l)}index.html`, urlPath: lessonPath(l), page: 'lesson', nav: 'course', ogType: 'article',
-    title: lessonTitle(l, mod), description: desc, body, css: ['js/code/codecell.css', 'js/widgets/widgets.css'],
+    title: lessonTitle(l, mod), description: desc, body, css: lessonCSS,
     jsonld: [
       {
         '@context': 'https://schema.org', '@type': 'LearningResource', name: mod.title, description: desc, url: abs(lessonPath(l)),
@@ -336,13 +398,25 @@ ${M.lessonBlocksHTML(mod, { practice })}
   const body = `<div class="page col practice">
 <h1 class="title">Linear algebra practice problems</h1>
 <p class="lede">Fresh problems every time, checked instantly, with hints and step-by-step solutions. Get 3 right in a row on the first try to master a skill. Difficulty goes up as your streak grows.</p>
-<div class="ex-stage" aria-live="polite"></div>
+<div class="ex-stage"></div>
+<script>if (location.hash.length > 1 && !/^#skills-/.test(location.hash)) document.currentScript.previousElementSibling.classList.add('active', 'pending'); /* reserve room before the set loads: no layout shift */</script>
 <section class="mixed">
   <div><h2 class="lbl">Mixed review</h2>
-  <p class="muted" data-mixed-note>10 problems across the skills you have met so far, weighted toward skills you have not mastered yet.</p></div>
+  <p class="muted" data-mixed-note>10 problems across the skills you have met so far, weighted toward ones not mastered yet.</p></div>
   <a class="btn primary" href="#mixed">Start mixed review</a>
 </section>
-${SKILL_GROUPS.map(gr => `<h2 class="sec">${esc(gr.title)}</h2>\n<div class="skills">${gr.ids.map(id => M.skillCardHTML(byId[id])).join('')}</div>`).join('\n')}
+<div class="filter" role="search">
+  <label for="skill-filter" class="lbl">Find a skill</label>
+  <input id="skill-filter" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. dot product, eigen, softmax" aria-describedby="skill-filter-n">
+  <span id="skill-filter-n" class="muted small" aria-live="polite">${GENERATORS.length} skills</span>
+</div>
+<nav class="jump" aria-label="Jump to a track">${PRACTICE_TRACKS.map(({ track: t }) => `<a class="chip" href="#skills-${t.slug}">${t.num}. ${esc(t.title)}</a>`).join('')}</nav>
+${PRACTICE_TRACKS.map(({ track: t, groups }) => `<section class="ptrack" id="skills-${t.slug}">
+<h2 class="ptrack-h"><span class="tn">Track ${t.num}</span> ${esc(t.title)}</h2>
+${groups.map(gr => `<div class="pgroup"><h3 class="sec">${esc(gr.title)}</h3>\n<div class="skills">${gr.ids.map(id => M.skillCardHTML(byId[id])).join('')}</div></div>`).join('\n')}
+</section>`).join('\n')}
+<p class="muted" data-filter-empty hidden>No skill matches that search. Try a shorter word, or clear the box.</p>
+${genDataScript()}
 <p class="more">Each skill is taught in a lesson first — see the <a href="${href('course/')}">course map</a>.</p>
 </div>`;
   pages.push(layout({
@@ -358,7 +432,8 @@ ${SKILL_GROUPS.map(gr => `<h2 class="sec">${esc(gr.title)}</h2>\n<div class="ski
   const body = `<div class="page wide-page">
 <div class="col"><h1 class="title">Linear algebra playground</h1>
 <p class="lede">The four lab tools: lines and equations, vectors, matrix transformations, and an elimination calculator.</p></div>
-<div class="playground-host">
+<h2 class="sr-only">Interactive lab tools</h2>
+<div class="playground-host"${WIDGET_SRC.playground ? ` data-src="${esc(WIDGET_SRC.playground[0])}" data-export="${esc(WIDGET_SRC.playground[1])}"` : ''}>
   <div class="col w-fallback"><ul>
     <li><b>Lines and equations</b> — type equations like <span class="m">2x + 3y = 12</span>, see them as lines and find where they meet.</li>
     <li><b>Vectors</b> — drag arrows, add and scale them, read the dot product, angle and projection.</li>
@@ -416,7 +491,8 @@ pages.push(layout({
   body: `<div class="page col">
 <h1 class="title">Your progress</h1>
 <p class="lede">Saved in this browser only. Clearing site data or using another device starts fresh.</p>
-<div data-progress><p class="muted">Loading your progress…</p></div>
+<div data-progress>${M.progressHTML({ base: BASE, tracks: COURSE.tracks, gens: GEN_DATA, readyCount: READY.length, lessonCount: LESSONS.length })}</div>
+${genDataScript()}
 <noscript><p class="muted">Progress needs JavaScript (it is stored in this browser).</p></noscript>
 </div>`,
 }));

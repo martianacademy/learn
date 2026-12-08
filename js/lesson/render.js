@@ -1,8 +1,10 @@
 /* Lesson hydration (browser). The lesson HTML is pre-rendered by tools/build.mjs (see js/lesson/markup.js);
    hydrateLesson(page) mounts the interactive parts into the placeholders:
 
-   [data-widget]     → mountWidget(el, name, JSON config)
-   [data-practice]   → mountExercise(el, JSON config)
+   [data-widget]     → mountWidget(el, name, JSON config); with data-src/data-export (set by the build) only that widget
+                       module is imported (plus widgets/mount.js), else the full registry widgets/index.js
+   [data-practice]   → mountExercise(el, JSON config); with data-gen-file only that generator module is imported
+                       (plus practice/exercise.js), else practice/engine.js + the full generator registry
    [data-code-cell]  → mountCodeCell(el, { code: <pre> text, title, check })
    [data-quiz]       → answer buttons (answer index in .quiz-q[data-answer])
 
@@ -22,9 +24,49 @@ function readJSON(el, key) {
   try { return JSON.parse(el.dataset[key] || '{}'); } catch (e) { console.error(`bad data-${key}`, e); return {}; }
 }
 
+/* import a module by a file name the build wrote into the page; only plain "name.js" files in the given folder */
+const SAFE_FILE = /^[a-z0-9][a-z0-9-]*\.js$/;
+
+/* → mount(host, name, config) using per-widget modules when the build named them, else the full registry */
+async function widgetMounter(hosts) {
+  const files = [...new Set(hosts.map(h => h.dataset.src).filter(f => f && SAFE_FILE.test(f)))];
+  const mods = {};
+  let M = null, full = null;
+  try {
+    [M] = await Promise.all([import('../widgets/mount.js'), ...files.map(async f => { mods[f] = await import(`../widgets/${f}`); })]);
+  } catch (e) { console.warn('per-widget import failed, loading the full widget registry:', e); }
+  const classOf = host => mods[host.dataset.src]?.[host.dataset.export];
+  if (!M || hosts.some(h => !classOf(h))) full = await import('../widgets/index.js');
+  return (host, name, cfg) => {
+    const W = M && classOf(host);
+    return W ? M.mountWidgetClass(host, name, W, cfg) : full.mountWidget(host, name, cfg);
+  };
+}
+
+/* → mount(host, cfg) using per-generator modules when the build named them, else the engine + full registry */
+async function practiceMounter(hosts) {
+  const files = [...new Set(hosts.map(h => h.dataset.genFile).filter(f => f && SAFE_FILE.test(f)))];
+  const gens = {};
+  let X = null, full = null;
+  try {
+    [X] = await Promise.all([import('../practice/exercise.js'), ...files.map(async f => { const g = (await import(`../practice/generators/${f}`)).default; gens[g.id] = g; })]);
+  } catch (e) { console.warn('per-generator import failed, loading the full generator registry:', e); }
+  const genOf = cfg => (typeof cfg.generator === 'string' ? gens[cfg.generator] : null);
+  if (!X || hosts.some(h => !genOf(readJSON(h, 'practice')))) full = await import('../practice/engine.js');
+  return (host, opts) => {
+    const g = X && genOf(opts);
+    return g ? X.mountExercise(host, { ...opts, generator: g }) : full.mountExercise(host, opts);
+  };
+}
+
 function wireQuiz(section, onDone) {
   const cards = $$('.quiz-q', section);
   const answered = new Set();
+  // one polite live region per quiz: screen readers hear "Correct." / "Not quite …" and the explanation
+  const live = document.createElement('p');
+  live.className = 'sr-only';
+  live.setAttribute('role', 'status');
+  section.appendChild(live);
   cards.forEach((card, qi) => {
     const answer = Number(card.dataset.answer);
     const why = $('.quiz-why', card);
@@ -43,6 +85,9 @@ function wireQuiz(section, onDone) {
       why.hidden = false;
       why.className = `quiz-why ${right ? 'ok' : 'bad'}`;
       why.innerHTML = `<b>${right ? 'Correct.' : 'Not quite.'}</b> ${whyHTML}`;
+      const opt = $$('.quiz-opt', card)[answer];
+      const optText = opt ? `${$('.quiz-letter', opt)?.textContent || ''}: ${opt.lastElementChild?.textContent.trim() || ''}` : '';
+      live.textContent = `${right ? 'Correct.' : `Not quite. The answer is ${optText}.`} ${why.textContent.replace(/^(Correct\.|Not quite\.)\s*/, '')}`;
       if (answered.size === cards.length) onDone();
     });
   });
@@ -90,17 +135,21 @@ export async function hydrateLesson(page) {
   $$('[data-quiz]', page).forEach(sec => wireQuiz(sec, () => activityDone(Number(sec.dataset.block))));
 
   const widgets = $$('[data-widget]', page), practice = $$('[data-practice]', page), cells = $$('[data-code-cell]', page);
-  const [W, P, C] = await Promise.all([
-    widgets.length ? import('../widgets/index.js') : null,
-    practice.length ? import('../practice/engine.js') : null,
-    cells.length ? import('../code/codecell.js') : null,
+  const settle = p => p.then(v => [v, null], e => [null, e]);
+  const [[mountW, errW], [mountP, errP], [C, errC]] = await Promise.all([
+    widgets.length ? settle(widgetMounter(widgets)) : [null, null],
+    practice.length ? settle(practiceMounter(practice)) : [null, null],
+    cells.length ? settle(import('../code/codecell.js')) : [null, null],
   ]);
 
   widgets.forEach(host => {
     const name = host.dataset.widget;
     try {
+      if (errW) throw errW;
+      const cfg = readJSON(host, 'config');
+      if (!cfg.alt && host.dataset.alt) cfg.alt = host.dataset.alt; // canvas aria-label (widgets/mount.js)
       host.innerHTML = '';
-      const w = W.mountWidget(host, name, readJSON(host, 'config'));
+      const w = mountW(host, name, cfg);
       cleanups.push(() => w?.destroy?.());
     } catch (e) { blockError(host, `widget "${name}"`, e); }
   });
@@ -109,13 +158,15 @@ export async function hydrateLesson(page) {
     const cfg = readJSON(host, 'practice');
     const i = Number(host.closest('[data-block]').dataset.block);
     try {
+      if (errP) throw errP;
       host.innerHTML = '';
-      const ex = P.mountExercise(host, { ...cfg, showTitle: false, onComplete: () => activityDone(i) });
+      const ex = mountP(host, { ...cfg, showTitle: false, onComplete: () => activityDone(i) });
       cleanups.push(() => ex.destroy());
     } catch (e) { blockError(host, `practice "${cfg.generator}"`, e); }
   });
 
-  cells.forEach(host => mountCell(C, host, cleanups));
+  if (errC) cells.forEach(host => blockError(host, 'code cell', errC));
+  else cells.forEach(host => mountCell(C, host, cleanups));
 
   return { destroy() { runAll(cleanups); } };
 }

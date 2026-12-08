@@ -21,7 +21,9 @@
 }
 
 /* ---------- canvas stage ---------- */
-.mal-w canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+/* pan-y: a vertical swipe over a canvas scrolls the page on touch screens (the canvas is often full width on a
+   phone); horizontal drags still pan/drag, and plot.js blocks scrolling when a touch starts on a draggable handle */
+.mal-w canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:pan-y}
 .mal-w .mal-zoom{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}
 .mal-w .mal-zoom button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:0}
 .mal-w .mal-zoom button:hover{color:var(--text);border-color:var(--accent)}
@@ -135,4 +137,22 @@
 }
 @container (max-width: 699px){
   .mal-w .mal-pg-hint{display:none}
+}
+
+/* ---------- touch screens and narrow windows: controls ≥ 40px where practical, 16px inputs (no iOS zoom) ---------- */
+@media (max-width: 900px), (pointer: coarse){
+  .mal-w .mal-btn,.mal-w select,.mal-w input[type=text],.mal-w .mal-pg-tabs button{min-height:40px}
+  .mal-w input[type=text],.mal-w textarea,.mal-w select{font-size:16px}
+  .mal-w .mal-chip{min-height:40px;padding:6px 12px}
+  .mal-w .mal-btn.small{padding:6px 12px}
+  .mal-w .mal-zoom button{width:40px;height:40px}
+  .mal-w .iconbtn{min-width:40px;min-height:40px;margin-top:0}
+  .mal-w input.eq{padding:6px}
+  .mal-w details.mal-learn summary{padding:12px 0}
+  .mal-w .mal-slider input[type=range]{min-height:32px}
+  /* small round colour swatches and text links: enlarge the hit area, not the drawing */
+  .mal-w .sw,.mal-w .mal-link{position:relative}
+  .mal-w .sw::after{content:"";position:absolute;inset:-13px}
+  .mal-w .mal-link::after{content:"";position:absolute;inset:-11px -4px}
+  .mal-w .mal-toggles label,.mal-w label.mal-inline{min-height:36px}
 }
