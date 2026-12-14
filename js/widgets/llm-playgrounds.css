@@ -1,0 +1,97 @@
+/* Track 9 LLM playground widgets (tokenizer-playground, sampling-playground, logit-lens). Scoped under .mal-w .lp;
+   uses only the design-token variables from css/app.css. Layout (side controls + output pane) comes from widgets.css. */
+
+.mal-w .lp .lp-out{display:flex;flex-direction:column;gap:6px}
+.mal-w .lp .lp-out > *{flex:none} /* the pane scrolls; its blocks must keep their natural height */
+.mal-w .lp .lp-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mal-w .lp .lp-btns .mal-btn{padding:6px 11px;font-size:12.5px;min-height:34px}
+.mal-w .lp .mal-slider label{min-width:74px}
+.mal-w .lp .mal-slider output{min-width:70px}
+.mal-w .lp input[type=number]{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:5px 7px;font:12.5px var(--mono);width:96px;outline:none}
+.mal-w .lp input[type=number]:focus{border-color:var(--accent)}
+.mal-w .lp .lp-seg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px}
+.mal-w .lp .lp-seg label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;cursor:pointer}
+.mal-w .lp input[type=radio]{accent-color:var(--accent);margin:0}
+.mal-w .lp .lp-attr{font-size:11.5px;margin:4px 0 0}
+.mal-w .lp .lp-learn{margin-top:10px}
+.mal-w .lp :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* stats line */
+.mal-w .lp .lp-stats{display:flex;flex-wrap:wrap;gap:4px 16px;font:12.5px/1.6 var(--mono);color:var(--muted)}
+.mal-w .lp .lp-stats b{color:var(--text);font-weight:600}
+
+/* tokens shown as text */
+.mal-w .lp .lp-t{font-family:var(--mono);white-space:pre}
+.mal-w .lp .lp-part{color:var(--warn)}
+
+/* tokenizer: coloured token chips */
+.mal-w .lp .lp-tokens{display:flex;flex-wrap:wrap;gap:4px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:48px;align-content:flex-start}
+.mal-w .lp .lp-chip{--c:var(--accent);display:inline-flex;align-items:baseline;gap:3px;font:13px/1.5 var(--mono);white-space:pre;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);color:var(--text)}
+.mal-w .lp .lp-chip sub{font-size:10px;color:var(--muted);vertical-align:baseline}
+.mal-w .lp .lp-chip.lp-part{color:var(--warn)}
+.mal-w .lp .lp-c0{--c:#7aa2f7} .mal-w .lp .lp-c1{--c:#4ade80} .mal-w .lp .lp-c2{--c:#fbbf24}
+.mal-w .lp .lp-c3{--c:#c084fc} .mal-w .lp .lp-c4{--c:#22d3ee} .mal-w .lp .lp-c5{--c:#f87171}
+.mal-w .lp .lp-probes{display:flex;flex-direction:column;gap:4px}
+.mal-w .lp .lp-probe{display:grid;grid-template-columns:minmax(80px,120px) 1fr auto;gap:8px;align-items:center;padding:3px 0;border-top:1px solid var(--line)}
+.mal-w .lp .lp-probe:first-child{border-top:none}
+.mal-w .lp .lp-word{font:12.5px var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.mal-w .lp .lp-pieces{display:flex;flex-wrap:wrap;gap:3px}
+.mal-w .lp .lp-n{font:12px var(--mono);color:var(--muted);white-space:nowrap}
+.mal-w .lp .lp-merges{margin:0;padding-left:44px;max-height:240px;overflow-y:auto;font:12.5px/1.9 var(--mono)}
+.mal-w .lp .lp-merges li::marker{color:var(--dim)}
+.mal-w .lp .lp-merges li.lp-new{background:color-mix(in srgb,var(--accent) 9%,transparent);border-radius:6px}
+.mal-w .lp .lp-merges li.lp-none{list-style:none;margin-left:-44px}
+
+/* sampling + lens: prompt line and bars */
+.mal-w .lp .lp-cont{font:15px/1.7 var(--mono);padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--panel)}
+.mal-w .lp .lp-cont .mal-muted{font:12.5px/1.5 var(--sans);margin-top:4px}
+.mal-w .lp .lp-prompt{color:var(--text);white-space:pre-wrap}
+.mal-w .lp .lp-pick{color:var(--ok);border-bottom:2px solid var(--ok)}
+.mal-w .lp .lp-cursor{color:var(--accent)}
+.mal-w .lp .lp-bars{display:flex;flex-direction:column;gap:3px}
+.mal-w .lp .lp-bar-head,.mal-w .lp .lp-bar-row{display:grid;grid-template-columns:minmax(70px,140px) 1fr minmax(64px,auto);gap:10px;align-items:center}
+.mal-w .lp .lp-bar-head{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:2px}
+.mal-w .lp .lp-lab{font:13px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mal-w .lp .lp-bar{position:relative;height:18px;background:var(--panel);border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.mal-w .lp .lp-bar i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--accent) 42%,transparent);border-right:1px solid var(--accent)}
+.mal-w .lp .lp-bar-row.cut .lp-lab{color:var(--dim)}
+.mal-w .lp .lp-bar-row.cut .lp-bar i{background:color-mix(in srgb,var(--dim) 30%,transparent);border-right-color:var(--dim)}
+.mal-w .lp .lp-bar-row.hist .lp-bar i{background:color-mix(in srgb,var(--ok) 35%,transparent);border-right-color:var(--ok)}
+.mal-w .lp .lp-bar-row.ans .lp-lab{color:var(--ok)}
+.mal-w .lp .lp-bar-row.ans .lp-bar i{background:color-mix(in srgb,var(--ok) 40%,transparent);border-right-color:var(--ok)}
+.mal-w .lp .lp-val{font:12px var(--mono);color:var(--text);text-align:right;white-space:nowrap}
+.mal-w .lp .lp-val s{color:var(--dim)}
+.mal-w .lp .lp-more{margin-top:4px}
+
+/* lens: prompt tokens */
+.mal-w .lp .lp-ptoks{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.mal-w .lp .lp-ptok{padding:0 4px;border:1px solid var(--line2);border-radius:5px;font-size:13.5px}
+.mal-w .lp .lp-ptok.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.mal-w .lp .lp-arrow{color:var(--dim);margin:0 2px}
+
+/* lens: answer probability column chart */
+.mal-w .lp .lp-colchart{display:flex;align-items:stretch;gap:2px;height:120px;padding:6px 6px 0;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.mal-w .lp .lp-col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;background:none;border:none;padding:0;cursor:pointer;position:relative}
+.mal-w .lp .lp-col i{display:block;width:100%;min-height:1px;background:color-mix(in srgb,var(--accent) 45%,transparent);border-top:1px solid var(--accent);border-radius:2px 2px 0 0}
+.mal-w .lp .lp-col.top1 i{background:color-mix(in srgb,var(--ok) 45%,transparent);border-top-color:var(--ok)}
+.mal-w .lp .lp-col.sel{background:color-mix(in srgb,var(--text) 8%,transparent);border-radius:3px 3px 0 0}
+.mal-w .lp .lp-col span{display:block;height:16px;font:10px/16px var(--mono);color:var(--muted);text-align:center}
+
+/* lens: heatmap (scrolls sideways on narrow screens; layer column stays visible) */
+.mal-w .lp .lp-heat-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.mal-w .lp .lp-heat{display:grid;grid-template-columns:44px repeat(var(--lp-cols,6),minmax(60px,1fr));min-width:max-content;width:100%}
+.mal-w .lp .lp-hrow{display:contents}
+.mal-w .lp .lp-hl{position:sticky;left:0;z-index:1;background:var(--panel);font:11px/24px var(--mono);color:var(--muted);text-align:right;padding-right:6px;border-right:1px solid var(--line)}
+.mal-w .lp .lp-hc{font:12px/1.4 var(--mono);color:var(--text);text-align:center;padding:5px 3px;border-bottom:1px solid var(--line2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mal-w .lp .lp-star{color:var(--warn);font-weight:400;margin-left:2px}
+.mal-w .lp .lp-cell{--p:0%;height:24px;min-width:0;border:none;border-right:1px solid var(--bg);border-bottom:1px solid var(--bg);padding:0 3px;font:11px var(--mono);color:var(--text);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  background:color-mix(in srgb,var(--accent) var(--p),var(--panel))}
+.mal-w .lp .lp-cell.ans{background:color-mix(in srgb,var(--ok) var(--p),var(--panel))}
+.mal-w .lp .lp-cell.sel{outline:2px solid var(--text);outline-offset:-2px}
+.mal-w .lp .lp-cell:hover{outline:1px solid var(--accent);outline-offset:-1px}
+
+@container (max-width: 480px){
+  .mal-w .lp .lp-bar-head,.mal-w .lp .lp-bar-row{grid-template-columns:minmax(60px,96px) 1fr auto;gap:6px}
+  .mal-w .lp .lp-probe{grid-template-columns:78px 1fr auto}
+  .mal-w .lp .lp-merges{padding-left:36px}
+}
