@@ -23,7 +23,7 @@ export default {
       const kStr = num(k);
       return {
         prompt: `Suppose for some score ${m('z')} you know ${m(`e^(−z) = ${kStr}`)}. Find ${m('σ(z) = 1 / (1 + e^(−z))')}.`,
-        answerType: 'number', answer: p, tol: 1e-9, data: { z, k },
+        answerType: 'number', answer: p, data: { z, k },
         hint: 'Plug the given value of e^(−z) straight into 1 / (1 + e^(−z)).',
         solution: steps(
           step(`σ(z) = 1 / (1 + ${kStr}) = 1 / ${num(1 + k)} = ${num(p)}`),

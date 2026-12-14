@@ -19,7 +19,7 @@ export default {
       const y = [M[0][0] * x[0] + M[0][1] * x[1], M[1][0] * x[0] + M[1][1] * x[1]];
       return {
         prompt: `${intro} Today: ${m(`x = ${vecStr(x)}`)} (chance of sunny, chance of rainy). Find tomorrow's probabilities ${m('M·x')}.`,
-        answerType: 'vector', answer: y, tol: 1e-9, labels: ['sunny', 'rainy'], data: { a, b, x },
+        answerType: 'vector', answer: y, labels: ['sunny', 'rainy'], data: { a, b, x },
         hint: 'Matrix times vector: each row of M dotted with x.',
         solution: steps(
           step(`sunny: ${num(M[0][0])}·${num(x[0])} + ${num(M[0][1])}·${num(x[1])} = ${num(y[0])}`),
@@ -30,7 +30,7 @@ export default {
     const s = [b / (a + b), a / (a + b)];
     return {
       prompt: `${intro} Find the <b>steady state</b> ${m('s = (sunny, rainy)')}: the probabilities with ${m('M·s = s')} that add up to 1.`,
-      answerType: 'vector', answer: s, tol: 1e-9, labels: ['sunny', 'rainy'], data: { a, b },
+      answerType: 'vector', answer: s, labels: ['sunny', 'rainy'], data: { a, b },
       hint: 'In the steady state, the flow sunny → rainy equals the flow rainy → sunny: a·(sunny) = b·(rainy). Then use sunny + rainy = 1.',
       solution: steps(
         step(`M·s = s ⇔ (M − I)·s = 0: first row gives −${num(a)}·s₁ + ${num(b)}·s₂ = 0`, 's is an eigenvector of M for λ = 1'),

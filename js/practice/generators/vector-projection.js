@@ -31,14 +31,14 @@ export default {
     if (level === 3) {
       return {
         prompt: `Split ${m(`u = ${vecStr(u)}`)} into a part along ${m(`b = ${vecStr(b)}`)} and a part perpendicular to ${m('b')}. Find the perpendicular part ${m('u − proj')}.`,
-        answerType: 'vector', answer: perp, tol: 1e-9, data: { u, b, want: 'perp' },
+        answerType: 'vector', answer: perp, data: { u, b, want: 'perp' },
         hint: 'First find the projection of u onto b, then subtract it from u.',
         solution: steps(...common, step(`u − proj = ${vecStr(u)} − ${vecStr(proj)} = ${vecStr(perp)}`, `check: ${vecStr(perp)}·b = 0`)) + ans(vecStr(perp)),
       };
     }
     return {
       prompt: `Find the projection of ${m(`u = ${vecStr(u)}`)} onto ${m(`b = ${vecStr(b)}`)}. Fractions are fine.`,
-      answerType: 'vector', answer: proj, tol: 1e-9, data: { u, b, want: 'proj' },
+      answerType: 'vector', answer: proj, data: { u, b, want: 'proj' },
       hint: 'proj = (u·b / b·b)·b. Compute the two dot products, divide, then multiply b by that number.',
       solution: steps(...common) + ans(vecStr(proj)),
     };

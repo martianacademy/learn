@@ -76,7 +76,7 @@ export default {
       st = [step(`P(${c1}) = ${counts[ci]}/${N},  P(${c2}) = ${counts[cj]}/${N}`), step(`P = ${counts[ci]}/${N} · ${counts[cj]}/${N} = ${counts[ci] * counts[cj]}/${N * N} = ${num(p1 * p2)}`, 'independent events: multiply')];
     }
     const answer = probOf(d);
-    return { prompt, answerType: 'number', answer, tol: 1e-9, data: d, hint, solution: steps(...st) + ans(num(answer)) };
+    return { prompt, answerType: 'number', answer, data: d, hint, solution: steps(...st) + ans(num(answer)) };
   },
   verify(p) {
     // independent: list every equally likely outcome and count (exact integers)
