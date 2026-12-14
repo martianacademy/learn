@@ -127,7 +127,7 @@ export const COURSE = {
     },
     {
       id: 't9', slug: 'how-llms-work',
-      seoTitle: 'How Large Language Models Work, Step by Step | Martian Academy',
+      seoTitle: 'How LLMs Work, Step by Step | Martian Academy',
       seoDescription: 'See how an LLM turns text into tokens, vectors, attention and a next-word prediction, with a real tiny transformer you can inspect number by number.',
       num: 9, title: 'How LLMs work', blurb: 'Follow one prompt through a real tiny transformer: tokens, vectors, attention, the MLP, sampling, training and chat models.',
       lessons: [
