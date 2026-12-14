@@ -544,7 +544,7 @@ for (const p of pages) {
 }
 copyDir('css');
 copyDir('js');
-copyDir('assets', r => /\.(png|svg|ico)$/.test(r));
+copyDir('assets', r => /\.(png|svg|ico)$/.test(r) || /^assets[\\/]llm-data[\\/][^\\/]+\.json$/.test(r)); // + Track 9 playground data
 fs.mkdirSync(path.join(OUT, 'content'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'content/course.js'), path.join(OUT, 'content/course.js'));
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');

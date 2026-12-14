@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dev · LLM playgrounds</title>
+<link rel="icon" href="data:,">
+<style>
+/* Design tokens (normally from css/app.css; this page is standalone) */
+:root{
+  --bg:#0a0b0d;--panel:#101216;--panel2:#161920;--line:#1f232a;--line2:#2a2f38;
+  --text:#e7e9ee;--muted:#8a919c;--dim:#5b616b;--accent:#7aa2f7;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+main{max-width:1200px;margin:0 auto;padding:28px 20px 80px}
+body.bare main{padding:8px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:36px 0 8px;font-weight:600}
+p{color:var(--muted);margin:6px 0}
+code{font:12.5px var(--mono);background:var(--panel2);padding:1px 5px;border-radius:4px;color:var(--text)}
+button.dev{background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer}
+#log{font:12px/1.6 var(--mono);color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;white-space:pre-wrap;margin-top:14px;max-height:160px;overflow:auto}
+iframe.phone{width:390px;max-width:100%;height:900px;border:1px solid var(--line2);border-radius:14px;background:var(--bg)}
+</style>
+<link rel="stylesheet" href="../js/widgets/widgets.css">
+</head>
+<body>
+<main>
+  <h1>LLM playgrounds — dev test page</h1>
+  <p>Track 9 widgets from <code>js/widgets/tracks/t9p.js</code>, mounted with <code>mountWidget(el, name, config)</code>. <code>?only=tok1,lens1</code> mounts a subset; <code>&amp;bare=1</code> hides the page chrome (used by the 390&nbsp;px frame).</p>
+  <p class="chrome"><button id="remount" class="dev" type="button">destroy all + mount again</button> <span id="errcount" style="font:12px var(--mono)">console errors: 0</span></p>
+  <div id="log" class="chrome">onChange log:</div>
+
+  <h2 data-for="tok1">tokenizer-playground — defaults</h2>
+  <div id="w-tok1"></div>
+  <h2 data-for="tok2">tokenizer-playground — { merges: 0, text: 'Tokenizers love 🙂 and 12345' , height: 360 }</h2>
+  <div id="w-tok2"></div>
+  <h2 data-for="samp1">sampling-playground — defaults</h2>
+  <div id="w-samp1"></div>
+  <h2 data-for="samp2">sampling-playground — { prompt: 'The sky is', temperature: 0.7, topK: 10, topP: 0.9 }</h2>
+  <div id="w-samp2"></div>
+  <h2 data-for="lens1">logit-lens — { height: 560 }</h2>
+  <div id="w-lens1"></div>
+  <h2 data-for="lens2">logit-lens — { prompt: 3 }</h2>
+  <div id="w-lens2"></div>
+  <h2 class="chrome">narrow: the same page in a 390 px frame</h2>
+  <iframe class="phone chrome" title="LLM playgrounds at 390 px width"></iframe>
+</main>
+<script type="module">
+import { mountWidget } from '../js/widgets/index.js';
+const q = new URLSearchParams(location.search);
+const bare = q.get('bare') === '1';
+if (bare) { document.body.classList.add('bare'); document.querySelectorAll('.chrome').forEach(e => e.remove()); }
+let errors = 0;
+const errEl = document.getElementById('errcount');
+const bump = () => { errors++; window.__errors = errors; if (errEl) errEl.textContent = `console errors: ${errors}`; };
+window.__errors = 0;
+window.addEventListener('error', bump);
+window.addEventListener('unhandledrejection', bump);
+const origErr = console.error.bind(console);
+console.error = (...a) => { bump(); origErr(...a); };
+const logEl = document.getElementById('log');
+const log = name => state => {
+  if (!logEl) return;
+  logEl.textContent += `\n${new Date().toLocaleTimeString()} ${name}: ${JSON.stringify(state).slice(0, 180)}`;
+  logEl.scrollTop = logEl.scrollHeight;
+};
+const $ = id => document.getElementById(id);
+const defs = {
+  tok1: () => mountWidget($('w-tok1'), 'tokenizer-playground', { onChange: log('tok1') }),
+  tok2: () => mountWidget($('w-tok2'), 'tokenizer-playground', { merges: 0, text: 'Tokenizers love 🙂 and 12345', height: 360, alt: 'A short sentence split into byte tokens.', onChange: log('tok2') }),
+  samp1: () => mountWidget($('w-samp1'), 'sampling-playground', { onChange: log('samp1') }),
+  samp2: () => mountWidget($('w-samp2'), 'sampling-playground', { prompt: 'The sky is', temperature: 0.7, topK: 10, topP: 0.9, onChange: log('samp2') }),
+  lens1: () => mountWidget($('w-lens1'), 'logit-lens', { height: 560, onChange: log('lens1') }),
+  lens2: () => mountWidget($('w-lens2'), 'logit-lens', { prompt: 3, onChange: log('lens2') }),
+};
+const want = q.get('only') ? new Set(q.get('only').split(',')) : null;
+const live = {};
+for (const [k, mount] of Object.entries(defs)) {
+  if (want && !want.has(k)) { $(`w-${k}`).remove(); document.querySelector(`h2[data-for="${k}"]`).remove(); continue; }
+  live[k] = mount();
+}
+window.playgrounds = live;
+const frame = document.querySelector('iframe.phone');
+/* layout check: after the data has loaded, report any widget (or the page) that is wider than its box */
+const layoutEl = document.createElement('p');
+layoutEl.id = 'layout';
+layoutEl.style.font = '12px var(--mono)';
+document.querySelector('main').prepend(layoutEl);
+setTimeout(() => {
+  const over = [...document.querySelectorAll('.mal-w')].filter(w => w.scrollWidth > w.clientWidth + 1).map(w => `${w.className} (${w.scrollWidth} > ${w.clientWidth})`);
+  const page = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  layoutEl.textContent = `layout check @ ${document.documentElement.clientWidth}px: widgets wider than their box: ${over.length ? over.join('; ') : 'none'}; page horizontal overflow: ${page}px`;
+}, 2000);
+/* the 390 px frame is same-origin: copy its layout check (and error count) into this page */
+if (frame) frame.addEventListener('load', () => setTimeout(() => {
+  const d = frame.contentDocument, l = d && d.getElementById('layout');
+  const fl = document.createElement('p');
+  fl.id = 'layout-frame'; fl.style.font = '12px var(--mono)';
+  fl.textContent = `390 px frame → ${l ? l.textContent : 'no layout line'}; frame errors: ${frame.contentWindow.__errors}`;
+  layoutEl.after(fl);
+}, 3000));
+if (frame) frame.src = `${location.pathname}?bare=1&only=tok1,samp1,lens1`;
+const re = $('remount');
+if (re) re.addEventListener('click', () => {
+  const left = [];
+  for (const [k, w] of Object.entries(live)) { w.destroy(); if ($(`w-${k}`).childElementCount) left.push(k); }
+  logEl.textContent += `\ndestroyed ${Object.keys(live).length} widgets; containers not empty: ${left.length ? left.join(', ') : 'none'}`;
+  for (const k of Object.keys(live)) live[k] = defs[k]();
+  logEl.textContent += `\nmounted again: ${Object.keys(live).join(', ')}`;
+});
+</script>
+</body>
+</html>
