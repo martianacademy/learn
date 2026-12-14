@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dev · LLM X-ray</title>
+<link rel="icon" href="data:,">
+<style>
+/* Design tokens (normally from css/app.css; this page is standalone) */
+:root{
+  --bg:#0a0b0d;--panel:#101216;--panel2:#161920;--line:#1f232a;--line2:#2a2f38;
+  --text:#e7e9ee;--muted:#8a919c;--dim:#5b616b;--accent:#7aa2f7;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+main{max-width:1200px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:36px 0 8px;font-weight:600}
+p{color:var(--muted);margin:6px 0}
+code{font:12.5px var(--mono);background:var(--panel2);padding:1px 5px;border-radius:4px;color:var(--text)}
+#log{font:12px/1.6 var(--mono);color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;white-space:pre-wrap;margin-top:14px;max-height:120px;overflow:auto}
+</style>
+<link rel="stylesheet" href="../js/widgets/widgets.css">
+</head>
+<body>
+<main>
+  <h1>LLM X-ray — dev test page</h1>
+  <p>One full X-ray and two focus instances of <code>mountWidget(el, 'llm-xray', config)</code>. Add <code>?only=full</code>,
+    <code>?only=rope</code> or <code>?only=attention</code> to mount just one (the 390 px iframe test uses that).</p>
+  <p><button id="remount" type="button">destroy all + mount again</button> <span id="errcount" style="font:12px var(--mono)">console errors/warnings: 0</span></p>
+  <div id="log">onChange log:</div>
+
+  <h2>Full X-ray — prompt "mars is a"</h2>
+  <div id="w-full"></div>
+
+  <h2>Focus: stage "rope" (layer 1, head 2, prompt "the earth goes around the")</h2>
+  <div id="w-rope"></div>
+
+  <h2>Focus: stage "attention" (layer 2, head 1, prompt "phobos is a moon of", numbers shown)</h2>
+  <div id="w-attention"></div>
+
+  <h2 id="narrow-h">Narrow: the full X-ray in a 390 px iframe</h2>
+  <div id="narrow"></div>
+</main>
+<script type="module">
+import { mountWidget } from '../js/widgets/index.js';
+let errs = 0;
+const ec = document.getElementById('errcount');
+for (const k of ['error', 'warn']) { const o = console[k]; console[k] = (...a) => { errs++; ec.textContent = `console errors/warnings: ${errs}`; o(...a); }; }
+addEventListener('error', () => { errs++; ec.textContent = `console errors/warnings: ${errs}`; });
+const log = document.getElementById('log');
+const onChange = name => s => { log.textContent += `\n${name}: ${JSON.stringify(s)}`; log.scrollTop = 1e9; };
+const DEFS = {
+  full: { prompt: 'mars is a', stage: 'tokens', alt: 'LLM X-ray of a tiny transformer' },
+  rope: { prompt: 'the earth goes around the', stage: 'rope', focus: true, layer: 1, head: 2, height: 300, alt: 'RoPE clock picture' },
+  attention: { prompt: 'phobos is a moon of', stage: 'attention', focus: true, layer: 2, head: 1, values: true, height: 300, alt: 'Attention heatmap' },
+};
+const only = new URLSearchParams(location.search).get('only');
+let mounted = [];
+function mountAll() {
+  for (const [k, cfg] of Object.entries(DEFS)) {
+    const el = document.getElementById(`w-${k}`);
+    if (only && !only.split(',').includes(k)) { el.previousElementSibling.hidden = true; continue; }
+    mounted.push(mountWidget(el, 'llm-xray', { ...cfg, onChange: onChange(k) }));
+  }
+  window.__xray = mounted; // dev page only: lets the browser test reach the instances
+}
+mountAll();
+if (only) document.getElementById('narrow-h').hidden = true;
+else document.getElementById('narrow').innerHTML = '<iframe src="xray.html?only=full" title="LLM X-ray at 390 px" style="width:390px;height:1100px;border:1px solid var(--line2);border-radius:8px;background:var(--bg)"></iframe>';
+document.getElementById('remount').addEventListener('click', () => {
+  mounted.forEach(m => m.destroy()); mounted = [];
+  mountAll();
+});
+</script>
+</body>
+</html>
