@@ -1,0 +1,23 @@
+torch 2.10.0 cpu float64 | corpus 10 sentences | vocab 24 | targets 78
+best possible on these targets (identical prefixes, different next word): loss 0.2952, accuracy 0.8718
+seed 0 step 1000 loss 0.2958 acc 0.8718
+seed 0 step 2000 loss 0.2954 acc 0.8718
+seed 0 step 3000 loss 0.2954 acc 0.8718
+seed 0 FINAL loss 0.2954 acc 0.8718 (68/78) | 6-dp export: loss 0.2954 acc 0.8718 | 4.5s
+seed 1 step 1000 loss 0.2958 acc 0.8718
+seed 1 step 2000 loss 0.2954 acc 0.8718
+seed 1 step 3000 loss 0.2954 acc 0.8718
+seed 1 FINAL loss 0.2954 acc 0.8718 (68/78) | 6-dp export: loss 0.2954 acc 0.8718 | 4.6s
+seed 2 step 1000 loss 0.2959 acc 0.8718
+seed 2 step 2000 loss 0.2955 acc 0.8718
+seed 2 step 3000 loss 0.2955 acc 0.8718
+seed 2 FINAL loss 0.2955 acc 0.8718 (68/78) | 6-dp export: loss 0.2955 acc 0.8718 | 4.4s
+ALL SEEDS n=3: loss 0.2954 (min 0.2954, max 0.2955); acc 0.8718 (min 0.8718, max 0.8718); ceiling acc 0.8718
+greedy: 'mars is a' -> <bos> mars is a red planet . <eos>
+greedy: 'phobos is a moon of' -> <bos> phobos is a moon of mars . <eos>
+greedy: 'the earth goes around the' -> <bos> the earth goes around the sun . <eos>
+greedy: 'jupiter is' -> <bos> jupiter is a big planet . <eos>
+greedy: 'io is a moon' -> <bos> io is a moon of jupiter . <eos>
+greedy: 'the sun is a' -> <bos> the sun is a hot star . <eos>
+greedy: 'deimos' -> <bos> deimos is a small moon of mars . <eos>
+greedy: 'the moon' -> <bos> the moon goes around the earth . <eos>
