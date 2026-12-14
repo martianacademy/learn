@@ -37,7 +37,7 @@ export default {
     const pts = xs.map((x, i) => `(${num(x)}, ${num(ys[i])})`).join(', ');
     return {
       prompt: `Start with ${m(`w = ${num(w)}, b = ${num(b)}`)} and learning rate ${m(`α = ${num(lr)}`)}. Take one MSE gradient descent step on ${n === 1 ? 'the point' : 'the points'} ${m(pts)}. Give the updated pair ${m('(w_new, b_new)')}.`,
-      answerType: 'pair', answer: [wNew, bNew], data: { xs, ys, w, b, lr },
+      answerType: 'pair', answer: [wNew, bNew], tol: 1e-9, data: { xs, ys, w, b, lr },
       hint: 'Compute each error eᵢ = (wxᵢ + b) − yᵢ. Then ∂L/∂w = (2/n)∑eᵢxᵢ, ∂L/∂b = (2/n)∑eᵢ, and subtract α times each gradient.',
       solution: steps(
         step(`errors e = ŷ − y = (${errs.map(num).join(', ')})`),

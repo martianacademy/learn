@@ -20,7 +20,7 @@ export default {
       const Ls = `${sq('w₁', c[0])} + ${k[1]}${sq('w₂', c[1])}`;
       return {
         prompt: `Loss ${m(`L(w₁, w₂) = ${Ls}`)}. Start at ${m(`w = (${num(w[0])}, ${num(w[1])})`)} with learning rate ${m(`η = ${num(etas)}`)}. Where is ${m('w')} after one gradient-descent step?`,
-        answerType: 'vector', answer: nw, labels: ['w₁', 'w₂'], data: { k, c, w, eta: etas },
+        answerType: 'vector', answer: nw, tol: 1e-9, labels: ['w₁', 'w₂'], data: { k, c, w, eta: etas },
         hint: 'Gradient = (∂L/∂w₁, ∂L/∂w₂). New w = old w − η·gradient, entry by entry.',
         solution: steps(
           step(`∂L/∂w₁ = ${2 * k[0]}(w₁ − ${pn(c[0])}) = ${num(g[0])}`, 'chain rule on the first square'),
@@ -45,7 +45,7 @@ export default {
     }
     return {
       prompt: `Loss ${m(`L(w) = ${Ls}`)}. Start at ${m(`w = ${num(w0)}`)} with learning rate ${m(`η = ${num(e)}`)}. What is ${m('w')} after ${nSteps === 1 ? 'one gradient-descent step' : 'two gradient-descent steps'}?`,
-      answerType: 'number', answer: ws[nSteps], data: { k, c, w0, eta: e, n: nSteps },
+      answerType: 'number', answer: ws[nSteps], tol: 1e-9, data: { k, c, w0, eta: e, n: nSteps },
       hint: 'Find the slope dL/dw at the current w, then move against it: w_new = w − η·(dL/dw).',
       solution: steps(...st) + ans(num(ws[nSteps])),
     };

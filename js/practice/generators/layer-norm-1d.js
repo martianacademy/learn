@@ -54,6 +54,7 @@ export default {
       prompt,
       answerType: 'vector',
       answer,
+      tol: 1e-9,
       data: { x, gamma, beta },
       hint: level === 3
         ? 'Find the mean μ and standard deviation σ of x, compute (x − μ) / σ, then multiply by γ and add β.'

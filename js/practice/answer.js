@@ -114,7 +114,7 @@ export function parseNumber(raw) {
 /* is the typed number equal to the answer? */
 export function numMatches(typed, answer, tol = 0) {
   const { value, decimals } = typed;
-  const base = Math.max(tol, 1e-9 * Math.max(1, Math.abs(answer)));
+  const base = tol === 0 ? 0 : Math.max(tol, 1e-9 * Math.max(1, Math.abs(answer)));
   if (Math.abs(value - answer) <= base) return true;
   // correct answer rounded or cut to the typed number of places (at least 2)
   if (decimals != null && decimals >= 2) {
