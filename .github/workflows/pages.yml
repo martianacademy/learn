@@ -29,6 +29,8 @@ jobs:
         run: |
           node dev/check-generators.mjs
           node dev/check-widgets-math.mjs
+          node dev/check-tiny-llm.mjs
+          node dev/check-llm-data.mjs
       - name: Build static site
         run: node tools/build.mjs --base /learn/ --site https://martianacademy.github.io/learn/ --out dist
       - name: SEO checks

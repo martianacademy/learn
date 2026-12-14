@@ -37,7 +37,7 @@ export const PATHS = [
         why: 'A transformer is one block repeated: attention, an MLP, residual adds and normalization.' },
       { lesson: 'llm-9-7-sampling', short: 'Sampling', minutes: 6, after: ['ai-8-3-transformer-block', 'prob-6-3-softmax'],
         why: 'The model only gives probabilities; temperature, top-k and top-p decide which word is actually written.' },
-      { lesson: 'llm-9-9-pretraining', short: 'Pretraining', minutes: 5, after: ['llm-9-7-sampling'],
+      { lesson: 'llm-9-9-pretraining', short: 'Pretraining', minutes: 5, after: ['ai-8-3-transformer-block', 'prob-6-3-softmax'],
         why: 'All the weights come from one simple task, predicting the next token, repeated over a huge amount of text.' },
       { lesson: 'llm-9-10-assistants', short: 'Base → assistant', minutes: 5, after: ['llm-9-9-pretraining'],
         why: 'A pretrained model only continues text; further tuning turns it into a chat assistant that follows instructions.' },
