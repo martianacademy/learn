@@ -42,8 +42,7 @@ b, strong { font-weight: 600; color: #f2f4f7; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; font-size: 15px; letter-spacing: .01em; line-height: 1.2; }
 .brand:hover { text-decoration: none; }
 .brand small { display: block; color: var(--dim); font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; margin-top: 2px; }
-.mark { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--accent); position: relative; flex: none; }
-.mark::after { content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); top: 3px; right: 2px; }
+.mark { width: 28px; height: 28px; flex: none; display: block; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav a { color: var(--muted); padding: 7px 12px; border-radius: 8px; border: 1px solid transparent; font-size: 14px; }
 .nav a:hover { color: var(--text); text-decoration: none; background: var(--panel); }

@@ -157,7 +157,7 @@ const itemListLD = (name, items) => ({
 
 /* ---------------- layout ---------------- */
 const NAV = [['', 'home', 'Home'], ['course/', 'course', 'Course'], ['practice/', 'practice', 'Practice'], ['playground/', 'playground', 'Playground'], ['llm-xray/', 'xray', 'LLM X-ray'], ['python-sandbox/', 'sandbox', 'Python Sandbox']];
-const BRAND = `<span class="mark" aria-hidden="true"></span><span>Martian Academy<small>Learn</small></span>`;
+const BRAND = () => `<img class="mark" src="${href('assets/logo-64.png')}" width="28" height="28" alt=""><span>Martian Academy<small>Learn</small></span>`;
 
 function crumbsHTML(items) { // [[name, path]] — all links; the current page is the H1
   return `<nav class="crumbs" aria-label="Breadcrumb">${items.map(([n, p]) => `<a href="${href(p)}">${esc(n)}</a>`).join('<span aria-hidden="true">/</span>')}</nav>`;
@@ -183,13 +183,13 @@ ${opt.gsc ? `<meta name="google-site-verification" content="${esc(opt.gsc)}">\n`
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${canonical}">
-<meta property="og:image" content="${abs('assets/og.png')}">
+<meta property="og:image" content="${abs('assets/og.png')}?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Martian Academy — Linear algebra for AI, from zero">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="${href('assets/favicon.svg')}" type="image/svg+xml">
+<link rel="icon" href="${href('assets/favicon-96.png')}" sizes="96x96" type="image/png">
 <link rel="icon" href="${href('assets/favicon-32.png')}" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="${href('assets/apple-touch-icon.png')}">
 <link rel="stylesheet" href="${href('css/app.css')}">
@@ -199,7 +199,7 @@ ${ld}${ld ? '\n' : ''}</head>
 <a class="skip" href="#main">Skip to content</a>
 <div class="shell">
 <header class="side" id="site-nav">
-  <a class="brand" href="${href('')}">${BRAND}</a>
+  <a class="brand" href="${href('')}">${BRAND()}</a>
   <nav class="nav" aria-label="Main">
     ${NAV.map(([p, key, label]) => `<a href="${href(p)}"${key === nav ? ' class="active" aria-current="page"' : ''}>${label}</a>`).join('\n    ')}
     <a href="${href('progress/')}" class="nav-sub${nav === 'progress' ? ' active" aria-current="page' : ''}">Your progress</a>
@@ -207,7 +207,7 @@ ${ld}${ld ? '\n' : ''}</head>
   <div class="side-foot" id="side-stats"></div>
 </header>
 <div class="topbar">
-  <a class="brand" href="${href('')}">${BRAND}</a>
+  <a class="brand" href="${href('')}">${BRAND()}</a>
   <button type="button" class="menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
 </div>
 <main id="main" tabindex="-1">
