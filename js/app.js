@@ -1,9 +1,10 @@
 /* Client entry for every pre-rendered page (built by tools/build.mjs). There is no client router: pages are real
    files linked with normal <a href>. This script only adds what needs the browser:
    - progress (localStorage) shown on home / course / track / practice / progress pages and in the sidebar;
-   - interactive parts of a page (lesson widgets, practice, quiz, code cells, playground, sandbox);
+   - interactive parts of a page (lesson widgets, practice, quiz, code cells, playground, sandbox, LLM tool widgets,
+     the glossary filter);
    - redirects from the old hash URLs (#/lesson/<id>, #/course, …) to the new paths.
-   <body data-page="home|course|track|lesson|practice|playground|sandbox|progress|404">, <html data-base="/learn/">. */
+   <body data-page="home|course|track|lesson|practice|playground|sandbox|tool|glossary|path|progress|404">, <html data-base="/learn/">. */
 import { $, $$, runAll } from './core/dom.js';
 import { esc } from './core/format.js';
 import { progress, MASTERY_STREAK } from './core/store.js';
@@ -182,6 +183,39 @@ const pages = {
     }
   },
 
+  /* LLM tool pages: mount the widget named in [data-tool-widget]. A widget that does not exist yet (being written
+     separately) is not an error: the static fallback stays and a short note is shown. */
+  async tool() {
+    const host = $('[data-tool-widget]');
+    if (!host) return;
+    const name = host.dataset.toolWidget;
+    let cfg = {};
+    try { cfg = JSON.parse(host.dataset.config || '{}'); } catch (e) { console.error('bad data-config', e); }
+    const pending = () => { host.classList.add('is-pending'); const n = $('[data-tool-pending]', host); if (n) n.hidden = false; };
+    try {
+      const M = await import('./widgets/mount.js');
+      let W = null;
+      const src = host.dataset.src;
+      if (src && /^[a-z0-9][a-z0-9-]*\.js$/.test(src)) {
+        try { W = (await import(`./widgets/${src}`))[host.dataset.export] || null; } catch (e) { console.warn(`widget module ${src} failed, trying the registry:`, e); }
+      }
+      if (!W) W = (await import('./widgets/index.js')).WIDGETS[name] || null;
+      if (!W) { pending(); return; }
+      host.innerHTML = '';
+      M.mountWidgetClass(host, name, W, cfg);
+    } catch (e) {
+      console.error(e);
+      pending();
+      host.insertAdjacentHTML('beforeend', `<div class="col blk-error">Could not load the ${esc(name)} tool: ${esc(e.message)}</div>`);
+    }
+  },
+
+  glossary: wireGlossaryFilter,
+
+  path() {
+    $$('[data-path-lesson]').forEach(li => { $('.ps-done', li).hidden = !progress.isLessonDone(li.dataset.pathLesson); });
+  },
+
   async sandbox() {
     const [C, { mountCell }] = await Promise.all([import('./code/codecell.js'), import('./lesson/render.js')]);
     $$('[data-code-cell]').forEach(host => mountCell(C, host));
@@ -228,6 +262,41 @@ function wireFilter() {
   input.addEventListener('input', apply);
   if (input.value) apply(); // the browser may restore a typed value on back/forward
   return apply;
+}
+
+/* glossary filter: shows terms whose name (or other names) contain every typed word; when none do, falls back to
+   terms whose definition mentions the words. Letters with no visible term are hidden and greyed in the A–Z bar. */
+function wireGlossaryFilter() {
+  const input = $('#term-filter');
+  if (!input) return;
+  const count = $('#term-filter-n'), empty = $('[data-filter-empty]'), note = $('[data-filter-fallback]');
+  const terms = $$('.gl-term'), total = terms.length;
+  const apply = () => {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const hit = (t, text) => words.every(w => text.includes(w));
+    let shown = terms.filter(t => hit(t, t.dataset.q));
+    const byDef = words.length > 0 && shown.length === 0;
+    if (byDef) shown = terms.filter(t => hit(t, $('.gl-def', t).textContent.toLowerCase()));
+    const on = new Set(shown);
+    terms.forEach(t => { t.hidden = !on.has(t); });
+    $$('.gl-letter').forEach(sec => {
+      const any = $$('.gl-term', sec).some(t => !t.hidden);
+      sec.hidden = !any;
+      const chip = $(`.az a[data-letter="${sec.dataset.letter}"]`);
+      if (chip) chip.classList.toggle('off', !any);
+    });
+    count.textContent = words.length ? `${shown.length} of ${total} terms` : `${total} terms`;
+    empty.hidden = shown.length > 0;
+    note.hidden = !(byDef && shown.length);
+    if (byDef && shown.length) note.textContent = `No term name matches, so these are the terms whose definition mentions “${input.value.trim()}”.`;
+  };
+  input.addEventListener('input', apply);
+  /* following an A–Z or anchor link while a filter hides the target: clear the filter so the target is visible */
+  window.addEventListener('hashchange', () => {
+    const t = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (t && t.closest('[hidden]') && input.value) { input.value = ''; apply(); t.scrollIntoView(); }
+  });
+  if (input.value) apply(); // the browser may restore a typed value on back/forward
 }
 
 /* phone menu: toggle, close with Escape or a tap outside, and keep keyboard focus out of it while closed (CSS hides it) */

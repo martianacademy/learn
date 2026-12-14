@@ -1,0 +1,78 @@
+/* LLM tool pages, glossary, guided paths and the home "Understand how LLMs work" section.
+   Linked only by the pages that use it (tools/pages/*.mjs and the home page); uses the tokens from css/app.css. */
+
+/* ---------------- home: tool cards ---------------- */
+.llm-home { margin-top: 8px; }
+.llm-home > .muted { margin: -4px 0 16px; font-size: 15px; }
+.tool-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.tool-card { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; color: var(--text); }
+.tool-card:hover { border-color: var(--accent-line); text-decoration: none; }
+.tool-card-t { font-weight: 500; color: var(--accent); }
+.tool-card-d { font-size: 13.5px; color: var(--muted); }
+
+/* ---------------- tool pages ---------------- */
+.tool-see { margin: 0; display: grid; gap: 8px; }
+.tool-see > div { display: grid; grid-template-columns: 170px 1fr; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.tool-see dt { font-weight: 600; color: #f2f4f7; }
+.tool-see dd { margin: 0; color: #c4c9d1; font-size: 15px; }
+.tool-host { max-width: 1280px; margin: 28px auto 8px; }
+.tool-host[data-src] { min-height: var(--wh); }
+.tool-host .w-fallback p { margin: 0; }
+.tool-pending { color: var(--warn); font-size: 14px; }
+.tool-host.is-pending .w-fallback p:first-child { display: none; } /* "loads here" is not true while the widget is missing */
+.tool-host .blk-error { margin-top: 10px; }
+
+/* ---------------- glossary ---------------- */
+.az { padding: 8px 0 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.az .chip { min-width: 34px; justify-content: center; padding: 3px 8px; }
+.az .chip.off { color: var(--dim); border-color: var(--line); border-style: dashed; cursor: default; }
+.az a.chip.off { color: var(--dim); }
+.gl-letter { margin-top: 26px; scroll-margin-top: 16px; }
+.gl-h { font: 600 20px var(--mono); color: var(--accent); margin: 0 0 6px; }
+.gl-list { margin: 0; }
+.gl-term { padding: 12px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
+.gl-term:target { background: var(--accent-soft); box-shadow: -10px 0 0 var(--accent-soft), 10px 0 0 var(--accent-soft); border-radius: 4px; }
+.gl-term dt { font-weight: 600; font-size: 16.5px; }
+.gl-anchor { color: var(--text); }
+.gl-anchor:hover { color: var(--accent); }
+.gl-term dd { margin: 4px 0 0; }
+.gl-def { margin: 0; color: #d3d7de; }
+.gl-links, .gl-see { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); }
+.gl-links .lbl { margin-right: 6px; }
+.gl-empty, .gl-fallback { margin: 18px 0 0; }
+
+/* ---------------- guided path ---------------- */
+.prereq-wrap { margin: 0; }
+.prereq-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
+.prereq { display: block; width: 100%; height: auto; margin: 0 auto; max-width: 560px; }
+.prereq .pm-edge { fill: none; stroke: var(--line2); stroke-width: 1.5; }
+.prereq marker path { fill: var(--muted); }
+.prereq .pm-node rect { fill: var(--panel); stroke: var(--accent-line); stroke-width: 1.2; }
+.prereq .pm-node text { fill: var(--text); font: 13px var(--sans); }
+.prereq .pm-node.planned rect { stroke: var(--line2); stroke-dasharray: 4 3; }
+.prereq .pm-node.planned text { fill: var(--muted); }
+.prereq .pm-node text.pm-num { fill: var(--accent); font: 10.5px var(--mono); }
+.prereq .pm-node.planned text.pm-num { fill: var(--dim); }
+.prereq-wrap figcaption { margin-top: 8px; }
+.path-steps { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+.pstep { padding: 14px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 16px; }
+.ps-head { display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; align-items: baseline; }
+.ps-n { font: 13px var(--mono); color: var(--accent); }
+.pstep.planned .ps-n { color: var(--dim); }
+.ps-t { margin: 0; font-size: 16px; font-weight: 600; }
+.pstep.planned .ps-t { color: var(--muted); }
+.ps-min { font: 12px var(--mono); color: var(--dim); white-space: nowrap; }
+.ps-why { margin: 6px 0 0 44px; color: #d3d7de; font-size: 15px; }
+.ps-meta { margin: 4px 0 0 44px; color: var(--dim); font-size: 13px; }
+
+@media (max-width: 900px) {
+  .gl-letter, .gl-term { scroll-margin-top: 72px; } /* below the sticky top bar */
+  .pstep { scroll-margin-top: 72px; }
+  .tool-see > div { grid-template-columns: 1fr; gap: 2px; }
+  .ps-why, .ps-meta { margin-left: 0; }
+  .prereq-scroll { padding: 4px; }
+}
+@media (max-width: 900px), (pointer: coarse) {
+  .az .chip { min-height: 36px; min-width: 36px; padding: 4px 6px; }
+  .gl-links a, .gl-see a, .ps-meta a { display: inline-block; padding: 6px 0; }
+}

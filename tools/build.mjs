@@ -11,6 +11,8 @@
    Renders every page to real HTML from content/course.js and the ready lesson modules (content/lessons/*.js):
    /  /course/  /tracks/<slug>/  /lessons/<slug>/ (status 'ready' only)  /practice/  /playground/  /python-sandbox/
    /progress/ (noindex)  /404.html (noindex)  + sitemap.xml, robots.txt, .nojekyll.
+   LLM tool pages, the glossary and guided paths are built by tools/pages/*.mjs (from content/glossary.js and
+   content/paths.js): /llm-xray/ /tokenizer-playground/ /llm-sampling-playground/ /logit-lens/ /glossary/ /<path slug>/.
    Interactive parts are placeholders with data-* config and a static fallback; js/app.js mounts them.
    Output is deterministic: the same sources give byte-identical files (sitemap lastmod comes from git, else mtime). */
 import fs from 'node:fs';
@@ -42,7 +44,12 @@ const OUT = path.resolve(process.cwd(), opt.out);
 
 /* ---------------- sources ---------------- */
 const imp = p => import(pathToFileURL(path.join(ROOT, p)).href);
-const { COURSE, LESSONS, neighbours, lessonPath, trackPath } = await imp('content/course.js');
+const { COURSE, LESSONS, neighbours, lessonPath, trackPath, lessonInfo } = await imp('content/course.js');
+const { GLOSSARY } = await imp('content/glossary.js');
+const { PATHS } = await imp('content/paths.js');
+const TP = await imp('tools/pages/tool-pages.mjs');
+const { buildGlossaryPage } = await imp('tools/pages/glossary.mjs');
+const { buildPathPages } = await imp('tools/pages/path-pages.mjs');
 const { GENERATORS, SKILL_GROUPS, byId } = await imp('js/practice/generators/index.js');
 const { makeRng } = await imp('js/core/rng.js');
 const { esc } = await imp('js/core/format.js');
@@ -129,6 +136,7 @@ function fileDate(rel) {
   return d;
 }
 const maxDate = rels => rels.map(fileDate).sort().pop();
+const existing = rels => rels.filter(r => r && fs.existsSync(path.join(ROOT, r)));
 
 const trackSuffix = t => (t.num <= 4 ? 'Linear Algebra for AI' : t.title);
 function lessonTitle(l, mod) {
@@ -148,7 +156,7 @@ const itemListLD = (name, items) => ({
 });
 
 /* ---------------- layout ---------------- */
-const NAV = [['', 'home', 'Home'], ['course/', 'course', 'Course'], ['practice/', 'practice', 'Practice'], ['playground/', 'playground', 'Playground'], ['python-sandbox/', 'sandbox', 'Python Sandbox']];
+const NAV = [['', 'home', 'Home'], ['course/', 'course', 'Course'], ['practice/', 'practice', 'Practice'], ['playground/', 'playground', 'Playground'], ['llm-xray/', 'xray', 'LLM X-ray'], ['python-sandbox/', 'sandbox', 'Python Sandbox']];
 const BRAND = `<span class="mark" aria-hidden="true"></span><span>Martian Academy<small>Learn</small></span>`;
 
 function crumbsHTML(items) { // [[name, path]] — all links; the current page is the H1
@@ -208,7 +216,8 @@ ${body}
 <footer class="site-foot">
   <div class="foot-cols">
     <div><div class="lbl">Tracks</div><ol>${COURSE.tracks.map(t => `<li><a href="${href(trackPath(t))}">${esc(t.title)}</a></li>`).join('')}</ol></div>
-    <div><div class="lbl">Learn</div><ul><li><a href="${href('course/')}">Course map</a></li><li><a href="${href('practice/')}">Practice problems</a></li><li><a href="${href('playground/')}">Playground</a></li><li><a href="${href('python-sandbox/')}">Python sandbox</a></li><li><a href="${href('progress/')}">Your progress</a></li></ul></div>
+    <div><div class="lbl">Learn</div><ul><li><a href="${href('course/')}">Course map</a></li><li><a href="${href('practice/')}">Practice problems</a></li><li><a href="${href('progress/')}">Your progress</a></li></ul></div>
+    ${TP.footerToolsHTML({ href, esc })}
   </div>
   <p class="foot-note">© ${ORG_NAME} · Free, interactive lessons: linear algebra for AI and machine learning, from zero.</p>
 </footer>
@@ -245,6 +254,7 @@ ${genDataScript()}
   <div class="how-item"><h2 class="lbl">Practice it</h2><p>Fresh problems every time, checked instantly, with hints and step-by-step solutions. <a href="${href('practice/')}">Try the practice problems</a>.</p></div>
   <div class="how-item"><h2 class="lbl">Code it</h2><p>Live Python cells with NumPy. Python loads once, on your first run, then stays cached. <a href="${href('python-sandbox/')}">Open the Python sandbox</a>.</p></div>
 </section>
+${TP.homeLlmSectionHTML({ href, esc, trackPath, track: COURSE.tracks.find(t => t.id === 't9') })}
 <section class="col">
   <h2 class="sec">The course: ${COURSE.tracks.length} tracks from zero to modern AI</h2>
   <ol class="path">${COURSE.tracks.map(t => {
@@ -260,7 +270,7 @@ ${genDataScript()}
 </section>
 </div>`;
   pages.push(layout({
-    file: 'index.html', urlPath: '', page: 'home', title: `Linear Algebra for AI & ML — Free Course | ${ORG_NAME}`, description: desc, body,
+    file: 'index.html', urlPath: '', page: 'home', title: `Linear Algebra for AI & ML — Free Course | ${ORG_NAME}`, description: desc, body, css: ['css/llm-pages.css'],
     jsonld: [
       { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${SITE}#website`, name: SITE_NAME, alternateName: ORG_NAME, url: SITE, inLanguage: 'en', publisher: { '@id': ORG['@id'] } },
       { '@context': 'https://schema.org', ...ORG },
@@ -482,6 +492,13 @@ plot(xs, xs**2, label="y = x²")
     body, css: ['js/code/codecell.css'], jsonld: [crumbsLD([['Home', ''], ['Python Sandbox', 'python-sandbox/']])],
   }));
   lastmod['python-sandbox/'] = maxDate(['js/code/codecell.js', 'js/code/runner.js']);
+}
+
+/* LLM tool pages, glossary, guided paths (tools/pages/*.mjs) */
+{
+  const ctx = { layout, href, abs, esc, attrJSON: M.attrJSON, crumbsHTML, crumbsLD, ORG, M, BASE, lessonInfo, lessonPath, trackPath, isoMinutes,
+    WIDGET_SRC, fileDate, maxDate, existing, GLOSSARY, PATHS };
+  for (const r of [...TP.buildToolPages(ctx), buildGlossaryPage(ctx), ...buildPathPages(ctx)]) { pages.push(r.page); lastmod[r.urlPath] = r.lastmod; }
 }
 
 /* progress (noindex) */
