@@ -9,8 +9,11 @@ import t5 from './tracks/t5.js';
 import t6 from './tracks/t6.js';
 import t7 from './tracks/t7.js';
 import t8 from './tracks/t8.js';
+import t9 from './tracks/t9.js';
+import t9b from './tracks/t9b.js';
+import t9c from './tracks/t9c.js';
 
-const TRACKS = [t1, t2, t3, t3b, t4, t5, t6, t7, t8];
+const TRACKS = [t1, t2, t3, t3b, t4, t5, t6, t7, t8, t9, t9b, t9c];
 
 export const GENERATORS = TRACKS.flatMap(t => t.generators);
 

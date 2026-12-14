@@ -18,11 +18,16 @@ import t5 from './tracks/t5.js';
 import t6 from './tracks/t6.js';
 import t7 from './tracks/t7.js';
 import t8 from './tracks/t8.js';
+import t9x from './tracks/t9x.js';
+import t9p from './tracks/t9p.js';
+import t9 from './tracks/t9.js';
+import t9b from './tracks/t9b.js';
+import t9c from './tracks/t9c.js';
 
 /* name → widget class. Exported so tools/build.mjs can find which module defines each widget and let a page
    import only that module (see mount.js). */
 export const WIDGETS = { graph: GraphWidget, vectors: VectorsWidget, matrix: MatrixWidget, elimination: EliminationWidget, playground: Playground,
-  ...t1, ...t2, ...t3, ...t3b, ...t4, ...t5, ...t6, ...t7, ...t8 };
+  ...t1, ...t2, ...t3, ...t3b, ...t4, ...t5, ...t6, ...t7, ...t8, ...t9x, ...t9p, ...t9, ...t9b, ...t9c };
 
 export function mountWidget(el, name, config = {}) {
   const W = WIDGETS[name];

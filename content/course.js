@@ -125,6 +125,26 @@ export const COURSE = {
         L('ai-8-5-next-steps', 'next-steps-pytorch-colab', '8.5', 'Next steps: PyTorch and Colab', 10, 'ready'),
       ],
     },
+    {
+      id: 't9', slug: 'how-llms-work',
+      seoTitle: 'How Large Language Models Work, Step by Step | Martian Academy',
+      seoDescription: 'See how an LLM turns text into tokens, vectors, attention and a next-word prediction, with a real tiny transformer you can inspect number by number.',
+      num: 9, title: 'How LLMs work', blurb: 'Follow one prompt through a real tiny transformer: tokens, vectors, attention, the MLP, sampling, training and chat models.',
+      lessons: [
+        L('llm-9-1-tokenization', 'how-llm-tokenizers-work-bpe', '9.1', 'Text to tokens: how tokenizers work', 20),
+        L('llm-9-2-embedding-table', 'token-embeddings-lookup-table', '9.2', 'Tokens to vectors: the embedding table', 15),
+        L('llm-9-3-position-rope', 'positional-encoding-rope', '9.3', 'Where is each word? Position and RoPE', 20),
+        L('llm-9-4-one-head', 'self-attention-head-step-by-step', '9.4', 'One attention head, step by step', 25),
+        L('llm-9-5-residual-stream', 'multi-head-attention-residual-stream', '9.5', 'Many heads and the residual stream', 20),
+        L('llm-9-6-mlp', 'transformer-mlp-feed-forward', '9.6', 'The MLP: where knowledge lives', 20),
+        L('llm-9-7-sampling', 'llm-sampling-temperature-top-k-top-p', '9.7', 'From logits to words: temperature, top-k and top-p', 20),
+        L('llm-9-8-kv-cache', 'llm-generation-loop-kv-cache', '9.8', 'The generation loop and the KV cache', 20),
+        L('llm-9-9-pretraining', 'how-llms-are-trained-pretraining', '9.9', 'Pretraining: next-token prediction at scale', 20),
+        L('llm-9-10-assistants', 'instruction-tuning-rlhf-chat-models', '9.10', 'From base model to assistant', 20),
+        L('llm-9-11-inside', 'logit-lens-attention-patterns', '9.11', 'Looking inside: logit lens and attention patterns', 20),
+        L('llm-9-12-capstone', 'llm-forward-pass-capstone', '9.12', 'Capstone: trace one prediction end to end', 25),
+      ],
+    },
   ],
 };
 
