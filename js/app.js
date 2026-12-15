@@ -329,6 +329,29 @@ function wireTheme() {
   sync();
 }
 
+/* desktop sidebar (≥ 900 px): hide / show the course tree; saved as localStorage "mal-sidebar" (applied before first paint) */
+function wireSidebar() {
+  const btn = $('#side-btn');
+  if (!btn) return;
+  const root = document.documentElement;
+  const sync = () => {
+    const hidden = root.dataset.sidebar === 'hidden';
+    const label = hidden ? 'Show sidebar' : 'Hide sidebar';
+    btn.setAttribute('aria-label', label); btn.title = label;
+    btn.setAttribute('aria-expanded', String(!hidden));
+  };
+  const set = hidden => {
+    if (hidden) root.dataset.sidebar = 'hidden'; else delete root.dataset.sidebar;
+    try { localStorage.setItem('mal-sidebar', hidden ? 'hidden' : 'shown'); } catch { /* private mode: this page only */ }
+    sync();
+    if (!hidden) revealCurrent();
+    dispatchEvent(new Event('resize')); // widgets that size their canvas on resize get the new width
+  };
+  btn.addEventListener('click', () => set(root.dataset.sidebar !== 'hidden'));
+  $$('[data-side-hide]').forEach(b => b.addEventListener('click', () => { set(true); btn.focus(); }));
+  sync();
+}
+
 /* "Tools" menu in the navbar (<details>): close on Escape, on a click outside, or when another menu opens */
 function wireMenus() {
   const menus = $$('details.menu');
@@ -454,6 +477,7 @@ function addCopyButtons() {
 }
 
 wireTheme();
+wireSidebar();
 wireMenus();
 wireDrawer();
 revealCurrent();

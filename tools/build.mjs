@@ -166,7 +166,10 @@ const BRAND = () => `<img class="mark" src="${href('assets/logo-64.png')}" width
 const ICON_GH = '<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
 const ICON_THEME = '<svg class="i-moon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>';
 /* runs before the first paint (in <head>, before the CSS): applies the saved theme, so a light-theme visitor never sees a dark flash */
-const THEME_BOOT = `<script>try{if(localStorage.getItem('mal-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>`;
+/* sidebar: localStorage "mal-sidebar" = hidden | shown (≥ 900 px only; the phone drawer is separate). A page can default
+   to hidden (layout opt sidebar: 'hidden') until the visitor chooses. Both run before the CSS, so there is no flash. */
+const BOOT = defSide => `<script>try{var d=document.documentElement,s=localStorage;if(s.getItem('mal-theme')==='light')d.dataset.theme='light';var b=s.getItem('mal-sidebar')||'${defSide}';if(b==='hidden')d.dataset.sidebar='hidden'}catch(e){}</script>`;
+const ICON_SIDEBAR = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></g></svg>';
 
 function crumbsHTML(items) { // [[name, path]] — all links; the current page is the H1
   return `<nav class="crumbs" aria-label="Breadcrumb">${items.map(([n, p]) => `<a href="${href(p)}">${esc(n)}</a>`).join('<span aria-hidden="true">/</span>')}</nav>`;
@@ -176,6 +179,7 @@ function topNavHTML(nav) {
   const link = ([p, key, label]) => `<a href="${href(p)}"${key === nav ? ' class="active" aria-current="page"' : ''}>${label}</a>`;
   return `<header class="topnav" id="top-nav">
   <button type="button" class="menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
+  <button type="button" class="icon-btn side-btn" id="side-btn" aria-controls="site-nav" aria-label="Hide sidebar" title="Hide sidebar">${ICON_SIDEBAR}</button>
   <a class="brand" href="${href('')}">${BRAND()}</a>
   <nav class="topnav-links" aria-label="Main">
     ${NAV.map(link).join('\n    ')}
@@ -196,8 +200,11 @@ function topNavHTML(nav) {
    cur = { lesson, track } ids; the current track starts open, the others closed. Ticks come from js/app.js. */
 function courseTreeHTML(cur) {
   return `<nav class="ctree" id="course-tree" aria-label="Course">
-  <div class="ctree-head"><a href="${href('course/')}">Course map</a><span class="ctree-prog" data-prog-count></span></div>
-  <div class="ctree-pre"><a class="cl${cur.preface ? ' current' : ''}" href="${href(PF.PREFACE_PATH)}"${cur.preface ? ' aria-current="page"' : ''}><span class="ct">${PF.PREFACE_LABEL}</span></a></div>
+  <div class="ctree-head"><span>Contents</span><span class="ctree-prog" data-prog-count></span></div>
+  <ul class="ctree-pre">
+    <li><a class="cl${cur.preface ? ' current' : ''}" href="${href(PF.PREFACE_PATH)}"${cur.preface ? ' aria-current="page"' : ''}><span class="ct">${PF.PREFACE_LABEL}</span></a></li>
+    <li><a class="cl${cur.course ? ' current' : ''}" href="${href('course/')}"${cur.course ? ' aria-current="page"' : ''}><span class="ct">Course map</span></a></li>
+  </ul>
   ${COURSE.tracks.map(t => {
     const open = t.id === cur.track;
     const items = t.lessons.map(l => {
@@ -206,7 +213,7 @@ function courseTreeHTML(cur) {
       const here = l.id === cur.lesson;
       return `<li><a class="cl${here ? ' current' : ''}" href="${href(lessonPath(l))}" data-tree-lesson="${l.id}"${here ? ' aria-current="page"' : ''}>${inner}<span class="tick" aria-hidden="true"></span></a></li>`;
     }).join('');
-    const trackHere = open && !cur.lesson && !cur.preface;
+    const trackHere = open && cur.trackPage;
     return `<details class="ctrack"${open ? ' open' : ''}><summary><a href="${href(trackPath(t))}"${trackHere ? ' aria-current="page" class="current"' : ''}>${t.num}. ${esc(t.title)}</a></summary><ol>${items}</ol></details>`;
   }).join('\n  ')}
 </nav>`;
@@ -228,7 +235,7 @@ const pageTocHTML = toc => `<aside class="pagetoc" id="page-toc" aria-label="On 
 </nav></aside>`;
 
 function layout(pg) {
-  const { file, urlPath, page, title, description, body, nav = page, noindex = false, jsonld = [], ogType = 'website', css = [], tree = null, toc = null } = pg;
+  const { file, urlPath, page, title, description, body, nav = page, noindex = false, jsonld = [], ogType = 'website', css = [], tree = {}, toc = null, sidebar = 'shown' } = pg;
   const canonical = abs(urlPath);
   const ld = jsonld.map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n');
   const bodyCls = [tree && 'has-tree', toc?.length && 'has-toc'].filter(Boolean).join(' ');
@@ -243,7 +250,7 @@ function layout(pg) {
 <meta name="robots" content="${noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}">
 ${opt.gsc ? `<meta name="google-site-verification" content="${esc(opt.gsc)}">\n` : ''}<meta name="theme-color" content="#0a0b0d">
 <meta name="color-scheme" content="dark light">
-${THEME_BOOT}
+${BOOT(sidebar)}
 <meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="${SITE_NAME}">
 <meta property="og:title" content="${esc(title)}">
@@ -268,6 +275,7 @@ ${topNavHTML(nav || page)}
 <aside class="side" id="site-nav" aria-label="Site menu">
 ${drawerLinksHTML(nav)}
 ${tree ? courseTreeHTML(tree) : ''}
+${tree ? '<button type="button" class="side-hide" data-side-hide>Hide sidebar</button>' : ''}
 </aside>
 <main id="main" tabindex="-1">
 ${body}
@@ -294,7 +302,7 @@ const lastmod = {}; // urlPath → YYYY-MM-DD
 
 const firstReady = READY[0];
 const PREFACE_MIN = PF.prefaceMinutes({ href, esc, COURSE, lessonPath });
-const prefaceLink = cls => `<p class="pre-start${cls ? ` ${cls}` : ''}">New here? <a href="${href(PF.PREFACE_PATH)}">Start with the preface</a>: what an LLM is, and why understanding one needs this math (${PREFACE_MIN} min read).</p>`;
+const prefaceLink = cls => `<p class="pre-start${cls ? ` ${cls}` : ''}">New here? <a href="${href(PF.PREFACE_PATH)}">Start with the introduction</a>: what an LLM is, and why understanding one needs this math (${PREFACE_MIN} min read).</p>`;
 
 /* home */
 {
@@ -349,7 +357,7 @@ const COURSE_DESC = `A free, interactive course that teaches linear algebra from
   const desc = `The full course map: ${COURSE.tracks.length} tracks from the number line through vectors, matrices, calculus and probability to neural networks and transformers.`;
   const body = `<div class="page col">
 <h1 class="title">Course map: linear algebra for AI, from zero</h1>
-<p class="lede">${LESSONS.length} lessons in ${COURSE.tracks.length} tracks, from the number line to a tiny language model. ${READY.length} are ready now; the rest are on the way.</p>
+<p class="lede">${LESSONS.length} lessons in ${COURSE.tracks.length} tracks, from the number line to a tiny language model. ${READY.length === LESSONS.length ? `All ${LESSONS.length} are ready, about ${Math.round(LESSONS.reduce((a, l) => a + l.minutes, 0) / 60)} hours in total.` : `${READY.length} are ready now; the rest are on the way.`}</p>
 ${prefaceLink('')}
 <nav class="jump" aria-label="Jump to a track">${COURSE.tracks.map(t => `<a class="chip" href="#track-${t.slug}">${t.num}. ${esc(t.title)}</a>`).join('')}</nav>
 ${COURSE.tracks.map(t => {
@@ -364,7 +372,7 @@ ${COURSE.tracks.map(t => {
 </div>`;
   const readyMin = READY.reduce((a, l) => a + l.minutes, 0);
   pages.push(layout({
-    file: 'course/index.html', urlPath: 'course/', page: 'course', title: `Linear Algebra for AI Course — All Lessons | ${ORG_NAME}`, description: desc, body,
+    file: 'course/index.html', urlPath: 'course/', page: 'course', tree: { course: true }, title: `Linear Algebra for AI Course — All Lessons | ${ORG_NAME}`, description: desc, body,
     jsonld: [
       {
         '@context': 'https://schema.org', '@type': 'Course', '@id': `${abs('course/')}#course`, name: COURSE_NAME, description: COURSE_DESC, url: abs('course/'),
@@ -399,7 +407,7 @@ ${crumbsHTML([['Home', ''], ['Course', 'course/']])}
 </div>`;
   const jsonld = [crumbsLD([['Home', ''], ['Course', 'course/'], [t.title, trackPath(t)]])];
   if (ready.length) jsonld.push(itemListLD(`${t.title} lessons`, ready.map(l => [l.title, lessonPath(l)])));
-  pages.push(layout({ file: `${trackPath(t)}index.html`, urlPath: trackPath(t), page: 'track', nav: 'course', tree: { track: t.id }, title: t.seoTitle, description: t.seoDescription, body, jsonld, noindex: ready.length === 0 })); // empty track = thin page → keep out of Google until its first lesson is ready
+  pages.push(layout({ file: `${trackPath(t)}index.html`, urlPath: trackPath(t), page: 'track', nav: 'course', tree: { track: t.id, trackPage: true }, title: t.seoTitle, description: t.seoDescription, body, jsonld, noindex: ready.length === 0 })); // empty track = thin page → keep out of Google until its first lesson is ready
   lastmod[trackPath(t)] = maxDate(['content/course.js', ...ready.map(l => `content/lessons/${l.id}.js`)]);
 });
 

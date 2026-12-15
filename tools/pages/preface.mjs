@@ -12,7 +12,7 @@
    - track lesson counts and minutes: computed from content/course.js at build time */
 
 export const PREFACE_PATH = 'preface/';
-export const PREFACE_LABEL = 'Start here: Preface';
+export const PREFACE_LABEL = 'Introduction';
 
 /* one line per track: what it is and why an LLM needs it (keyed by track slug; the build fails if a track is missing) */
 const WHY = {
@@ -53,7 +53,7 @@ function body({ href, esc, COURSE, lessonPath, minutes }) {
 <header class="lesson-head col">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="${href('')}">Home</a><span aria-hidden="true">/</span><a href="${href('course/')}">Course</a></nav>
   <h1><span class="lnum">Start here</span>What is an LLM, and what math do you need to understand it?</h1>
-  <div class="lesson-meta"><span>Preface</span><span>${minutes} min read</span><span>no exercises</span></div>
+  <div class="lesson-meta"><span>Introduction</span><span>${minutes} min read</span><span>no exercises</span></div>
   <p class="lede">You want to understand how ChatGPT, Claude or Gemini work. So why does this course start with numbers and straight lines? This page answers that in plain words: what an LLM is, what is inside it, and which piece of math explains which part.</p>
 </header>
 <div class="lesson-body">
@@ -224,7 +224,7 @@ export function buildPrefacePage(ctx) {
   const page = layout({
     file: `${PREFACE_PATH}index.html`, urlPath: PREFACE_PATH, page: 'preface', nav: 'course', ogType: 'article',
     title, description, body: html, css: ['css/preface.css'],
-    tree: { track: 't1', preface: true }, toc: PREFACE_TOC,
+    tree: { preface: true }, toc: PREFACE_TOC,
     jsonld: [
       {
         '@context': 'https://schema.org', '@type': 'LearningResource', name: 'What is an LLM, and what math do you need to understand it?', description,
@@ -233,7 +233,7 @@ export function buildPrefacePage(ctx) {
         teaches: ['What a large language model is', 'Why LLMs need linear algebra', 'Why LLMs need calculus', 'Why LLMs need probability', 'Machine learning basics'],
         isPartOf: { '@type': 'Course', '@id': `${abs('course/')}#course`, url: abs('course/') },
       },
-      crumbsLD([['Home', ''], ['Course', 'course/'], ['Preface', PREFACE_PATH]]),
+      crumbsLD([['Home', ''], ['Course', 'course/'], ['Introduction', PREFACE_PATH]]),
     ],
   });
   return { page, urlPath: PREFACE_PATH, lastmod: [fileDate('tools/pages/preface.mjs'), fileDate('content/course.js')].sort().pop() };
