@@ -2,6 +2,7 @@
    Ported from the reference Plot singleton (reference/lab/core.js). */
 import { MONO, clamp, fmt, num } from './lib/format.js';
 import { niceStep } from './lib/geom.js';
+import { plotPaletteFor, watchTheme } from './lib/theme.js';
 
 export class Plot {
   /* owner: { render(P), hitTest?(sx, sy), onDrag?(handle, wx, wy), onDragEnd?(handle), onClick?(wx, wy, sx, sy),
@@ -14,6 +15,9 @@ export class Plot {
     this.wheelMode = opts.wheel || 'always';
     this.hintEl = opts.hintEl || null;
     this._hintT = 0;
+    /* colours: dark on a dark page or inside a dark island, light in a data-themed host on a light page */
+    this.pal = plotPaletteFor(canvas);
+    this._themeObs = watchTheme(() => this.request());
     const ac = this._ac = new AbortController(), sig = { signal: ac.signal };
     this._ro = new ResizeObserver(() => this.resize());
     this._ro.observe(canvas.parentElement);
@@ -70,6 +74,7 @@ export class Plot {
   destroy() {
     this._ac.abort();
     this._ro.disconnect();
+    this._themeObs.disconnect();
     cancelAnimationFrame(this._raf); this._raf = 0;
     clearTimeout(this._hintT);
     this.owner = { render() {} };
@@ -118,6 +123,7 @@ export class Plot {
   draw() {
     if (!this.W) return;
     if ((window.devicePixelRatio || 1) !== this.dpr) { this.resize(); return; } // moved to another screen / browser zoom
+    this.pal = plotPaletteFor(this.canvas);
     this.ctx.clearRect(0, 0, this.W, this.H);
     this.owner.render(this);
     if (this.readout) {
@@ -129,17 +135,17 @@ export class Plot {
 
   /* --- background grid with numbered axes --- */
   grid(alpha = 1) {
-    const c = this.ctx, B = this.bounds(), st = this.step();
+    const c = this.ctx, B = this.bounds(), st = this.step(), pal = this.pal;
     const lead = Math.round(st / Math.pow(10, Math.floor(Math.log10(st) + 1e-9)));
     c.save(); c.globalAlpha = alpha; c.lineWidth = 1;
-    this._lines(st / (lead === 2 ? 4 : 5), B, '#14171c');
-    this._lines(st, B, '#1f232b');
+    this._lines(st / (lead === 2 ? 4 : 5), B, pal.gridMinor);
+    this._lines(st, B, pal.gridMajor);
     const [ox, oy] = this.toS(0, 0);
-    c.strokeStyle = '#4b515b'; c.lineWidth = 1.25; c.beginPath();
+    c.strokeStyle = pal.axis; c.lineWidth = 1.25; c.beginPath();
     if (oy >= 0 && oy <= this.H) { c.moveTo(0, Math.round(oy) + 0.5); c.lineTo(this.W, Math.round(oy) + 0.5); }
     if (ox >= 0 && ox <= this.W) { c.moveTo(Math.round(ox) + 0.5, 0); c.lineTo(Math.round(ox) + 0.5, this.H); }
     c.stroke();
-    c.font = '11px ' + MONO; c.fillStyle = '#6b717c';
+    c.font = '11px ' + MONO; c.fillStyle = pal.tickLabel;
     const dec = Math.max(0, -Math.floor(Math.log10(st) + 1e-9));
     const tick = v => { let s = v.toFixed(dec); if (/^-0(\.0+)?$/.test(s)) s = s.slice(1); return s.replace('-', '−'); };
     const ly = clamp(oy + 5, 4, this.H - 16);
@@ -149,7 +155,7 @@ export class Plot {
     c.textAlign = 'right'; c.textBaseline = 'middle';
     for (let k = Math.ceil(B.ymin / st); k * st <= B.ymax; k++) if (k !== 0) c.fillText(tick(k * st), lx, this.toS(0, k * st)[1]);
     if (ox > 0 && ox < this.W && oy > 0 && oy < this.H) { c.textBaseline = 'top'; c.fillText('0', ox - 5, oy + 5); }
-    c.font = 'italic 13px ' + MONO; c.fillStyle = '#8a919c';
+    c.font = 'italic 13px ' + MONO; c.fillStyle = pal.axisName;
     if (oy >= 0 && oy <= this.H) { c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText('x', this.W - 52, oy - 4); }
     if (ox >= 0 && ox <= this.W) { c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText('y', ox + 6, 8); }
     c.restore();
@@ -183,11 +189,11 @@ export class Plot {
   dot(x, y, color, r = 4, hollow = false) {
     const c = this.ctx, [sx, sy] = this.toS(x, y);
     c.save(); c.beginPath(); c.arc(sx, sy, r, 0, Math.PI * 2);
-    if (hollow) { c.fillStyle = '#0a0b0d'; c.fill(); c.strokeStyle = color; c.lineWidth = 1.8; c.stroke(); }
+    if (hollow) { c.fillStyle = this.pal.hollowFill; c.fill(); c.strokeStyle = color; c.lineWidth = 1.8; c.stroke(); }
     else { c.fillStyle = color; c.fill(); }
     c.restore();
   }
-  ring(sx, sy, color = '#ffffff', r = 9) {
+  ring(sx, sy, color = this.pal.ring, r = 9) {
     const c = this.ctx;
     c.save(); c.globalAlpha = 0.7; c.strokeStyle = color; c.lineWidth = 1.5;
     c.beginPath(); c.arc(sx, sy, r, 0, Math.PI * 2); c.stroke(); c.restore();
@@ -210,11 +216,11 @@ export class Plot {
   textS(str, sx, sy, color, align = 'left', size = 12) {
     const c = this.ctx;
     c.save(); c.font = `${size}px ${MONO}`; c.textAlign = align; c.textBaseline = 'middle';
-    c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(10,11,13,0.92)';
+    c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = this.pal.halo;
     c.strokeText(str, sx, sy); c.fillStyle = color; c.fillText(str, sx, sy); c.restore();
   }
   /* dashed drop-lines from a point to both axes, with the x and y values written on the axes */
-  guides(x, y, color = '#8a919c') {
+  guides(x, y, color = this.pal.guide) {
     const c = this.ctx, [sx, sy] = this.toS(x, y), [ox, oy] = this.toS(0, 0);
     const axY = clamp(oy, 0, this.H), axX = clamp(ox, 0, this.W);
     c.save(); c.strokeStyle = color; c.globalAlpha = 0.6; c.setLineDash([3, 4]); c.lineWidth = 1;
@@ -224,7 +230,7 @@ export class Plot {
     this.textS(num(y), axX + (left ? 7 : -7), sy, color, left ? 'left' : 'right', 11);
   }
   tooltip(sx, sy, lines) {
-    const L = lines.filter(Boolean).map(l => (typeof l === 'string' ? { t: l, c: '#e7e9ee' } : l));
+    const L = lines.filter(Boolean).map(l => (typeof l === 'string' ? { t: l, c: this.pal.tipText } : l));
     if (!L.length) return;
     const c = this.ctx;
     c.save(); c.font = '12px ' + MONO;
@@ -233,7 +239,7 @@ export class Plot {
     if (x + w > this.W - 6) x = sx - 18 - w;
     if (y + h > this.H - 6) y = sy - 18 - h;
     x = Math.max(6, x); y = Math.max(6, y);
-    c.fillStyle = 'rgba(17,19,23,0.96)'; c.strokeStyle = '#2c313a'; c.lineWidth = 1;
+    c.fillStyle = this.pal.tipBg; c.strokeStyle = this.pal.tipBorder; c.lineWidth = 1;
     c.beginPath(); c.roundRect(x, y, w, h, 8); c.fill(); c.stroke();
     c.textBaseline = 'top'; c.textAlign = 'left';
     L.forEach((l, i) => { c.fillStyle = l.c; c.fillText(l.t, x + 10, y + 7 + i * 18); });

@@ -1,11 +1,12 @@
 /* Graph widget — lines a x + b y = c, inequalities, points, intersections, intercepts, curves,
    reciprocal substitution, and the A·[x, y] = b system panel. Port of reference/lab/graph.js (GraphTab). */
-import { EPS, COLORS, clamp, esc, hexA, fmt, num, par, prod, polyStr, OPS, linStr, subStr, satOp } from './lib/format.js';
+import { EPS, clamp, esc, hexA, fmt, num, par, prod, polyStr, OPS, linStr, subStr, satOp } from './lib/format.js';
 import { contour } from './lib/parse.js';
 import { lineSegInView, clipHalf, intersect, halfLE, snapOnLine, sameLine } from './lib/geom.js';
 import { matHTML } from './lib/frac.js';
 import { parseGraphItem, denPoly, denStr, substPair, analyzeLines, RNAMES } from './lib/linsys.js';
 import { Base, stageHTML, togglesHTML, chipsHTML } from './base.js';
+import { plotPaletteFor } from './lib/theme.js';
 
 const DEFAULT_ITEMS = ['x + y = 5', 'x - y = 10'];
 const CHIPS = [
@@ -40,6 +41,7 @@ export class GraphWidget extends Base {
     this.showSystem = cfg.showSystem !== false;
     this.snap = null; this.lsPoint = null; this.substSol = null; this.sysR = null; this.subR = null;
     this.fitted = !!cfg.view;
+    this.pal = plotPaletteFor(root); // line colours (side cards + canvas); render() re-syncs it with the plot's palette
 
     root.innerHTML = `
       <div class="mal-side">
@@ -110,7 +112,8 @@ export class GraphWidget extends Base {
     try { Object.assign(it, parseGraphItem(it.text)); } catch (e) { it.error = e.message; }
   }
   push(text, visible = true) {
-    const it = { id: ++this.seq, text, visible, color: COLORS[(this.seq - 1) % COLORS.length] };
+    const ci = this.seq++ % this.pal.series.length;
+    const it = { id: this.seq, text, visible, ci, color: this.pal.series[ci] };
     this.parse(it);
     this.items.push(it);
     return it;
@@ -333,7 +336,15 @@ check ${esc(chk(q))}</div>`;
   }
 
   /* ---------- canvas ---------- */
+  /* theme toggled (the plot redraws itself and hands us its new palette) → recolour the items and the side cards */
+  applyPalette(pal) {
+    this.pal = pal;
+    for (const it of this.items) it.color = pal.series[it.ci];
+    this.renderList();
+  }
   render(P) {
+    if (P.pal !== this.pal) this.applyPalette(P.pal);
+    const pal = this.pal;
     P.grid();
     const B = P.bounds(), G = this.geom(), o = this.opts;
     const hits = [];
@@ -387,7 +398,7 @@ check ${esc(chk(q))}</div>`;
     if (G.ineqs.length > 1) {
       let poly = vp;
       for (const q of G.ineqs) poly = clipHalf(poly, ...halfLE(q));
-      P.poly(poly, 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0.5)', [4, 4]);
+      P.poly(poly, pal.feasFill, pal.feasStroke, [4, 4]);
     }
 
     // lines; each label goes to a spot on its line away from points, other labels and the zoom buttons
@@ -427,8 +438,8 @@ check ${esc(chk(q))}</div>`;
     }
     if (this.substSol) {
       const { x, y } = this.substSol;
-      P.dot(x, y, '#ffffff', 5);
-      if (o.labels) P.text(`(${num(x)}, ${num(y)})`, x, y, '#ffffff', 9, -12, 'left', 12);
+      P.dot(x, y, pal.solution, 5);
+      if (o.labels) P.text(`(${num(x)}, ${num(y)})`, x, y, pal.solution, 9, -12, 'left', 12);
     }
 
     // normal vectors (a, b) drawn from the point of the line nearest to the origin
@@ -440,17 +451,17 @@ check ${esc(chk(q))}</div>`;
 
     if (o.icept) for (const q of G.icepts) {
       P.dot(q.x, q.y, q.l.color, 3.5, true);
-      if (o.labels) P.text(`(${num(q.x)}, ${num(q.y)})`, q.x, q.y, hexA(q.l.color, 0.85), 7, q.axis === 'x' ? 13 : -9, 'left', 11);
+      if (o.labels) P.text(`(${num(q.x)}, ${num(q.y)})`, q.x, q.y, hexA(q.l.color, pal.iceptAlpha), 7, q.axis === 'x' ? 13 : -9, 'left', 11);
     }
     if (o.inter) for (const q of G.inters) {
       const strong = q.eq || q.corner;
-      P.dot(q.x, q.y, strong ? '#ffffff' : '#9aa1ab', strong ? 4.5 : 3);
-      if (strong && o.labels) P.text(`(${num(q.x)}, ${num(q.y)})`, q.x, q.y, '#ffffff', 9, -12, 'left', 12);
+      P.dot(q.x, q.y, strong ? pal.solution : pal.interWeak, strong ? 4.5 : 3);
+      if (strong && o.labels) P.text(`(${num(q.x)}, ${num(q.y)})`, q.x, q.y, pal.solution, 9, -12, 'left', 12);
     }
     if (this.lsPoint) {
       const [x, y] = this.lsPoint, r = 7 / P.view.scale;
-      P.poly([[x, y + r], [x + r, y], [x, y - r], [x - r, y]], '#fbbf24');
-      P.text(`x̂ (${num(x)}, ${num(y)})`, x, y, '#fbbf24', 10, -12);
+      P.poly([[x, y + r], [x + r, y], [x, y - r], [x - r, y]], pal.lsq);
+      P.text(`x̂ (${num(x)}, ${num(y)})`, x, y, pal.lsq, 10, -12);
     }
     for (const p of G.pts) {
       P.dot(p.x, p.y, p.color, 5);
@@ -472,7 +483,7 @@ check ${esc(chk(q))}</div>`;
         { t: `${q.label}: ${q.text}`, c: q.color },
         `x = ${fmt(x, 3)},  y = ${fmt(y, 3)}`,
         `check: left = ${fmt(q.lhsF(x, y), 3)}, right = ${fmt(q.rhsF(x, y), 3)}`,
-        { t: `a curve, not a line${pinTip ? ' · ' + pinTip : ''}`, c: '#6b717c' },
+        { t: `a curve, not a line${pinTip ? ' · ' + pinTip : ''}`, c: pal.tipDim },
       ]);
     } else if (this.snap) {
       const { x, y, line: l } = this.snap, [sx, sy] = P.toS(x, y);
@@ -483,25 +494,26 @@ check ${esc(chk(q))}</div>`;
         { t: `${l.label}: ${linStr(l.a, l.b, l.c, l.op)}`, c: l.color },
         `x = ${num(x)},  y = ${num(y)}`,
         `check: ${subStr(l.a, l.b, x, y)} = ${num(l.a * x + l.b * y)}`,
-        pinTip && { t: pinTip, c: '#6b717c' },
+        pinTip && { t: pinTip, c: pal.tipDim },
       ]);
     }
   }
   tipFor(t, G) {
+    const pal = this.pal;
     const xy = `(${num(t.x)}, ${num(t.y)})`;
     const check = l => {
       const v = l.a * t.x + l.b * t.y, ok = satOp(v, l.op, l.c, 1e-6 * (1 + Math.abs(l.c)));
       return { t: `${l.label}: ${subStr(l.a, l.b, t.x, t.y)} = ${num(v)} ${ok ? '✓' : '✗'}`, c: l.color };
     };
-    if (t.type === 'inter') return [{ t: `${t.l1.label} ∩ ${t.l2.label} = ${xy}`, c: '#ffffff' }, check(t.l1), check(t.l2),
-      { t: t.eq ? 'both equations are true here → the solution of the system' : t.corner ? 'a corner of the feasible region' : 'two boundaries meet here', c: '#8a919c' }];
+    if (t.type === 'inter') return [{ t: `${t.l1.label} ∩ ${t.l2.label} = ${xy}`, c: pal.solution }, check(t.l1), check(t.l2),
+      { t: t.eq ? 'both equations are true here → the solution of the system' : t.corner ? 'a corner of the feasible region' : 'two boundaries meet here', c: pal.tipMuted }];
     if (t.type === 'icept') return [{ t: `${t.axis}-intercept of ${t.l.label} = ${xy}`, c: t.l.color },
-      { t: t.axis === 'x' ? 'the line crosses the x-axis here (y = 0)' : 'the line crosses the y-axis here (x = 0)', c: '#8a919c' }];
+      { t: t.axis === 'x' ? 'the line crosses the x-axis here (y = 0)' : 'the line crosses the y-axis here (x = 0)', c: pal.tipMuted }];
     if (t.type === 'point') return [{ t: `${t.p.label} = ${xy}`, c: t.p.color }, ...G.lines.map(check)];
-    if (t.type === 'subst') return [{ t: `${t.p.label} ∩ ${t.q.label} = ${xy}`, c: '#ffffff' },
+    if (t.type === 'subst') return [{ t: `${t.p.label} ∩ ${t.q.label} = ${xy}`, c: pal.solution },
       ...[t.p, t.q].map(e => ({ t: `${e.label}: left = ${num(e.lhsF(t.x, t.y))}, right = ${num(e.rhsF(t.x, t.y))} ✓`, c: e.color })),
-      { t: 'solution found by substitution', c: '#8a919c' }];
-    return [{ t: `least-squares point x̂ = ${xy}`, c: '#fbbf24' }, { t: 'the total squared error of all equations is smallest here', c: '#8a919c' }];
+      { t: 'solution found by substitution', c: pal.tipMuted }];
+    return [{ t: `least-squares point x̂ = ${xy}`, c: pal.lsq }, { t: 'the total squared error of all equations is smallest here', c: pal.tipMuted }];
   }
   onClick() {
     if (!this.snap || !this.editable) return;

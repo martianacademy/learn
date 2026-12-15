@@ -6,7 +6,8 @@ import { eig2, vecEval } from '../js/widgets/lib/vecmath.js';
 import { tokenize, parseTokens, NonLinearError, linEval } from '../js/widgets/lib/parse.js';
 import { num } from '../js/widgets/lib/format.js';
 import { VFUNCS } from '../js/widgets/lib/vecmath.js';
-import { PALETTES } from '../js/widgets/lib/theme.js';
+import { PALETTES, PLOT_PALETTES } from '../js/widgets/lib/theme.js';
+import { COLORS } from '../js/widgets/lib/format.js';
 import { planAddSub, planMul, planDiv, planFrac, planFracAdd, decimal, mixed } from '../js/widgets/lib/numops.js';
 
 let pass = 0, fail = 0;
@@ -163,6 +164,24 @@ function subst(texts) {
   const TEXT = ['tickLabel', 'zeroLabel', 'hint', 'text', 'start', 'land', 'bracket', 'hop', 'amber', 'mirror', 'a', 'b'];
   const r = TEXT.map(k => [k, ratio(PALETTES.light[k])]);
   check('light text colours ≥ 4.5:1 on white', r.every(([, v]) => v >= 4.5), r.map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', '));
+}
+
+// theme.js PLOT_PALETTES (plot.js grid/axes/tooltips + graph widget): dark = the exact colours plot.js and graph.js
+// hard-coded before (and format.js COLORS for lines 1..n); every light text colour ≥ 4.5:1 on white
+{
+  const D = PLOT_PALETTES.dark, L = PLOT_PALETTES.light, LEGACY = { gridMinor: '#14171c', gridMajor: '#1f232b', axis: '#4b515b', tickLabel: '#6b717c',
+    axisName: '#8a919c', halo: 'rgba(10,11,13,0.92)', hollowFill: '#0a0b0d', ring: '#ffffff', guide: '#8a919c', tipBg: 'rgba(17,19,23,0.96)',
+    tipBorder: '#2c313a', tipText: '#e7e9ee', tipMuted: '#8a919c', tipDim: '#6b717c', solution: '#ffffff', interWeak: '#9aa1ab', lsq: '#fbbf24',
+    feasFill: 'rgba(255,255,255,0.05)', feasStroke: 'rgba(255,255,255,0.5)', iceptAlpha: 0.85 };
+  const diff = Object.keys(LEGACY).filter(k => D[k] !== LEGACY[k]);
+  const keysOk = Object.keys(D).length === Object.keys(LEGACY).length + 1 && Object.keys(L).join() === Object.keys(D).join();
+  check('plot dark palette = the old hard-coded colours', !diff.length && keysOk, diff.join(',') || 'identical');
+  check('graph dark line colours = format.js COLORS', D.series.join() === COLORS.join() && L.series.length === D.series.length && L.series.every(h => /^#[0-9a-f]{6}$/.test(h)), `${D.series.length} dark, ${L.series.length} light`);
+  const lum = hex => { const n = parseInt(hex.slice(1), 16); return [16, 8, 0].map(s => ((n >> s) & 255) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0); };
+  const ratio = hex => (1.05) / (lum(hex) + 0.05);
+  const TEXT = ['tickLabel', 'axisName', 'guide', 'tipText', 'tipMuted', 'tipDim', 'solution', 'lsq'];
+  const r = [...TEXT.map(k => [k, ratio(L[k])]), ...L.series.map((h, i) => [`line${i + 1}`, ratio(h)])];
+  check('plot/graph light text colours ≥ 4.5:1 on white', r.every(([, v]) => v >= 4.5) && L.iceptAlpha === 1, r.map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', '));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
