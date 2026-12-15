@@ -1,323 +1,216 @@
-/* Lesson 9.4 — One attention head, step by step, with real numbers. Numbers checked independently with Python. */
+/* Lesson 9.4 — One attention head, step by step. All numbers come from the tiny model (js/llm/tiny-transformer.js,
+   prompt "mars is a", layer 1, head 1); Qwen2.5-0.5B shapes from its config.json and the q/k/v tensor shapes in
+   model.safetensors. Every number was recomputed (see the author's report). */
 export default {
   id: 'llm-9-4-one-head',
   title: 'One attention head, step by step',
   minutes: 25,
   seo: {
-    description: 'Trace one causal attention head in detail with real model numbers: Q/K/V projections, scaled dot-product scores, causal mask, softmax, weighted sum. Build it in NumPy.',
-    teaches: ['Query, key, value projections (W_Q, W_K, W_V)', 'Scaled dot-product attention Q·K_T / √d', 'Causal masking for autoregressive generation', 'Softmax attention weights and weighted sum', 'GQA: grouped query attention'],
+    description: 'Follow one attention head through a real tiny transformer: queries, keys and values, scaled scores, the causal mask, softmax weights and the weighted sum.',
+    teaches: ['Query, key and value projections per head', 'Scaled dot-product scores q·k / √d', 'The causal mask', 'Softmax attention weights and the weighted sum of values', 'Grouped-query attention (GQA)'],
   },
-  summary: 'You have seen the pieces in earlier lessons. Now trace one full attention head with real numbers from the tiny model: start with token embeddings, project to queries/keys/values, compute scaled scores, mask out future tokens, apply softmax, and sum. See every number and understand why attention heads are powerful.',
+  summary: 'In 8.2 you computed attention by hand on toy numbers. Now follow one real head of the tiny X-ray model on "mars is a": every word makes a query, a key and a value, the queries are compared with the keys, the future is masked out, softmax turns scores into weights, and the weights mix the values. Every number on this page is the model\'s own.',
   objectives: [
-    'apply Q, K, V projection matrices to embeddings',
-    'compute scaled dot-product scores Q·Kᵀ / √d and explain the scaling',
-    'apply causal masking to prevent attending to future positions',
-    'convert masked scores to attention weights with softmax and compute the output weighted sum of values',
-    'explain grouped-query attention (GQA) and why models share K and V heads',
+    'describe what the query, key and value of a word are and how they are computed',
+    'compute a scaled attention score q·k / √d and explain the scaling',
+    'apply the causal mask and softmax to get attention weights',
+    'compute a head\'s output as the weighted sum of value vectors, and explain grouped-query attention',
   ],
   blocks: [
     {
       type: 'text',
       html: `
-<h2>From embedding to Q, K, V</h2>
-<p>At the start of an attention layer, we have token embeddings <span class="m">x</span> of shape <span class="m">T × d</span> (T tokens, d dimensions). These embeddings have been normalized by RMSNorm and have already received position information through RoPE rotations (lessons 9.2 and 9.3).</p>
-<p>Now we project to three smaller versions using learned matrices:</p>
+<h2>A question, labels and contents</h2>
+<p>Picture a library. You come with a <b>question</b>. Every book has a <b>label</b> on its spine and <b>contents</b> inside. You compare your question with every label, and you read most from the books whose labels match best.</p>
+<p>An attention head does this for every word. Each word makes three vectors from its own normalised vector <span class="m">n</span> (RMSNorm, see 9.5):</p>
 <ul>
-  <li><span class="m">Q = x · W<sub>Q</sub></span> — queries, shape <span class="m">T × d_k</span>;</li>
-  <li><span class="m">K = x · W<sub>K</sub></span> — keys, shape <span class="m">T × d_k</span>;</li>
-  <li><span class="m">V = x · W<sub>V</sub></span> — values, shape <span class="m">T × d_v</span>.</li>
+  <li>a <b>query</b> <span class="m">q = n · W_q</span>: what this word is looking for;</li>
+  <li>a <b>key</b> <span class="m">k = n · W_k</span>: the label it shows to others;</li>
+  <li>a <b>value</b> <span class="m">v = n · W_v</span>: the contents it passes on if chosen.</li>
 </ul>
-<p>In the tiny model: <span class="m">d = 8</span> (embedding dimension), <span class="m">d_k = 4</span> (query/key dimension), <span class="m">d_v = 4</span> (value dimension). So each projection shrinks the vectors from 8 to 4 dimensions.</p>`,
+<p>W_q, W_k and W_v are learned matrices. In the tiny model, n has 8 numbers and each head works with 4: its query, key and value each have 4 numbers. The query and key are then turned by RoPE (9.3) so that they carry the word's position.</p>`,
+    },
+    {
+      type: 'widget', name: 'llm-xray',
+      config: { prompt: 'mars is a', stage: 'qkv', focus: true, alt: 'Query, key and value stage of the LLM X-ray: for each word of “mars is a”, its query for the chosen head and its shared key and value, with one query number worked out as a dot product.' },
+      caption: 'The queries, keys and values of all four tokens in layer 1. Switch between head 1 and head 2: the queries change, but the keys and values stay the same. That sharing is explained at the end of this lesson.',
     },
     {
       type: 'text',
       html: `
-<h2>Step 1: Compute scaled attention scores</h2>
-<p>For each pair of positions (i, j), compute the dot product of query at i with key at j, then divide by <span class="m">√d_k</span> to stabilize training (from lesson 8.2):</p>`,
+<h2>Step 1: scores</h2>
+<p>Each word compares its query with the key of every word by a dot product, then divides by <span class="m">√d</span>, the square root of the head size. For the tiny model <span class="m">√4 = 2</span>.</p>`,
     },
     {
       type: 'math',
-      formula: 'scores[i, j] = (Q[i] · K[j]<sup>T</sup>) / √d_k',
-      caption: 'scaled dot-product attention score',
+      formula: 'score(i, j) = qᵢ · kⱼ / √d',
+      caption: 'scaled dot-product score',
       explain: [
-        ['Q[i]', 'query vector at position i (d_k dimensions)'],
-        ['K[j]', 'key vector at position j (d_k dimensions)'],
-        ['√d_k', 'in the tiny model, √4 = 2'],
-        ['shape of scores', 'T × T (every position attends to every position, before masking)'],
+        ['qᵢ', 'query of word i, the word that is looking (after RoPE)'],
+        ['kⱼ', 'key of word j, the word being looked at (after RoPE)'],
+        ['√d', 'square root of the head size: 2 in the tiny model, 8 in Qwen2.5-0.5B (head size 64)'],
       ],
     },
     {
       type: 'text',
       html: `
-<p>For the tiny model with the prompt "mars is a", the scores matrix looks like this (made-up numbers for illustration):</p>
+<p>Why divide? A dot product adds d products. If the numbers are of size about 1, the sum typically grows like √d. Without the division, large heads would produce huge scores, and softmax would put almost all weight on one word, which makes training slow. Dividing by √d keeps scores in the same range for any head size.</p>
+<p><b>Real numbers.</b> For the last word "a", head 1, layer 1, the scaled scores are:</p>
 <table>
-  <tr><th></th><th>to "mars"</th><th>to "is"</th><th>to "a"</th></tr>
-  <tr><th>from "mars"</th><td>2.14</td><td>−0.33</td><td>1.05</td></tr>
-  <tr><th>from "is"</th><td>0.81</td><td>1.76</td><td>0.42</td></tr>
-  <tr><th>from "a"</th><td>−0.12</td><td>0.95</td><td>2.33</td></tr>
-</table>
-<p>High scores mean the model thinks those two tokens are relevant to each other; low or negative scores mean less attention.</p>`,
+  <thead><tr><th>"a" looks at</th><th>&lt;bos&gt;</th><th>mars</th><th>is</th><th>a</th></tr></thead>
+  <tbody><tr><th>score</th><td>−3.086</td><td>−0.320</td><td>−0.253</td><td>−1.233</td></tr></tbody>
+</table>`,
+    },
+    { type: 'practice', generator: 'attention-score', level: 3, count: 2, title: 'Scaled scores', intro: 'Dot product of query and key, then divide by √d.' },
+    {
+      type: 'text',
+      html: `
+<h2>Step 2: the causal mask</h2>
+<p>A language model learns to predict the <b>next</b> word, so no word may look at words that come after it. Otherwise, during training it could simply read the answer. The <b>causal mask</b> sets every score where j comes after i to −∞ before softmax. Then <span class="m">e<sup>−∞</sup> = 0</span>, so those words get weight exactly 0.</p>
+<p>Look at the row of "mars" (position 1). Its raw scores are −1.292 for &lt;bos&gt;, −1.006 for itself, 1.313 for "is" and −1.561 for "a". The highest one, for "is", is a future word, so the mask removes it. Only &lt;bos&gt; and "mars" remain.</p>`,
     },
     {
-      type: 'widget',
-      name: 'llm-xray',
-      config: {
-        prompt: 'mars is a',
-        stage: 'scores',
-        focus: true,
-        values: true,
-        height: 350,
-        alt: 'Interactive attention scores: dot products of query and key vectors for each position, scaled by √d. The tiny model shows real numbers.',
-      },
-      caption: 'Here are the scaled scores for the tiny model and the prompt "mars is a". Each row is one query (from), each column is one key (to). Hover to see exact values.',
+      type: 'widget', name: 'llm-xray',
+      config: { prompt: 'mars is a', stage: 'mask', focus: true, alt: 'Causal mask stage of the LLM X-ray: the table of attention scores with every entry above the diagonal replaced by minus infinity.' },
+      caption: 'The scores after the mask: everything above the diagonal is −∞. In the row of “mars”, only −1.29 (&lt;bos&gt;) and −1.01 (itself) are left; the raw 1.31 for “is” has become −∞. Switch to head 2 to see a different set of scores.',
     },
     {
       type: 'text',
       html: `
-<h2>Step 2: Apply causal masking</h2>
-<p>A language model generates text one token at a time. When generating token <span class="m">j</span>, it cannot look at tokens <span class="m">j+1, j+2, …</span> (which have not been generated yet). So we <b>mask</b> all future positions by setting their scores to <span class="m">−∞</span> (a very large negative number).</p>
-<p>Mathematically:</p>`,
-    },
-    {
-      type: 'math',
-      formula: 'scores[i, j] = −∞ &nbsp;&nbsp;if &nbsp;&nbsp;j > i',
-      caption: 'causal masking: attend to past and present, not future',
-      explain: [
-        ['i', 'the query position (the token that is "looking")'],
-        ['j', 'the key position (the token being "attended to")'],
-        ['j > i', 'j is in the future of i'],
-        ['after softmax', '−∞ becomes 0 probability (learned the value may "bleed" a tiny amount due to numerical precision)'],
-      ],
-    },
-    {
-      type: 'text',
-      html: `
-<p>So the scores matrix after masking (with example numbers):</p>
+<h2>Step 3: softmax turns scores into weights</h2>
+<p>Softmax (6.3) is applied to each row: raise e to every score and divide by the row's total. The weights are positive and add up to 1. For "a":</p>
 <table>
-  <tr><th></th><th>to "mars"</th><th>to "is"</th><th>to "a"</th></tr>
-  <tr><th>from "mars"</th><td>2.14</td><td>−∞</td><td>−∞</td></tr>
-  <tr><th>from "is"</th><td>0.81</td><td>1.76</td><td>−∞</td></tr>
-  <tr><th>from "a"</th><td>−0.12</td><td>0.95</td><td>2.33</td></tr>
+  <thead><tr><th>"a" looks at</th><th>&lt;bos&gt;</th><th>mars</th><th>is</th><th>a</th></tr></thead>
+  <tbody>
+    <tr><th>score</th><td>−3.086</td><td>−0.320</td><td>−0.253</td><td>−1.233</td></tr>
+    <tr><th>weight</th><td>0.025</td><td>0.395</td><td>0.422</td><td>0.158</td></tr>
+  </tbody>
 </table>
-<p>Now "mars" can only attend to itself, "is" can attend to "mars" and itself, and "a" can attend to all three.</p>`,
+<p>"a" splits its attention mainly between "mars" (39.5%) and "is" (42.2%). The scores −0.320 and −0.253 are close, so their weights are close too. For "mars", softmax of its two remaining scores (−1.292 and −1.006) gives 0.429 and 0.571.</p>`,
     },
     {
-      type: 'widget',
-      name: 'llm-xray',
-      config: {
-        prompt: 'mars is a',
-        stage: 'mask',
-        focus: true,
-        values: true,
-        height: 350,
-        alt: 'Causal mask applied to attention scores: future positions are set to −∞ (shown as very negative numbers). After softmax, they become 0 probability.',
-      },
-      caption: 'The causal mask set to −∞ for all j > i (future positions). The widget shows real numbers from the tiny model; the extreme negatives become 0 probability after softmax.',
+      type: 'widget', name: 'llm-xray',
+      config: { prompt: 'mars is a', stage: 'attention', focus: true, alt: 'Attention weights stage of the LLM X-ray: a heatmap of softmax weights where each row adds up to 1 and masked entries are 0, with the softmax worked out for the chosen word.' },
+      caption: 'The attention weights as a heatmap: each row adds up to 1, and the masked corner is all zeros. The working for the chosen word shows each e^score divided by the row total.',
     },
+    { type: 'practice', generator: 'attention-softmax', level: 3, count: 2, title: 'Causal softmax', intro: 'Leave out the masked (future) words, then softmax the scores that remain.' },
     {
       type: 'text',
       html: `
-<h2>Step 3: Softmax to attention weights</h2>
-<p>Now convert the masked scores to a probability distribution (attention weights) using softmax, applied row-by-row (each query position is normalized independently):</p>`,
+<h2>Step 4: the weighted sum of values</h2>
+<p>The head's output for a word is the average of all value vectors, weighted by its attention weights:</p>`,
     },
     {
       type: 'math',
-      formula: 'w<sub>i</sub> = softmax(scores[i]) = exp(scores[i]) / Σ<sub>j</sub> exp(scores[i, j])',
-      caption: 'softmax attention weights (from lesson 6.3)',
+      formula: 'oᵢ = Σⱼ weight(i, j) · vⱼ',
+      caption: 'output of one head for word i',
       explain: [
-        ['scores[i]', 'the entire row i (all keys this query attends to)'],
-        ['exp', 'e raised to the power of each score'],
-        ['divide by sum', 'normalize so probabilities sum to 1'],
-        ['after causal mask', 'future positions have score −∞, so their exp is 0, weight is 0 (no attention)'],
+        ['weight(i, j)', 'how much word i attends to word j (0 for future words)'],
+        ['vⱼ', 'value vector of word j (4 numbers in the tiny model)'],
+        ['oᵢ', 'the head\'s output for word i, also 4 numbers'],
       ],
     },
     {
       type: 'text',
       html: `
-<p>Continuing the toy example, after softmax (using exp and sum to 1):</p>
-<table>
-  <tr><th></th><th>to "mars"</th><th>to "is"</th><th>to "a"</th></tr>
-  <tr><th>from "mars"</th><td>1.00</td><td>0.00</td><td>0.00</td></tr>
-  <tr><th>from "is"</th><td>0.21</td><td>0.79</td><td>0.00</td></tr>
-  <tr><th>from "a"</th><td>0.11</td><td>0.24</td><td>0.65</td></tr>
-</table>
-<p>"mars" gives all weight to itself (future is masked). "is" gives 21% to "mars", 79% to itself (it is similar to itself). "a" is a mixture: 11% to "mars", 24% to "is", 65% to itself.</p>`,
+<p>For "a" this gives <span class="m">o = (0.313, −0.788, −0.528, 1.008)</span>, mostly a mix of the values of "mars" and "is". This is how information moves between words: "a" now carries a blend of what "mars" and "is" offered.</p>`,
     },
     {
-      type: 'widget',
-      name: 'llm-xray',
-      config: {
-        prompt: 'mars is a',
-        stage: 'attention',
-        focus: true,
-        values: true,
-        height: 350,
-        alt: 'Softmax attention weights: each row sums to 1. Future positions (masked out) have 0 probability. The widget shows real numbers from the tiny model.',
-      },
-      caption: 'After softmax, scores become probabilities (0 to 1, row sums to 1). Check the rows: each query position has normalized weights over past and present tokens only.',
+      type: 'widget', name: 'llm-xray',
+      config: { prompt: 'mars is a', stage: 'weighted', focus: true, values: true, alt: 'Weighted-sum stage of the LLM X-ray: each value vector times its attention weight, and their sum, the head output for the chosen word.' },
+      caption: 'Each value vector scaled by its weight; the scaled rows add up to the output o. For “a”, check that the rows for “mars” and “is” contribute most.',
     },
+    { type: 'practice', generator: 'llm-attention-output', count: 3, intro: 'Multiply each value by its weight and add. At level 3, use only the row of the word asked about.' },
     {
       type: 'text',
       html: `
-<h2>Step 4: Weighted sum of values</h2>
-<p>Finally, use the attention weights to take a weighted average of the value vectors:</p>`,
-    },
-    {
-      type: 'math',
-      formula: 'output[i] = Σ<sub>j</sub> w<sub>i,j</sub> · V[j]',
-      caption: 'weighted sum of values',
-      explain: [
-        ['w<sub>i,j</sub>', 'attention weight (probability) from query i to key j'],
-        ['V[j]', 'the value vector at position j'],
-        ['output[i]', 'the output for position i, a d_v-dimensional vector'],
-        ['shape of output', 'T × d_v (same number of tokens, same dimension as V)'],
-      ],
-    },
-    {
-      type: 'widget',
-      name: 'llm-xray',
-      config: {
-        prompt: 'mars is a',
-        stage: 'weighted',
-        focus: true,
-        values: false,
-        height: 350,
-        alt: 'Weighted sum of value vectors: each output is a weighted average of the value vectors, weighted by the attention probabilities.',
-      },
-      caption: 'The weighted output: each row combines all value vectors using the attention weights from the previous step. This is the head\'s contribution to the transformer block.',
-    },
-    {
-      type: 'text',
-      html: `
-<h2>Grouped-query attention (GQA)</h2>
-<p>Computing a full <span class="m">T × T</span> attention matrix is expensive for long sequences. Modern models use <b>grouped-query attention (GQA)</b>: several query heads share one key/value head to reduce parameters and compute.</p>
-<p>Qwen2.5-0.5B has 14 query heads but only 2 key/value heads. The first 7 query heads share the first KV head, and the last 7 share the second KV head. This saves memory in the KV cache (lesson 9.8) and speeds up inference without much loss in quality.</p>`,
-    },
-    {
-      type: 'practice',
-      generator: 'llm-attention-output',
-      count: 3,
-      intro: 'Compute the weighted sum of value vectors using attention weights. Softmax is precomputed; use it to combine the values.',
+<h2>Grouped-query attention</h2>
+<p>You may have noticed that heads 1 and 2 of the tiny model have different queries but the <b>same</b> keys and values. This is <b>grouped-query attention</b> (GQA): several query heads share one key/value head. With the same keys, head 2 still gets different weights for "a" (0.033, 0.265, 0.465, 0.237) because its queries differ.</p>
+<p>Qwen2.5-0.5B does the same at a larger scale. Each layer has 14 query heads of 64 numbers but only 2 key/value heads, so W_q maps 896 numbers to 14 × 64 = 896, while W_k and W_v each map 896 numbers to only 2 × 64 = 128. Each group of 7 query heads shares one key/value head. Fewer keys and values means fewer weights and, more importantly, a smaller KV cache when the model generates text (lesson 9.8).</p>`,
     },
     {
       type: 'ai',
       html: `
-<p><b>Why this matters in AI:</b> attention is the innovation that made transformers work. Understanding one head reveals why:</p>
-<ul>
-  <li><b>Dynamic context.</b> Every word can attend to every other word in the prompt. The model learns which words are relevant (high weights) for predicting the next token. Contrast this with recurrent networks, which merge all previous context into one hidden state.</li>
-  <li><b>Causal masking is essential.</b> Without it, the model would see future tokens and memorize the solution. With masking, the model learns to predict from context only, which is both safer (no data leakage) and more generalizable (the same learned attention can apply to prompts of any length).</li>
-  <li><b>Many heads + residual connections.</b> One head might specialize in subject-verb agreement, another in named-entity extraction, another in syntax. Modern models have 12–40+ heads in parallel. Lesson 9.5 shows how they combine.</li>
-  <li><b>GQA is a modern optimization.</b> Sharing KV heads across multiple query heads is a simple but powerful way to train faster and deploy cheaper models without much quality loss. It is now standard in Llama 2, Qwen, and many others.</li>
-</ul>`,
+<p>This head is the only place in a transformer where words exchange information. Everything a word knows about the other words in the prompt arrives through weighted sums like the one above.</p>
+<p>Real models run many heads side by side: Qwen2.5-0.5B has 14 query heads in each of its 24 layers. Different heads learn different patterns, such as attending to the previous word or to an earlier mention of the same name. Lesson 9.5 shows how their outputs are merged and added back into the word's vector, and 9.11 shows how researchers look at real attention patterns.</p>`,
     },
     {
       type: 'code',
-      title: 'One attention head in NumPy',
-      intro: `<p>Build the entire attention head from scratch in NumPy, using the scaled dot-product formula, causal masking, softmax, and weighted sum.</p>
-<p><b>Task:</b> fill in the missing steps: compute scores, apply causal mask (set future positions to a large negative number like −1e9), apply softmax row-wise, then compute the weighted sum of values.</p>`,
+      title: 'One causal attention head in NumPy',
+      intro: `<p>The cell has 4 tokens with queries, keys and values of 4 numbers (made-up numbers, already after RoPE). Build the head yourself.</p>
+<p><b>Task:</b> finish <span class="m">attention(Q, K, V)</span>: (1) <span class="m">scores = Q @ K.T / np.sqrt(d)</span>; (2) mask the future with <span class="m">n = Q.shape[0]</span> and <span class="m">scores[np.triu(np.ones((n, n), dtype=bool), k=1)] = -np.inf</span>; (3) softmax each row (subtract the row maximum, exponentiate, divide by the row sum); (4) <span class="m">out = weights @ V</span>. Expected: the first row of weights is <span class="m">[1. 0. 0. 0.]</span> and every row adds up to 1.</p>`,
       code: `import numpy as np
 
-# Tiny model setup
-T = 3  # 3 tokens: "mars", "is", "a"
-d_k, d_v = 4, 4
+T, d = 4, 4
+Q = np.array([[ 0.5,  0.2, -0.1,  0.3],
+              [ 0.1,  0.8,  0.2, -0.3],
+              [ 0.3, -0.5,  0.6,  0.1],
+              [-0.2,  0.4,  0.9,  0.5]])
+K = np.array([[ 0.4,  0.1,  0.0,  0.2],
+              [ 0.2,  0.7,  0.3,  0.0],
+              [ 0.1, -0.4,  0.5,  0.2],
+              [-0.3,  0.2,  0.8,  0.6]])
+V = np.array([[ 1.0,  0.0,  0.0,  0.1],
+              [ 0.0,  1.0,  0.1,  0.0],
+              [ 0.1,  0.1,  1.0,  0.0],
+              [ 0.0,  0.2,  0.0,  1.0]])
 
-# Toy Q, K, V matrices (pre-made; in reality these come from projecting embeddings)
-# Each row is one token position
-Q = np.array([
-  [0.5, 0.2, -0.1, 0.3],   # "mars" query
-  [0.1, 0.8, 0.2, -0.3],   # "is" query
-  [0.3, -0.5, 0.6, 0.1],   # "a" query
-], dtype=np.float32)
+def attention(Q, K, V):
+    # TODO 1-4: scores, causal mask, softmax per row, weighted sum
+    n = Q.shape[0]                       # number of tokens
+    weights = np.full((n, n), 1 / n)     # wrong: everyone looks at everyone equally
+    out = weights @ V
+    return weights, out
 
-K = np.array([
-  [0.4, 0.1, 0.0, 0.2],    # "mars" key
-  [0.2, 0.7, 0.3, 0.0],    # "is" key
-  [0.1, -0.4, 0.5, 0.2],   # "a" key
-], dtype=np.float32)
-
-V = np.array([
-  [1.0, 0.0, 0.0, 0.1],    # "mars" value
-  [0.0, 1.0, 0.1, 0.0],    # "is" value
-  [0.1, 0.1, 1.0, 0.0],    # "a" value
-], dtype=np.float32)
-
-# Step 1: scores = Q · K^T / sqrt(d_k)
-# TODO: scores = np.dot(Q, K.T) / np.sqrt(d_k)
-scores = None
-
-# Step 2: causal mask (set j > i to a large negative number)
-# TODO: for i in range(T):
-#   for j in range(i+1, T):
-#     scores[i, j] = -1e9
-mask = np.tril(np.ones((T, T)))  # 1 where j <= i, 0 elsewhere
-# TODO: scores[mask == 0] = -1e9
-
-# Step 3: softmax per row (across keys for each query)
-# TODO: exp_scores = np.exp(scores)
-#       softmax_weights = exp_scores / exp_scores.sum(axis=1, keepdims=True)
-softmax_weights = None
-
-# Step 4: weighted sum of values
-# TODO: output = np.dot(softmax_weights, V)
-output = None
-
-print(f"Q shape: {Q.shape}, K shape: {K.shape}, V shape: {V.shape}")
-print(f"scores shape (before mask): {scores.shape if scores is not None else 'None'}")
-print(f"softmax_weights shape: {softmax_weights.shape if softmax_weights is not None else 'None'}")
-print(f"output shape: {output.shape if output is not None else 'None'}")
-print(f"\\nAttention output:\\n{output}")
+weights, out = attention(Q, K, V)
+print("weights =\\n", np.round(weights, 3))
+print("output of the last token:", np.round(out[-1], 3))
 `,
       check: `import numpy as _np
-assert scores is not None, "scores not computed"
-_scores_expected = _np.dot(Q, K.T) / _np.sqrt(d_k)
-# After masking, we just check the structure (the numeric values depend on masking)
-assert scores.shape == (T, T), f"scores shape should be ({T}, {T}), got {scores.shape}"
-# Check that future positions are very negative
-for i in range(T):
-  for j in range(i+1, T):
-    assert scores[i, j] < -1e8, f"scores[{i}, {j}] should be masked (very negative), got {scores[i, j]}"
-
-assert softmax_weights is not None, "softmax_weights not computed"
-assert softmax_weights.shape == (T, T), f"softmax_weights shape should be ({T}, {T}), got {softmax_weights.shape}"
-# Check row sums (each row should sum to ~1)
-row_sums = softmax_weights.sum(axis=1)
-assert _np.allclose(row_sums, 1.0, atol=1e-6), f"Each row of softmax_weights should sum to 1, got {row_sums}"
-
-assert output is not None, "output not computed"
-assert output.shape == (T, d_v), f"output shape should be ({T}, {d_v}), got {output.shape}"
-# Spot-check: output[i] = softmax_weights[i] @ V
-for i in range(T):
-  _expected_i = softmax_weights[i] @ V
-  assert _np.allclose(output[i], _expected_i, atol=1e-6), f"output[{i}] does not match softmax_weights @ V"
-
-print(f"Correct: you built a full attention head. Output shape {output.shape}, row 0: {output[0].round(4)}")`,
+def _ref(Q, K, V):
+    n, dd = Q.shape
+    W = _np.zeros((n, n))
+    for i in range(n):
+        s = _np.array([Q[i] @ K[j] / _np.sqrt(dd) for j in range(i + 1)])
+        e = _np.exp(s - s.max())
+        W[i, :i + 1] = e / e.sum()
+    return W, W @ V
+_w, _o = attention(Q, K, V)
+_rw, _ro = _ref(Q, K, V)
+assert _np.allclose(_np.triu(_w, 1), 0), "Future words must get weight 0: everything above the diagonal should be 0 (causal mask)."
+assert _np.allclose(_w.sum(axis=1), 1), "Every row of weights should add up to 1 (softmax per row)."
+assert _np.allclose(_w, _rw, atol=1e-9), f"The weights should match scaled, masked softmax. Expected row 3 about {_np.round(_rw[3], 3)}, got {_np.round(_w[3], 3)}. Did you divide by np.sqrt(d)?"
+assert _np.allclose(_o, _ro, atol=1e-9), "out should be weights @ V."
+_Q2 = _np.random.default_rng(3).normal(0, 1, (3, 4)); _K2 = _np.random.default_rng(4).normal(0, 1, (3, 4)); _V2 = _np.random.default_rng(5).normal(0, 1, (3, 4))
+assert _np.allclose(attention(_Q2, _K2, _V2)[1], _ref(_Q2, _K2, _V2)[1], atol=1e-9), "Your head must work for other inputs too (use Q.shape instead of the fixed T)."
+print("Correct: your causal head matches. Weights of the last token:", _np.round(_w[-1], 3))`,
     },
     {
       type: 'quiz',
       questions: [
         {
-          q: 'In attention, the query is from position i and the key is from position j. If j > i (j is in the future), what happens after causal masking and softmax?',
-          options: ['The attention weight w(i, j) is high', 'The attention weight w(i, j) is 0', 'The attention weight is undefined', 'The masking step is skipped for future positions'],
+          q: 'What is the role of a word\'s <b>key</b>?',
+          options: ['It is what the word is looking for', 'It is the label other words compare their queries with', 'It is the information the word passes on', 'It is the word\'s position'],
           answer: 1,
-          why: 'Causal masking sets scores[i, j] = −∞ for j > i. After softmax, exp(−∞) = 0, so w(i, j) = 0 / (sum of exps) = 0. The model cannot attend to future tokens.',
+          why: 'Queries are compared with keys to get scores. The value is what gets passed on, and the query is what the word itself is looking for. Position is added by rotating queries and keys (RoPE).',
         },
         {
-          q: 'Why divide the attention scores by √d_k?',
-          options: ['To make scores smaller and prevent overflow', 'Because dot products of d_k-dimensional vectors have variance scaling with √d_k', 'To normalize softmax output to sum to 1', 'No particular reason, it\'s just a convention'],
-          answer: 1,
-          why: 'Dot products of d_k-dimensional vectors (with typical entry size ~1) have spread that grows like √d_k. Dividing by √d_k keeps scores in a stable range, preventing softmax from becoming extreme (all 0s or 1s), which slows training.',
+          q: 'Why are scores divided by √d?',
+          options: ['To make all scores positive', 'So that the weights add up to 1', 'Because a sum of d products typically grows like √d; dividing keeps scores in the same range for any head size', 'To apply the causal mask'],
+          answer: 2,
+          why: 'Without the division, larger heads would give larger scores, and softmax would become too sharp. Making weights add up to 1 is the job of softmax, not of the scaling.',
         },
         {
-          q: 'In grouped-query attention (GQA), why do multiple query heads share one key/value head?',
-          options: ['To reduce parameters and compute', 'To improve accuracy', 'Because query heads cannot work independently', 'All transformers must use GQA'],
+          q: 'In "mars is a", the raw score of "mars" for "is" is the highest in its row (1.313). What weight does "mars" give to "is"?',
+          options: ['0, because "is" comes after "mars" and is masked', 'The largest weight in its row', 'About 0.5', '1'],
           answer: 0,
-          why: 'GQA saves memory and compute by reducing the number of KV matrices. Several query heads use the same key/value head, which is especially helpful for long sequences (reduces KV cache size).',
+          why: 'The causal mask replaces every score for a later word with −∞ before softmax, so its weight is exactly 0, however high the raw score was.',
         },
         {
-          q: 'After softmax attention weights, what is the output of one head?',
-          options: ['A single scalar (the probability of the next token)', 'A vector of length d_v (a weighted combination of value vectors)', 'A matrix of shape T × T (the attention weights)', 'The original embeddings with no change'],
-          answer: 1,
-          why: 'The output is Σ_j w(i, j) · V[j], a weighted sum of all value vectors. Each output row is d_v-dimensional, one for each token position. The output shape is T × d_v.',
+          q: 'Qwen2.5-0.5B has 14 query heads but only 2 key/value heads per layer. What does that save?',
+          options: ['Nothing; it only changes the names of the heads', 'The softmax step', 'The output projection', 'Weights for keys and values, and memory in the KV cache'],
+          answer: 3,
+          why: 'With grouped-query attention, W_k and W_v produce 2 × 64 = 128 numbers instead of 896, and the model stores far fewer keys and values while generating (9.8). Softmax and the output projection are still needed.',
         },
       ],
     },
@@ -325,10 +218,11 @@ print(f"Correct: you built a full attention head. Output shape {output.shape}, r
       type: 'note',
       title: 'Summary',
       html: `
-<p><b>One attention head in four steps:</b> (1) project embeddings to Q, K, V; (2) compute scaled scores Q·K^T / √d_k; (3) apply causal mask and softmax to get weights; (4) weighted sum of values.</p>
-<p><b>Causal masking is key.</b> It prevents the model from cheating by looking at future tokens, turning attention into a valid autoregressive prediction tool.</p>
-<p><b>Grouped-query attention saves compute.</b> Multiple query heads can share one KV head, reducing parameters and KV cache size without much quality loss.</p>
-<p><b>Next: in lesson 9.5 we see how multiple heads combine, residual connections, and the residual stream.</b></p>`,
+<p>Each word makes a <b>query</b>, a <b>key</b> and a <b>value</b> from its normalised vector; queries and keys are turned by RoPE.</p>
+<p><b>Scores</b> <span class="m">q·k / √d</span> compare every query with every key; the <b>causal mask</b> removes later words; <b>softmax</b> turns each row into weights that add up to 1.</p>
+<p>The <b>output</b> is the weighted sum of values: for "a", mostly a mix of "mars" (0.395) and "is" (0.422).</p>
+<p><b>GQA</b>: several query heads share one key/value head (Qwen2.5-0.5B: 14 query heads, 2 key/value heads).</p>
+<p>Next: 9.5 — many heads together, and the residual stream they write into. Every stage is also in the full <a href="../../llm-xray/">LLM X-ray</a>.</p>`,
     },
   ],
 };

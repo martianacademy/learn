@@ -7,6 +7,8 @@ import { m, step, steps, ans } from './util.js';
    Level 3: compute rotation given position and base frequency θ_d. */
 
 const TAU = 2 * Math.PI;
+/* number for inside a product: brackets around a negative, e.g. 3·(−1) */
+const pf = (v, d) => { const t = fmt(v, d); return t.startsWith('−') ? `(${t})` : t; };
 
 export default {
   id: 'llm-rope-rotate',
@@ -36,7 +38,7 @@ export default {
       if (Math.abs(y_rot) < 1e-10) y_rot = 0;
       
       return {
-        prompt: `Rotate the 2-D vector <span class="m">(${x}, ${y})</span> by <span class="m">${angle_deg}°</span> counterclockwise. Use the rotation matrix:<br><span class="m">x' = x·cos(θ) − y·sin(θ)</span><br><span class="m">y' = x·sin(θ) + y·cos(θ)</span><br>Give the rotated vector as a pair.`,
+        prompt: `Rotate the 2-D vector <span class="m">(${x}, ${y})</span> by <span class="m">${angle_deg}°</span> counterclockwise. Use the rotation matrix:<br><span class="m">x' = x·cos(θ) − y·sin(θ)</span><br><span class="m">y' = x·sin(θ) + y·cos(θ)</span><br>Give the rotated vector as a pair (the answers are whole numbers).`,
         answerType: 'pair',
         answer: [x_rot, y_rot],
         tol: 0.01,
@@ -44,8 +46,8 @@ export default {
         hint: `cos(${angle_deg}°) = ${fmt(Math.cos(angle), 2)}, sin(${angle_deg}°) = ${fmt(Math.sin(angle), 2)}. Apply the formula.`,
         solution: steps(
           step(`cos(${angle_deg}°) = ${fmt(Math.cos(angle), 3)}, sin(${angle_deg}°) = ${fmt(Math.sin(angle), 3)}`),
-          step(`x' = ${x}·${fmt(Math.cos(angle), 3)} − ${y}·${fmt(Math.sin(angle), 3)} = ${fmt(x_rot, 3)}`),
-          step(`y' = ${x}·${fmt(Math.sin(angle), 3)} + ${y}·${fmt(Math.cos(angle), 3)} = ${fmt(y_rot, 3)}`),
+          step(`x' = ${x}·${pf(Math.cos(angle), 3)} − ${y}·${pf(Math.sin(angle), 3)} = ${fmt(x_rot, 3)}`),
+          step(`y' = ${x}·${pf(Math.sin(angle), 3)} + ${y}·${pf(Math.cos(angle), 3)} = ${fmt(y_rot, 3)}`),
         ) + ans(`(${fmt(x_rot, 2)}, ${fmt(y_rot, 2)})`),
       };
     } else if (level === 2) {
@@ -64,7 +66,7 @@ export default {
       const angle_deg = (angle * 180) / Math.PI;
       
       return {
-        prompt: `Rotate <span class="m">(${x}, ${y})</span> by angle <span class="m">θ = ${fmt(angle, 2)}</span> radians (≈ ${fmt(angle_deg, 1)}°). Compute:<br><span class="m">x' = x·cos(θ) − y·sin(θ)</span><br><span class="m">y' = x·sin(θ) + y·cos(θ)</span>`,
+        prompt: `Rotate <span class="m">(${x}, ${y})</span> by angle <span class="m">θ = ${fmt(angle, 2)}</span> radians (≈ ${fmt(angle_deg, 1)}°). Compute:<br><span class="m">x' = x·cos(θ) − y·sin(θ)</span><br><span class="m">y' = x·sin(θ) + y·cos(θ)</span><br>Round each number to 2 decimal places.`,
         answerType: 'pair',
         answer: [x_rot, y_rot],
         tol: 0.01,
@@ -73,8 +75,8 @@ export default {
         solution: steps(
           step(`θ = ${fmt(angle, 3)} rad`),
           step(`cos(θ) ≈ ${fmt(Math.cos(angle), 4)}, sin(θ) ≈ ${fmt(Math.sin(angle), 4)}`),
-          step(`x' = ${x}·${fmt(Math.cos(angle), 4)} − ${y}·${fmt(Math.sin(angle), 4)} ≈ ${fmt(x_rot, 4)}`),
-          step(`y' = ${x}·${fmt(Math.sin(angle), 4)} + ${y}·${fmt(Math.cos(angle), 4)} ≈ ${fmt(y_rot, 4)}`),
+          step(`x' = ${x}·${pf(Math.cos(angle), 4)} − ${y}·${pf(Math.sin(angle), 4)} ≈ ${fmt(x_rot, 4)}`),
+          step(`y' = ${x}·${pf(Math.sin(angle), 4)} + ${y}·${pf(Math.cos(angle), 4)} ≈ ${fmt(y_rot, 4)}`),
         ) + ans(`(${fmt(x_rot, 2)}, ${fmt(y_rot, 2)})`),
       };
     } else {
@@ -98,7 +100,7 @@ export default {
       const angle_deg = (angle * 180) / Math.PI;
       
       return {
-        prompt: `In RoPE, a vector pair at position <span class="m">m = ${m}</span> is rotated by angle <span class="m">θ = m·θ_d = ${m}·${theta_d} = ${fmt(angle, 3)}</span> radians. Rotate <span class="m">(${x}, ${y})</span> by this angle.`,
+        prompt: `In RoPE, a vector pair at position <span class="m">m = ${m}</span> is rotated by angle <span class="m">θ = m·θ_d = ${m}·${theta_d} = ${fmt(angle, 3)}</span> radians. Rotate <span class="m">(${x}, ${y})</span> by this angle and give the pair, each number rounded to 2 decimal places.`,
         answerType: 'pair',
         answer: [x_rot, y_rot],
         tol: 0.01,
@@ -108,8 +110,8 @@ export default {
           step(`Position m = ${m}, base frequency θ_d = ${theta_d}`),
           step(`Rotation angle = m · θ_d = ${m} · ${theta_d} = ${fmt(angle, 4)} rad ≈ ${fmt(angle_deg, 1)}°`),
           step(`cos(${fmt(angle, 3)}) ≈ ${fmt(cos_a, 4)}, sin(${fmt(angle, 3)}) ≈ ${fmt(sin_a, 4)}`),
-          step(`x' = ${x}·${fmt(cos_a, 4)} − ${y}·${fmt(sin_a, 4)} ≈ ${fmt(x_rot, 4)}`),
-          step(`y' = ${x}·${fmt(sin_a, 4)} + ${y}·${fmt(cos_a, 4)} ≈ ${fmt(y_rot, 4)}`),
+          step(`x' = ${x}·${pf(cos_a, 4)} − ${y}·${pf(sin_a, 4)} ≈ ${fmt(x_rot, 4)}`),
+          step(`y' = ${x}·${pf(sin_a, 4)} + ${y}·${pf(cos_a, 4)} ≈ ${fmt(y_rot, 4)}`),
         ) + ans(`(${fmt(x_rot, 2)}, ${fmt(y_rot, 2)})`),
       };
     }

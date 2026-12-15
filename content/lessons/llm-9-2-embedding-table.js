@@ -1,183 +1,164 @@
-/* Lesson 9.2 — Embedding tables: lookup of token IDs to vectors. Numbers checked independently with Python. */
+/* Lesson 9.2 — Tokens to vectors: the embedding table. Tiny-model rows from js/llm/tiny-llm-weights.js; Qwen2.5-0.5B
+   shapes from its config.json and the tensor list in model.safetensors (embed_tokens [151936, 896], no separate
+   lm_head tensor: the output head is tied). Every number was recomputed (see the author's report). */
 export default {
   id: 'llm-9-2-embedding-table',
   title: 'Tokens to vectors: the embedding table',
   minutes: 15,
   seo: {
-    description: 'Learn how embedding tables turn token IDs into learned vectors: one-hot encoding, matrix lookup, parameter count in real models like Qwen2.5-0.5B, and tied output heads.',
-    teaches: ['Embedding matrix shape and size', 'One-hot vectors and lookup', 'Parameter count in real models', 'Tied embeddings in modern LLMs'],
+    description: 'How an LLM embedding table turns token IDs into vectors: row lookup, one-hot multiplication, its size in Qwen2.5-0.5B, and tied input and output embeddings.',
+    teaches: ['Embedding lookup: token ID to row of the table', 'Lookup as a one-hot vector times a matrix', 'Counting embedding parameters', 'Tied embeddings: the same table as output head'],
   },
-  summary: 'After tokenization (lesson 9.1), each token is an integer ID. The embedding table is a lookup matrix that turns each ID into a learned vector. For Qwen2.5-0.5B, it is a 151,936 × 896 matrix — 136 million learned numbers just for embedding.',
+  summary: 'Each token ID from 9.1 picks one row of a big learned table, the <b>embedding table</b>. That row of numbers is the token\'s starting vector. In Qwen2.5-0.5B the table has 151,936 rows of 896 numbers, more than a quarter of all its weights, and the same table is reused at the very end to score every possible next token.',
   objectives: [
-    'explain how a one-hot vector picks a row from the embedding matrix',
-    'read the shape of an embedding matrix from vocabulary and embedding dimension',
-    'calculate the parameter count in an embedding table',
-    'understand why modern LLMs tie the embedding and output matrices',
+    'look up the vector of a token ID in an embedding table',
+    'show that a lookup equals a one-hot vector times the table',
+    'count the numbers in an embedding table from V and d',
+    'explain what a tied output head is and what it saves',
   ],
   blocks: [
     {
       type: 'text',
       html: `
-<h2>From token ID to vector</h2>
-<p>At the end of lesson 9.1, we had an integer ID for each token. For example, the word "hello" might be token ID 2048 in the vocabulary.</p>
-<p>A language model multiplies numbers, so we need to turn each integer into a vector of real numbers. The tool is an <b>embedding matrix</b> <span class="m">E</span>, also called the embedding table. It is simply a lookup table:</p>
-<ul>
-  <li>shape: <span class="m">V × d</span>, where <span class="m">V</span> is the vocabulary size (how many tokens) and <span class="m">d</span> is the <b>embedding dimension</b> (how many numbers per token);</li>
-  <li>row <span class="m">i</span> of <span class="m">E</span> is the learned vector for token <span class="m">i</span>;</li>
-  <li>to look up token 2048, pick row 2048 of <span class="m">E</span> and get a vector of <span class="m">d</span> numbers.</li>
-</ul>
-<p>These numbers start random and are updated during training, just like any other weight matrix in the model (see lesson 7.1).</p>`,
+<h2>A table with one row per token</h2>
+<p>Think of a phone book: you look up a name and get a line of details. An <b>embedding table</b> works the same way. You look up a token ID and get a row of numbers, the token's <b>embedding</b>. In 8.1 you met embeddings as vectors where similar words point in similar directions; here you see where a model keeps them.</p>
+<p>The table <span class="m">E</span> has one row per token in the vocabulary (V rows) and <span class="m">d</span> numbers in each row. <span class="m">d</span> is the <b>model width</b>: every vector inside the model will have this many numbers.</p>`,
     },
     {
       type: 'math',
-      formula: 'e<sub>i</sub> = E[i] ∈ ℝ<sup>d</sup>',
+      formula: 'x = E[id]',
       caption: 'embedding lookup',
       explain: [
-        ['E', 'the embedding matrix of shape V × d'],
-        ['i', 'the token ID (an integer from 0 to V − 1)'],
-        ['e<sub>i</sub>', 'row i of E — the embedding vector for token i'],
-        ['d', 'the embedding dimension (hundreds to thousands in real models)'],
+        ['E', 'the embedding table: V rows (one per token) × d numbers'],
+        ['id', 'a token ID from the tokenizer, from 0 to V − 1'],
+        ['E[id]', 'row number id of the table (counting from 0)'],
+        ['x', 'the token\'s starting vector, d numbers'],
       ],
     },
     {
       type: 'text',
       html: `
-<h2>One-hot encoding: how to pick one row</h2>
-<p>Mathematically, looking up row <span class="m">i</span> is the same as multiplying by a <b>one-hot vector</b>: a vector with a 1 in position <span class="m">i</span> and 0s everywhere else.</p>
-<p><b>Toy example:</b> suppose <span class="m">V = 5</span>, and we want row 2 (the third row, since we start counting at 0):</p>`,
+<p><b>In the tiny X-ray model</b> the table has 24 rows (its 24 words) of 8 numbers. The word "mars" has ID 2, so its starting vector is row 2:</p>
+<p class="m">E[2] = (−0.544, −0.769, −1.421, −0.610, −0.363, 0.872, −0.502, −0.730)</p>
+<p>No arithmetic happens here: it is a pure lookup. The numbers started random and were adjusted during training, like every other weight. Training moved them so that tokens used in similar ways ended up with similar rows.</p>`,
+    },
+    {
+      type: 'widget', name: 'llm-xray',
+      config: { prompt: 'mars is a', stage: 'embed', focus: true, alt: 'Embedding stage of the LLM X-ray: each word of “mars is a” picks one row of the 24 × 8 embedding table, shown as colour strips, with the prompt’s rows highlighted.' },
+      caption: 'Each word of the prompt picks its row of the table (blue = positive, red = negative). Click “mars” at the top, tick “show numbers”, and check that its row matches E[2] above.',
+    },
+    {
+      type: 'text',
+      html: `
+<h2>Lookup as a matrix product</h2>
+<p>A lookup can also be written as a matrix product, which connects it to the matrix lessons of Track 3. Make a <b>one-hot vector</b>: V numbers, all 0 except a 1 at position id. Multiply it by the table:</p>`,
     },
     {
       type: 'math',
-      formula: 'one_hot = [0, 0, 1, 0, 0]<br>e₂ = one_hot · E = [0, 0, 1, 0, 0] · E = E[2]',
-      caption: 'one-hot vector picks one row',
+      formula: 'one_hot(id) · E = E[id]',
+      caption: 'a one-hot row vector picks one row of E',
       explain: [
-        ['one_hot', 'a vector with one 1 and the rest 0s'],
-        ['position 2', 'corresponds to token ID 2'],
-        ['one_hot · E', 'picks the row of E at position 2 (row-vector times matrix)'],
+        ['one_hot(id)', 'a row of V numbers: 1 at position id, 0 everywhere else'],
+        ['· E', 'each output number is a dot product with a column of E; only the row at position id survives'],
       ],
     },
     {
       type: 'text',
       html: `
-<p>In practice, neural network code skips the one-hot vector entirely and indexes directly: <span class="m">e = E[token_id]</span> picks the row in one operation.</p>`,
-    },
-    {
-      type: 'widget',
-      name: 'llm-xray',
-      config: {
-        prompt: 'mars is a',
-        stage: 'embed',
-        focus: true,
-        height: 400,
-        alt: 'Interactive embedding lookup for the tiny model: each token is looked up as a row of the embedding matrix, showing real numbers learned during training.',
-      },
-      caption: 'Here is a real embedding table from the tiny transformer (d = 8, tiny vocabulary). Each column represents one of 8 dimensions. The rows are tokens from the prompt "mars is a". Scroll left and right to see all 24 vocabulary words, and click to see their embeddings.',
+<p><b>Small example</b> (toy numbers): with V = 3 and d = 2, take <span class="m">E = [(1, 2), (3, 4), (5, 6)]</span>. Then <span class="m">(0, 1, 0) · E = 0·(1, 2) + 1·(3, 4) + 0·(5, 6) = (3, 4)</span>, which is row 1. Real code skips the one-hot vector and indexes the row directly, because multiplying by 151,935 zeros would waste time. The result is the same.</p>`,
     },
     {
       type: 'text',
       html: `
-<h2>Parameter count: how many numbers to learn</h2>
-<p>Embedding tables are huge because vocabulary and dimension are both large. A tiny model might have:</p>
+<h2>How big is the table?</h2>
+<p>The table holds <span class="m">V × d</span> learned numbers.</p>
 <ul>
-  <li>vocabulary size: 24 (toy)</li>
-  <li>embedding dimension: 8</li>
-  <li>parameters: 24 × 8 = 192 numbers</li>
+  <li><b>Tiny model:</b> 24 × 8 = 192 numbers, out of 1,768 weights in the whole model (about 11%).</li>
+  <li><b>Qwen2.5-0.5B:</b> 151,936 × 896 = <b>136,134,656</b> numbers. The whole model has 494,032,768 weights, so the embedding table alone is about 27.6% of it.</li>
 </ul>
-<p>A real model, Qwen2.5-0.5B, has:</p>
-<ul>
-  <li>vocabulary size: 151,936 tokens</li>
-  <li>embedding dimension: 896 numbers per token</li>
-  <li>parameters: 151,936 × 896 = 136,087,296 (136 million) learned numbers</li>
-</ul>
-<p>That is 136 million parameters just for embedding — before the transformer layers, the MLP, or anything else. For comparison, the entire tiny model (all layers, all attention heads) is only 1,768 parameters.</p>`,
+<p>(Qwen2.5's tokenizer uses 151,665 IDs; the table has a few hundred extra rows that no token uses. Model builders often round such sizes up.)</p>`,
     },
-    {
-      type: 'practice',
-      generator: 'llm-embedding-params',
-      count: 3,
-      intro: 'Calculate the parameter count in an embedding table from vocabulary size and embedding dimension.',
-    },
+    { type: 'practice', generator: 'llm-embedding-params', count: 3, title: 'Embedding table size', intro: 'One row of d numbers for every token in the vocabulary: V × d.' },
     {
       type: 'text',
       html: `
-<h2>Tied embeddings: the same matrix twice</h2>
-<p>At the end of the transformer, the model produces a vector for each token position. To turn that vector back into a word (to generate text), it multiplies by the <b>output projection matrix</b>, which turns each vector back into logits (scores) for every token in the vocabulary.</p>
-<p>Naively, this output matrix would be <span class="m">d × V</span> in shape — another 136 million parameters for Qwen2.5-0.5B. But modern LLMs use a shortcut called <b>tied embeddings</b>: the output matrix is simply the <b>transpose</b> of the embedding matrix.</p>
-<ul>
-  <li>embedding: input one-hot vectors, output embedding vectors (<span class="m">V × d</span>)</li>
-  <li>output projection: input embedding vectors, output logits (<span class="m">d × V</span> = transpose of embedding)</li>
-</ul>
-<p>This saves 136 million parameters and often works well: the learned embedding vectors capture both how to represent tokens and how to predict them. The model can still learn different meanings because attention and the MLP layers reshape the vectors between embedding and output.</p>`,
+<h2>The same table at the end: tied embeddings</h2>
+<p>At the end of the model (lesson 9.7), the final vector <span class="m">h</span> of the last token must be turned into a score for every token in the vocabulary. The simplest way is a dot product of <span class="m">h</span> with one vector per token: V vectors of d numbers, which is exactly the shape of the embedding table.</p>
+<p>Some models, including the tiny X-ray model and Qwen2.5-0.5B, therefore <b>reuse</b> the embedding table for this: score(token) = <span class="m">h · E[token]</span>. This is called a <b>tied</b> output head. Qwen2.5-0.5B's weight file has no separate output matrix at all. Other models use a separate output matrix of the same size; for Qwen2.5-0.5B that would have meant another 136,134,656 weights.</p>`,
     },
+    {
+      type: 'widget', name: 'llm-xray',
+      config: { prompt: 'mars is a', stage: 'logits', focus: true, alt: 'Logits stage of the LLM X-ray: the final vector of the last word is compared by dot product with every row of the embedding table, giving one score per word; “red” scores highest after “mars is a”.' },
+      caption: 'The tied head at work: the final vector of “a” is dotted with every row of the same embedding table E, giving one score (logit) per word. “red” wins with 13.72. A word scores high when its row points the same way as the final vector.',
+    },
+    { type: 'practice', generator: 'llm-embedding-params', level: 3, count: 2, title: 'Real model sizes, tied or not', intro: 'Answer in millions. A tied head adds nothing; a separate head of the same size doubles the count.' },
     {
       type: 'ai',
       html: `
-<p><b>Why this matters in AI:</b> embedding tables are the model's vocabulary storage. Every token in a prompt must have a row in the table:</p>
-<ul>
-  <li><b>Out-of-vocabulary (OOV):</b> if a user types a token the model has never seen (or was trained long ago, before that token was added), there is no row for it. The tokenizer may have already handled this by breaking it into subword tokens, but if a truly unknown byte or character sneaks in, some models return an error or a default.</li>
-  <li><b>Multilingual models:</b> must include rows for tokens in many languages. That means a large vocabulary (100k+) and massive embedding tables. Monolingual models can be smaller.</li>
-  <li><b>Efficiency:</b> tied embeddings save huge amounts of memory, allowing larger models to fit on consumer hardware. They are now standard in modern LLMs.</li>
-  <li><b>Transfer learning:</b> in lesson 8.1, you learned that embeddings learned on one task can transfer to another (similar words have similar vectors). This is why pre-trained models work: the embedding table, trained on billions of tokens, captures meaningful semantic patterns.</li>
-</ul>`,
+<p>The embedding table is where a model's vocabulary meets its width, and it grows with both. A bigger vocabulary means shorter token sequences (9.1) but more rows. In small models like Qwen2.5-0.5B this table is a large share of all weights, which is one reason such models tie it to the output head.</p>
+<p>The rows are also the model's first, purely word-level picture of meaning. Everything after this step, attention and the MLPs, starts from these vectors and adds to them. Lesson 9.3 adds the missing piece: where in the text each token stands.</p>`,
     },
     {
       type: 'code',
       title: 'Embedding lookup in NumPy',
-      intro: `<p>This cell shows the core operation: looking up rows of an embedding matrix using token IDs.</p>
-<p><b>Task:</b> given a list of token IDs and an embedding matrix <span class="m">E</span> (of shape <span class="m">V × d</span>), use NumPy indexing to retrieve the embeddings for those tokens. The result should be a matrix of shape <span class="m">(num_tokens, d)</span>.</p>`,
+      intro: `<p>A small table <span class="m">E</span> (10 tokens × 4 numbers) and four token IDs. NumPy can pick many rows at once: <span class="m">E[token_ids]</span>.</p>
+<p><b>Task:</b> (1) set <span class="m">X</span> to the rows of <span class="m">E</span> for <span class="m">token_ids</span>; (2) fill <span class="m">one_hot</span> so that row i has a 1 in column <span class="m">token_ids[i]</span> (for example <span class="m">one_hot[np.arange(4), token_ids] = 1</span>). Then <span class="m">X2 = one_hot @ E</span> should equal <span class="m">X</span>, and the tied head scores every token with <span class="m">E @ h</span>.</p>`,
       code: `import numpy as np
 
-# Tiny toy embedding matrix: 10 tokens, 4 dimensions each
+rng = np.random.default_rng(0)
 V, d = 10, 4
-E = np.random.randn(V, d)  # shape (10, 4)
+E = rng.normal(0, 1, (V, d)).round(2)        # embedding table: 10 tokens x 4 numbers
+token_ids = np.array([2, 5, 2, 7])            # a tokenized prompt (token 2 appears twice)
 
-# Token IDs for a sequence (e.g., from tokenization of "hello world")
-token_ids = np.array([2, 5, 2, 7, 1])  # 5 tokens
+# TODO 1: look up the rows of E for token_ids  -> shape (4, 4)
+X = np.zeros((len(token_ids), d))
 
-# TODO: look up the embedding for each token ID
-# embeddings should be a (5, 4) matrix where embeddings[i] = E[token_ids[i]]
-embeddings = E  # TODO: replace this with the correct indexing
+# TODO 2: one-hot rows: row i has a 1 in column token_ids[i]
+one_hot = np.zeros((len(token_ids), V))
+X2 = one_hot @ E
 
-print(f"token IDs: {token_ids}")
-print(f"E shape: {E.shape}")
-print(f"embeddings shape: {embeddings.shape}")
-print(f"embeddings[0] (first token): {embeddings[0]}")
+print("X =\\n", X)
+print("one-hot lookup gives the same:", np.allclose(X, X2))
+
+# Tied output head: score every token for the last vector with the same table
+h = X[-1]
+logits = E @ h
+print("logits:", np.round(logits, 2))
 `,
       check: `import numpy as _np
-assert embeddings.shape == (len(token_ids), d), f"embeddings should be shape ({len(token_ids)}, {d}), got {embeddings.shape}"
-# Check that embeddings[i] matches E[token_ids[i]] for all i
-for i in range(len(token_ids)):
-  _expected = E[token_ids[i]]
-  _actual = embeddings[i]
-  assert _np.allclose(_actual, _expected), f"embeddings[{i}] should be E[{token_ids[i]}], but does not match"
-print(f"Correct: you indexed the embedding matrix correctly to get {embeddings.shape[0]} embeddings of dimension {d}.")`,
+assert X.shape == (4, 4) and _np.allclose(X, E[token_ids]), "X should be the rows of E for token_ids: E[token_ids]."
+assert _np.allclose(X[0], X[2]), "Token 2 appears twice, so rows 0 and 2 of X must be identical."
+assert one_hot.shape == (4, 10) and _np.allclose(one_hot.sum(axis=1), 1) and _np.allclose(one_hot.argmax(axis=1), token_ids), "Each row of one_hot needs exactly one 1, in column token_ids[i]."
+assert _np.allclose(one_hot @ E, X), "one_hot @ E should give the same rows as the lookup."
+assert _np.allclose(E @ X[-1], [E[k] @ X[-1] for k in range(V)]), "The tied head scores token k with the dot product of its row E[k] and h."
+print("Correct: lookup and one-hot product agree, and the tied head scores all", V, "tokens.")`,
     },
     {
       type: 'quiz',
       questions: [
         {
-          q: 'An embedding matrix has shape 50,000 × 768. How many learned numbers are in it?',
-          options: ['50,768', '50,000 + 768', '50,000 × 768 = 38.4 million', '768 / 50,000'],
-          answer: 2,
-          why: 'The shape V × d means V rows and d columns. Each entry is one learned number, so the total is V × d = 50,000 × 768 = 38,400,000.',
-        },
-        {
-          q: 'What does "tied embeddings" mean?',
-          options: ['The embedding matrix is shared between two models', 'The input embedding and output projection use the same (or transposed) matrix', 'Embeddings are frozen during training', 'The vocabulary is split into groups'],
+          q: 'An embedding table has V = 50,000 rows and d = 768 numbers per row. How many learned numbers does it hold?',
+          options: ['50,768', '38,400,000', '768', '65'],
           answer: 1,
-          why: 'Tied embeddings mean the output projection matrix is the transpose of the input embedding matrix. This saves parameters by reusing the same learned table for both input and output.',
+          why: 'One row of 768 numbers per token: 50,000 × 768 = 38,400,000. Adding V and d (50,768) mixes up rows and columns.',
         },
         {
-          q: 'If a tokenizer produces an ID that is ≥ vocabulary size, what happens?',
-          options: ['The model crashes', 'The embedding matrix returns a zero vector', 'The tokenizer should not produce IDs outside [0, V−1] by design', 'The model learns a default embedding for unknown tokens'],
+          q: 'What does the embedding step compute for token ID 7?',
+          options: ['The average of all rows of the table', 'A dot product of row 7 with every other row', 'Nothing new: it copies row 7 of the table', 'The probability of token 7'],
           answer: 2,
-          why: 'The tokenizer is trained to produce only valid token IDs (0 to V−1). It cannot produce an out-of-range ID because every byte and merge is part of the vocabulary. If truly unknown input arrives, the tokenizer breaks it into subword tokens.',
+          why: 'Embedding is a pure lookup: row 7 becomes the starting vector. Dot products with all rows happen at the other end, in the output head, and probabilities only after softmax.',
         },
         {
-          q: 'Why use tied embeddings instead of a separate output projection matrix?',
-          options: ['It makes the model faster', 'It saves parameters and memory, while still allowing the model to learn', 'It improves accuracy', 'It is required by law in some countries'],
-          answer: 1,
-          why: 'A separate output matrix would add V × d parameters (another 136 million for Qwen2.5). Tying (using the transpose of the embedding) saves that memory and usually works well because attention and MLP layers transform embeddings between input and output.',
+          q: 'Why is multiplying a one-hot vector by E the same as a lookup?',
+          options: ['Because every entry except one is 0, so only that row of E survives', 'Because E is a square matrix', 'Because one-hot vectors are normalised', 'It is not the same; it gives the column instead'],
+          answer: 0,
+          why: 'one_hot · E adds up 0·(row 0) + … + 1·(row id) + … + 0·(last row), which leaves exactly row id. A one-hot row vector picks a row, not a column.',
+        },
+        {
+          q: 'Qwen2.5-0.5B ties its output head to the embedding table. What does that mean?',
+          options: ['The table is frozen during training', 'Two tokens share one row', 'The output head is a separate, smaller matrix', 'The same table scores every possible next token at the end: score = h · E[token]'],
+          answer: 3,
+          why: 'A tied head reuses E: each token\'s score is the dot product of the final vector h with that token\'s row. For Qwen2.5-0.5B this avoids a second 151,936 × 896 matrix.',
         },
       ],
     },
@@ -185,10 +166,10 @@ print(f"Correct: you indexed the embedding matrix correctly to get {embeddings.s
       type: 'note',
       title: 'Summary',
       html: `
-<p><b>Embedding tables look up token IDs to get vectors.</b> Shape V × d: one learned row per token. Looking up token i picks row i, which is the same as multiplying a one-hot vector by the matrix.</p>
-<p><b>Embedding tables are huge.</b> Even a small 50k-token model has 38 million parameters just in embedding. Qwen2.5-0.5B has 136 million.</p>
-<p><b>Tied embeddings save parameters.</b> Modern models reuse the embedding matrix as the output projection (transposed) to avoid duplicating 136 million numbers.</p>
-<p><b>Next: in lesson 9.3 we add position information using RoPE rotation.</b></p>`,
+<p><b>Embedding lookup</b>: token ID → row of the table <span class="m">E</span> (V × d). No arithmetic, just a lookup, equal to <span class="m">one_hot · E</span>.</p>
+<p><b>Size</b>: V × d numbers. Tiny model 24 × 8 = 192; Qwen2.5-0.5B 151,936 × 896 = 136,134,656, about 27.6% of its weights.</p>
+<p><b>Tied head</b>: some models, including Qwen2.5-0.5B, reuse E at the end to score every next token.</p>
+<p>Next: 9.3 — the vectors so far say <i>what</i> each token is, but not <i>where</i> it stands. See every stage in the <a href="../../llm-xray/">LLM X-ray</a>.</p>`,
     },
   ],
 };

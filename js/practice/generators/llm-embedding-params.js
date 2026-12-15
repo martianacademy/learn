@@ -1,10 +1,12 @@
+/* 9.2 — size of an embedding table: V rows (one per token) × d numbers per row.
+   Level 1: toy sizes, exact count.  Level 2: small-model sizes, exact count (below 1e9, so the answer checker's
+   relative tolerance cannot accept an off-by-one).  Level 3: real-model sizes, answered in MILLIONS rounded to
+   1 decimal place (tol 0.05), sometimes with a separate (untied) output head of the same size.
+   verify() counts the table row by row instead of multiplying once. */
 import { num } from '../../core/format.js';
 import { m, step, steps, ans } from './util.js';
 
-/* Embedding table parameter count: given V (vocab size) and d (dimension), compute V × d (lesson 9.2).
-   Level 1: small nice numbers (toy models).
-   Level 2: medium sizes (small real models).
-   Level 3: large real models (Qwen, Llama). */
+const big = n => n.toLocaleString('en-US');
 
 export default {
   id: 'llm-embedding-params',
@@ -12,59 +14,37 @@ export default {
   title: 'Embedding table size in parameters',
   levels: 3,
   make(rng, level) {
-    let V, d, answer;
-    
-    if (level === 1) {
-      // Level 1: toy models with small nice numbers
-      const vocabs = [24, 50, 100, 256];
-      const dims = [8, 16, 32, 64];
-      V = rng.pick(vocabs);
-      d = rng.pick(dims);
-    } else if (level === 2) {
-      // Level 2: smaller real-ish models
-      const vocabs = [1000, 5000, 10000, 32000, 50000];
-      const dims = [256, 512, 768, 1024];
-      V = rng.pick(vocabs);
-      d = rng.pick(dims);
-    } else {
-      // Level 3: realistic model sizes (GPT, Llama, Qwen)
-      const vocabs = [32000, 50000, 100000, 128000, 151936];  // Llama, Qwen2.5, etc.
-      const dims = [768, 1024, 1536, 2048, 4096, 8192];
-      V = rng.pick(vocabs);
-      d = rng.pick(dims);
+    if (level <= 2) {
+      const V = level === 1 ? rng.pick([24, 50, 100, 256, 1000]) : rng.pick([5000, 8000, 10000, 32000, 50000]);
+      const d = level === 1 ? rng.pick([4, 8, 16, 32, 64]) : rng.pick([128, 256, 512, 768]);
+      const answer = V * d;
+      return {
+        prompt: `An embedding table has a vocabulary of ${m(`V = ${big(V)}`)} tokens and ${m(`d = ${d}`)} numbers per token. How many learned numbers does the table hold?${answer >= 10000 ? ' Type the number without commas.' : ''}`,
+        answerType: 'number', answer, data: { V, d, untied: false, millions: false },
+        hint: 'One row of d numbers for every token: V × d.',
+        solution: steps(step(`${big(V)} rows × ${d} numbers = ${big(answer)}`, 'one learned row per token')) + ans(big(answer)),
+      };
     }
-    
-    answer = V * d;
-    
-    // Format the answer nicely (millions, billions, etc.)
-    let answerStr;
-    if (answer >= 1e9) {
-      answerStr = `${(answer / 1e9).toFixed(1)}B`;  // e.g., "12.5B"
-    } else if (answer >= 1e6) {
-      answerStr = `${(answer / 1e6).toFixed(1)}M`;  // e.g., "38.4M"
-    } else if (answer >= 1e3) {
-      answerStr = `${(answer / 1e3).toFixed(1)}K`;
-    } else {
-      answerStr = num(answer);
-    }
-    
-    const isLarge = answer > 1e6;
-    
+    const [V, d] = rng.pick([[32000, 4096], [50257, 768], [151936, 896], [151936, 1536], [128256, 2048], [100000, 1024], [65536, 2560]]);
+    const untied = rng.bool(0.5);
+    const total = V * d * (untied ? 2 : 1);
+    const answer = total / 1e6;
     return {
-      prompt: `An embedding table has vocabulary size <span class="m">V = ${num(V)}</span> and embedding dimension <span class="m">d = ${num(d)}</span>. How many learned parameters (numbers) does it contain?${isLarge ? ' (Answer in millions M or billions B, e.g. "38.4M")' : ''}`,
-      answerType: 'number',
-      answer,
-      tol: 0,  // exact answer required
-      data: { V, d },
-      hint: 'An embedding table has one learned vector per token: V rows and d columns in the matrix, so V × d total parameters.',
+      prompt: `A model has a vocabulary of ${m(`V = ${big(V)}`)} tokens and width ${m(`d = ${big(d)}`)}. ${untied ? 'Its output head is a <b>separate</b> matrix of the same size (not tied). How many learned numbers do the embedding table and the output head hold together' : 'Its output head is <b>tied</b> to the embedding table (the same matrix is reused). How many learned numbers does the embedding table hold'}, in <b>millions</b>? Round to 1 decimal place (for example 38.4).`,
+      answerType: 'number', answer, tol: 0.05, data: { V, d, untied, millions: true },
+      hint: untied ? 'V × d for the table, the same again for the separate output head, then divide by 1,000,000.' : 'V × d, then divide by 1,000,000. Tying adds no new numbers.',
       solution: steps(
-        step(`Embedding table shape: ${num(V)} (tokens) × ${num(d)} (dimensions per token)`),
-        step(`Parameters = rows × columns = ${num(V)} × ${num(d)} = ${num(answer)}`),
-        step(isLarge ? `= ${answerStr}` : ''),
-      ) + ans(isLarge ? answerStr : num(answer)),
+        step(`table: ${big(V)} × ${big(d)} = ${big(V * d)}`),
+        ...(untied ? [step(`+ output head of the same size: 2 × ${big(V * d)} = ${big(total)}`, 'not tied, so it is a second matrix')] : [step('tied output head: + 0', 'the same matrix is reused')]),
+        step(`${big(total)} / 1,000,000 ≈ ${answer.toFixed(1)} million`),
+      ) + ans(answer.toFixed(1)),
     };
   },
   verify(p) {
-    return (p.data.V * p.data.d === p.answer);
+    const { V, d, untied, millions } = p.data;
+    let n = 0;
+    for (let r = 0; r < V; r++) n += d;          // one row of d numbers per token
+    if (untied) n *= 2;
+    return millions ? Math.abs(n / 1e6 - p.answer) < 1e-9 : n === p.answer;
   },
 };

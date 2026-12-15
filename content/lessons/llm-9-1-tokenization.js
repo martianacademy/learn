@@ -1,165 +1,185 @@
-/* Lesson 9.1 — Tokenization: BPE step by step. Numbers checked independently with Python. */
+/* Lesson 9.1 — Text to tokens: how tokenizers work. Real token splits measured offline with the Qwen2.5-0.5B-Instruct
+   tokenizer (tokenizer.json, `tokenizers` library); playground numbers from js/widgets/lib/bpe.js on its built-in
+   corpus; tiny-model ids from js/llm/tiny-transformer.js. Every number was recomputed (see the author's report). */
 export default {
   id: 'llm-9-1-tokenization',
   title: 'Text to tokens: how tokenizers work',
   minutes: 20,
   seo: {
-    description: 'Learn how BPE tokenizers break text into subword tokens step by step, why vocabulary size matters for different languages, and how tokens affect model cost.',
-    teaches: ['Byte-pair encoding (BPE)', 'Tokenization of words, rare words and special characters', 'Vocabulary size and subword merges', 'Token count and context window cost'],
+    description: 'How LLM tokenizers work: byte-pair encoding (BPE) merges step by step, real Qwen2.5 token splits, and why digits and some languages cost more tokens.',
+    teaches: ['Tokens, token IDs and the vocabulary', 'Byte-pair encoding (BPE): training merges and applying them', 'Why numbers, rare words and some languages cost more tokens', 'Context windows are counted in tokens'],
   },
-  summary: 'A language model cannot see text directly — it converts words into integers called tokens. The standard method is Byte-Pair Encoding (BPE): start with single bytes, then repeatedly merge the most common adjacent pair. See how tokens break down words, why numbers and foreign scripts cost more tokens, and how every model counts its limits in tokens, not characters.',
+  summary: 'A language model never sees letters. A <b>tokenizer</b> first cuts the text into pieces called tokens and replaces each piece by its ID number. Most LLMs build their pieces with <b>byte-pair encoding</b> (BPE): start from single bytes and keep gluing the most common neighbouring pair into a new piece.',
   objectives: [
-    'explain how byte-pair encoding builds tokens by repeated merges',
-    'trace a word through BPE merges to predict its token count',
-    'list why different words have different token costs',
-    'connect token count to context window size and model cost',
+    'explain what tokens, token IDs and a vocabulary are',
+    'apply a list of BPE merges to a word and count the tokens',
+    'describe how BPE training picks its merges from pair counts',
+    'explain why digits, rare words and some languages cost more tokens, and why that matters for context and cost',
   ],
   blocks: [
     {
       type: 'text',
       html: `
-<h2>From text to integers</h2>
-<p>A language model multiplies numbers: it cannot read English text directly. So the first step is always to convert a string of characters into a list of integers. Each integer is called a <b>token</b>, and it refers to one item in a fixed list called the <b>vocabulary</b>.</p>
-<p>For example, the sentence <span class="m">"hello world"</span> might tokenize to <span class="m">[hello, world]</span> — two tokens, the integers that stand for the words "hello" and "world" in the vocabulary. If the vocabulary has 50,000 entries, each token is an integer from 0 to 49,999.</p>
-<p>The vocabulary size matters. A larger vocabulary lets the tokenizer fit many words exactly and use fewer tokens per sentence. A smaller vocabulary forces the tokenizer to break long or rare words into pieces, using more tokens. A tiny model's vocabulary might be 1,000 tokens; a large one like Qwen2.5-0.5B has 151,936 tokens.</p>
-<h2>Tokenization affects the model's cost</h2>
-<p>Everything in a language model is counted in tokens, not characters or words. The model's <b>context window</b> (the longest input it can read) is limited in tokens, not bytes. Processing a 1,000-token sequence costs the same amount of compute for every token: if the model's maximum is 32,768 tokens and you send 20,000 tokens, you use 61% of its capacity.</p>
-<p>Pricing also goes by tokens. If a model charges $0.00001 per input token, a prompt of 50,000 tokens costs $0.50. That is why tokenization and language choice matter: a text in English might tokenize to 1,000 tokens; the same meaning in Mandarin might take 1,500.</p>`,
+<h2>Pieces, not letters</h2>
+<p>Think of a box of building bricks. A few common shapes come pre-assembled, so a simple house needs only a handful of pieces. An unusual sculpture has to be built from many small bricks. A tokenizer works the same way with text: common words are single pieces, rare words are built from several smaller pieces.</p>
+<p>Every model has a fixed list of pieces, its <b>vocabulary</b>. Each piece is called a <b>token</b> and has an ID number: its position in the list. Cutting text into tokens and replacing them by IDs is called <b>tokenization</b>, and it is the very first step of every LLM. From here on, the model only ever sees the ID numbers.</p>`,
+    },
+    {
+      type: 'widget', name: 'llm-xray',
+      config: { prompt: 'mars is a', stage: 'tokens', focus: true, alt: 'Tokens stage of the LLM X-ray: the prompt “mars is a” becomes the tokens <bos>, mars, is, a with IDs 0, 2, 3, 4, and the whole 24-word vocabulary is listed.' },
+      caption: 'The tiny X-ray model uses whole words and knows only 24 of them. “mars is a” becomes 4 tokens: a start marker &lt;bos&gt; (“beginning of sequence”) and three words, with IDs 0, 2, 3 and 4.',
     },
     {
       type: 'text',
       html: `
-<h2>Byte-pair encoding (BPE)</h2>
-<p>The standard method to build a vocabulary and tokenize text is called <b>Byte-Pair Encoding (BPE)</b>. The idea is elegant: start with every byte (0–255) as a single token, then repeatedly find the most common pair of adjacent tokens in your training text and merge them into one new token. Repeat until you have as many tokens as you want (a "merge" is an arbitrary decision by the model builder).</p>
-<p><b>Toy example with 10 tokens.</b> Suppose your training text is <span class="m">"banana"</span>. Start with single bytes:</p>
+<p>A real model cannot list every word of every language. Qwen2.5-0.5B, a small open model we will use throughout this track, has a tokenizer with 151,665 tokens, and most of them are <b>pieces of words</b>. For example (measured with its real tokenizer):</p>
+<ul>
+  <li><span class="m">"hello world"</span> → 2 tokens: <span class="m">hello</span> and <span class="m">␣world</span> (␣ marks a space). The space belongs to the word after it.</li>
+  <li><span class="m">" unhappiness"</span> → 2 tokens: <span class="m">␣unh</span> + <span class="m">appiness</span>.</li>
+  <li><span class="m">" xylophone"</span> → 3 tokens: <span class="m">␣xy</span> + <span class="m">lo</span> + <span class="m">phone</span>.</li>
+</ul>
+<p>Because the smallest pieces are single bytes, any text can be written with these tokens, even a word the model has never seen.</p>`,
+    },
+    {
+      type: 'text',
+      html: `
+<h2>Applying merges: byte-pair encoding</h2>
+<p>Most LLMs use <b>byte-pair encoding</b> (BPE). A BPE tokenizer is just an ordered list of <b>merges</b>, rules like "a + n → an". To tokenize a word:</p>
+<ol>
+  <li>start with its single characters (really its bytes);</li>
+  <li>take the first merge and join <b>every</b> place where those two pieces stand side by side, going from left to right;</li>
+  <li>then the second merge on the result, and so on, in the order the merges were learned.</li>
+</ol>
+<p><b>Example</b> with two merges, on the word "banana":</p>
 <table>
-  <tr><th>Bytes (tokens 0–255)</th><td><span class="m">['b', 'a', 'n', 'a', 'n', 'a']</span></td></tr>
-  <tr><th>Merge 1: 'a' + 'n' → 'an'</th><td><span class="m">['b', 'an', 'an', 'a']</span> (3 occurrences of 'an')</td></tr>
-  <tr><th>Merge 2: 'an' + 'a' → 'ana'</th><td><span class="m">['b', 'ana', 'n', 'a']</span> (2 occurrences of 'ana')</td></tr>
-  <tr><th>Merge 3: 'ana' + 'n' → 'anan'</th><td><span class="m">['b', 'anan', 'a']</span> (1 occurrence)</td></tr>
-  <tr><th>Merge 4: 'b' + 'anan' → 'banan'</th><td><span class="m">['banan', 'a']</span> (1 occurrence)</td></tr>
-  <tr><th>Merge 5+: (no more pairs occur ≥2 times, stop or use next-most-common)</th><td>vocabulary: 'b', 'a', 'n', 'an', 'ana', 'anan', 'banan', …</td></tr>
+  <thead><tr><th>step</th><th>tokens</th><th>count</th></tr></thead>
+  <tbody>
+    <tr><td>start</td><td><span class="m">b · a · n · a · n · a</span></td><td>6</td></tr>
+    <tr><td>merge 1: a + n → an</td><td><span class="m">b · an · an · a</span></td><td>4</td></tr>
+    <tr><td>merge 2: an + a → ana</td><td><span class="m">b · an · ana</span></td><td>3</td></tr>
+  </tbody>
 </table>
-<p>Once training is done, the vocabulary and merge order are fixed. To tokenize new text, apply the merges in order: if 'an' appears and 'an' is in the vocabulary, merge it. If 'ana' is in the vocabulary and 'an' + 'a' are adjacent, merge them, and so on.</p>`,
+<p>Merge 1 matched twice, so it saved two tokens. Merge 2 matched only the last "an", because the first "an" is followed by another "an", not by "a".</p>`,
+    },
+    { type: 'practice', generator: 'llm-bpe-merge', level: 1, count: 3, title: 'Apply one merge', intro: 'Write the word as single letters, then join every place where the two pieces stand side by side.' },
+    {
+      type: 'text',
+      html: `
+<h2>Learning the merges</h2>
+<p>Where does the merge list come from? It is learned once, from a large amount of training text, before the model itself is trained:</p>
+<ol>
+  <li>start with the 256 possible bytes as the first 256 tokens;</li>
+  <li>count every pair of neighbouring tokens in the training text;</li>
+  <li>turn the most frequent pair into a new token (that is the next merge) and replace it everywhere;</li>
+  <li>repeat until the vocabulary has the size you want.</li>
+</ol>
+<p>Frequent pieces therefore get their own token early. In the playground below, trained on its short built-in English text, the most frequent pair is a space followed by "t" (33 times, from words like " the", " to" and " tokens"), so the first merge is "␣ + t". The next two are "i + n" (21 times) and "e + r" (19 times).</p>`,
     },
     {
-      type: 'widget',
-      name: 'tokenizer-playground',
-      config: {
-        text: 'python 3.14 returns a float.',
-        merges: 20,
-        corpus: 'tiny',
-        height: 400,
-        alt: 'Interactive tokenizer: type text, adjust BPE merges, and see how words split into subword tokens. The playground trains a small BPE vocabulary on a tiny corpus and shows the token boundaries.',
-      },
-      caption: 'Train a real tokenizer and see how merges work. Start with text in the box, choose the number of BPE merges, and the tokenizer will split your words into subword tokens. Notice: common words tokenize to 1–2 tokens, numbers take many tokens, and foreign scripts can cost more.',
+      type: 'widget', name: 'tokenizer-playground',
+      config: { merges: 40, alt: 'BPE tokenizer playground: a sentence split into coloured tokens, with a slider for the number of merges learned from a small English corpus, the list of merges, and token and character counts.' },
+      caption: 'A real BPE tokenizer trained in your browser. Move the merges slider to 0: every byte is a token, 71 tokens for this sentence. At 40 merges it takes 51 tokens. At the maximum, 145 merges (the most this short corpus allows), 33. Watch which words become single tokens first, and how “2026” and the emoji stay in small pieces.',
+    },
+    { type: 'practice', generator: 'llm-bpe-merge', level: 3, count: 3, title: 'Three merges in a row', intro: 'Later merges can join pieces that earlier merges made. Do the merges strictly in order.' },
+    {
+      type: 'text',
+      html: `
+<h2>Why some text costs more tokens</h2>
+<p>A piece gets its own token only if it was common in the tokenizer's training text. That has visible effects. Here is the same sentence in three languages, measured with the Qwen2.5 tokenizer:</p>
+<table>
+  <thead><tr><th>text</th><th>characters</th><th>tokens</th></tr></thead>
+  <tbody>
+    <tr><td><span class="m">The cat sat on the mat.</span></td><td>23</td><td>7</td></tr>
+    <tr><td><span class="m">猫坐在垫子上。</span> (Chinese)</td><td>7</td><td>6</td></tr>
+    <tr><td><span class="m">बिल्ली चटाई पर बैठी।</span> (Hindi)</td><td>20</td><td>20</td></tr>
+  </tbody>
+</table>
+<p>English words are mostly one token each. Chinese is also cheap for this tokenizer. The Hindi sentence needs almost three times as many tokens as the English one: Devanagari letters take 3 bytes each, and fewer of their combinations became merges.</p>
+<p><b>Numbers</b> are another case. The Qwen2.5 tokenizer splits every digit into its own token, so <span class="m">" 3.14159"</span> becomes 8 tokens: the space, 3, the dot, and one token for each of the five digits after it.</p>`,
     },
     {
       type: 'text',
       html: `
-<h2>Why some words cost more tokens</h2>
-<p>Not all words tokenize equally. Consider three examples:</p>
-<ul>
-  <li><b>Common word:</b> <span class="m">"hello"</span> likely appears hundreds of times in training text. The tokenizer sees pairs like 'h'+'e' → 'he', then 'he'+'l' → 'hel', etc., and merges all the way to 'hello' as a single token. Result: 1 token.</li>
-  <li><b>Rare word:</b> <span class="m">"xylophone"</span> is less common. The merges might stop at <span class="m">['xy', 'lo', 'phone']</span> or even <span class="m">['x', 'y', 'lo', 'ph', 'one']</span>. Result: 2–5 tokens.</li>
-  <li><b>Number:</b> <span class="m">"3.14159"</span> is not text — tokenizers often treat digits separately for safety (models should not memorize π as a single token). Result: 5–7 tokens.</li>
-  <li><b>Emoji or special Unicode:</b> characters outside the Latin script (Chinese, Arabic, Devanagari) are less common in Western training corpora, so they merge less. A single Chinese character might be 2–3 tokens.</li>
-</ul>
-<p>This means that the same meaning in different languages can cost different numbers of tokens. English is cheap (trained on the internet, mostly English). Japanese or Arabic is more expensive. Mixing languages in one prompt increases the token count.</p>`,
-    },
-    {
-      type: 'practice',
-      generator: 'llm-bpe-merge',
-      count: 4,
-      intro: 'Apply a list of BPE merges to a word and count the result. The tokenizer repeatedly replaces the most common pair with a new token.',
-    },
-    {
-      type: 'text',
-      html: `
-<h2>Real models: Qwen2.5</h2>
-<p>Qwen2.5-0.5B has a vocabulary of 151,936 tokens (much larger than toy examples). Its context window is 32,768 tokens. That means you can send it:</p>
-<ul>
-  <li>a 32,768-token prompt all at once;</li>
-  <li>a 10,000-token prompt and ask for 22,768 tokens of output;</li>
-  <li>or a 1,000-token prompt and generate up to 31,768 tokens of response.</li>
-</ul>
-<p>The token limit sets the ceiling. If you chat with a model that has seen 90,000 tokens of conversation history, the last sentence of your prompt might not fit because the model ran out of tokens. The standard solution is <b>sliding window</b> or <b>context pruning</b>: forget old messages and keep only the last N tokens.</p>`,
+<h2>Everything is counted in tokens</h2>
+<p>A model's limits are measured in tokens, not words or characters. Qwen2.5-0.5B can work with at most 32,768 positions at once: its <b>context window</b>. The prompt and the answer it writes share this window, so a 25,000-token prompt leaves room for 7,768 tokens of answer.</p>
+<p>The compute a model spends also grows with the number of tokens: every token goes through every layer (you will follow one in 9.2 to 9.8). So text that needs more tokens is slower and, on paid services that bill per token, costs more.</p>`,
     },
     {
       type: 'ai',
       html: `
-<p><b>Why this matters in AI:</b> Tokenization is hidden from most users, yet it touches everything:</p>
-<ul>
-  <li><b>Cost:</b> doubling your prompt word count does not double the token count (common words are 1 token), but numbers, code, and foreign text inflate it. Some models bill per token, so tokenization choices affect your bill.</li>
-  <li><b>Fairness:</b> if a language's text tokenizes to 50% more tokens than English, its speakers use 50% less context for the same price — a hidden cost of scale in multilingual AI.</li>
-  <li><b>Capability:</b> a word broken into many tokens (each with a separate learned vector) is harder for the model to handle. Truly rare words might tokenize to dozens of fragments. Models train on common text, so the tokenizer is partly tuned to that corpus.</li>
-  <li><b>Security:</b> prompt injection exploits sometimes use tokens the model creator did not expect. For example, encoding text as bytes or base64 can bypass filters if the tokenizer treats bytes differently than the original words.</li>
-</ul>`,
+<p>Tokenization decides what a model can "see". The model never sees the letters inside a token, which is one reason LLMs can struggle with tasks like counting the letters in a word or doing long arithmetic digit by digit.</p>
+<p>It also has a fairness side. With the Qwen2.5 tokenizer, the Hindi sentence above uses 20 tokens where English uses 7. A Hindi speaker therefore fits less text into the same context window and, on a service that bills per token, pays more for the same message. Tokenizer designers try to reduce this by training on more balanced text and using larger vocabularies.</p>`,
     },
     {
       type: 'code',
-      title: 'Count tokens in Python with NumPy',
-      intro: `<p>This cell shows the idea of building a simple tokenizer. You will start with single bytes for the alphabet and common punctuation, then apply a list of learned BPE merges to split a word.</p>
-<p><b>Task:</b> given a word and a list of merges (like <span class="m">[('t', 'h'), ('th', 'e')]</span>), apply each merge in order: find the leftmost occurrence of the pair, replace it with the merged token, and move on. Count the final tokens.</p>`,
-      code: `import numpy as np
+      title: 'BPE merges in Python',
+      intro: `<p>The heart of BPE is one small function: apply a merge to a list of tokens. The cell then uses it to learn 4 merges from a tiny corpus of words with counts.</p>
+<p><b>Task:</b> finish <span class="m">apply_merge(tokens, a, b)</span>. Go through the list from the left; wherever <span class="m">tokens[i] == a</span> and <span class="m">tokens[i + 1] == b</span>, put <span class="m">a + b</span> in the output and skip both; otherwise copy <span class="m">tokens[i]</span>. Expected: <span class="m">['b', 'an', 'an', 'a']</span>, and after 4 learned merges (e + s, es + t, l + o, lo + w) the word “low” is a single token and “newest” ends in the piece “est”.</p>`,
+      code: `from collections import Counter
 
-# Simple toy alphabet: single-character tokens 0-5 for 'a', 'b', 'c', 't', 'h', 'e'
-alphabet = 'abcthe'
-char_to_id = {c: i for i, c in enumerate(alphabet)}
+def apply_merge(tokens, a, b):
+    # TODO: join every a that is directly followed by b (left to right, no overlaps)
+    return tokens
 
-word = 'the'
-# Convert word to initial tokens (single characters)
-tokens = [alphabet.index(c) for c in word]  # e.g., 'the' → [3, 4, 5]
+print(apply_merge(list("banana"), "a", "n"))
 
-# BPE merges: list of (token_a, token_b) pairs to merge
-# Each merge is applied in order: find the first occurrence of the adjacent pair and replace it
-merges = []  # TODO: build merges; for now, empty
+# Learn merges from a tiny corpus: each word with how often it occurs
+corpus = {"low": 5, "lower": 2, "newest": 6, "widest": 3}
+words = {w: list(w) for w in corpus}
 
-# TODO: apply each merge in order
-# for each merge (a, b) in merges:
-#   find the first position i where tokens[i] == a and tokens[i+1] == b
-#   replace them: tokens = tokens[:i] + [merged_token] + tokens[i+2:]
-# (Hint: merged_token should be a unique integer representing the merged pair)
+def most_common_pair():
+    counts = Counter()
+    for w, toks in words.items():
+        for x, y in zip(toks, toks[1:]):
+            counts[(x, y)] += corpus[w]
+    return counts.most_common(1)[0][0]
 
-print(f"word: {word}")
-print(f"tokens: {tokens}")
-print(f"token count: {len(tokens)}")
+for n in range(4):
+    a, b = most_common_pair()
+    words = {w: apply_merge(t, a, b) for w, t in words.items()}
+    print(f"merge {n + 1}: {a} + {b} -> {a + b}   ", words)
 `,
-      check: `import numpy as _np
-# Check that the code runs and produces a reasonable token list
-assert isinstance(tokens, (list, _np.ndarray)), "tokens should be a list or array"
-assert len(tokens) > 0, "token list should not be empty"
-# If merges is empty, should tokenize to individual characters
-if not merges:
-  assert len(tokens) == len(word), f"with no merges, '{word}' should tokenize to {len(word)} character tokens, got {len(tokens)}"
-print(f"Correct: '{word}' tokenizes to {len(tokens)} token(s).")`,
+      check: `assert apply_merge(list("banana"), "a", "n") == ["b", "an", "an", "a"], f"apply_merge(banana, a, n) should be ['b', 'an', 'an', 'a'], got {apply_merge(list('banana'), 'a', 'n')}."
+assert apply_merge(["b", "an", "an", "a"], "an", "a") == ["b", "an", "ana"], "Merges work on pieces too: ['b','an','an','a'] with an + a should give ['b', 'an', 'ana']."
+assert apply_merge(list("aaa"), "a", "a") == ["aa", "a"], "No overlaps: 'aaa' with a + a gives ['aa', 'a'] (join, then skip both)."
+assert apply_merge(list("cat"), "x", "y") == ["c", "a", "t"], "A merge that never matches leaves the tokens unchanged."
+_w = {w: list(w) for w in corpus}
+for _ in range(4):
+    _c = Counter()
+    for _wd, _t in _w.items():
+        for _x, _y in zip(_t, _t[1:]):
+            _c[(_x, _y)] += corpus[_wd]
+    _a, _b = _c.most_common(1)[0][0]
+    _w = {k: apply_merge(t, _a, _b) for k, t in _w.items()}
+assert _w["low"] == ["low"] and _w["newest"] == ["n", "e", "w", "est"], f"After 4 merges, 'low' should be one token and 'newest' should be ['n', 'e', 'w', 'est'], got {_w['low']} and {_w['newest']}."
+print("Correct: apply_merge joins every matching pair. After 4 merges:", _w)`,
     },
     {
       type: 'quiz',
       questions: [
         {
-          q: 'If the word "hello" appears 100 times in training text and is merged into a single token, how many tokens long is the word "hello"?',
-          options: ['1 token', '5 tokens (one per character)', '3–4 tokens', 'depends on the vocabulary size'],
-          answer: 0,
-          why: 'If "hello" is merged all the way into a single vocabulary entry, it represents 1 token. The model looks up that one token ID in its embedding table.',
-        },
-        {
-          q: 'You send a model a 10,000-token prompt written in English and a 10,000-token prompt written in Mandarin (same meaning). Which uses more tokens?',
-          options: ['They use the same number of tokens', 'English uses more (it is the model\'s language)', 'Mandarin uses more (more information per character)', 'It depends on the tokenizer and training corpus'],
-          answer: 3,
-          why: 'The same meaning in different languages tokenizes differently depending on the training text. If the model was trained mostly on English, Mandarin text is less common and merges less, so it usually costs more tokens. But the exact answer depends on the tokenizer.',
-        },
-        {
-          q: 'A model\'s context window is 32,768 tokens. You want to send 25,000 tokens of prompt and generate 10,000 tokens of response. Can the model do it?',
-          options: ['Yes, 25,000 + 10,000 = 35,000 < 32,768', 'No, 25,000 + 10,000 = 35,000 > 32,768', 'Only if you remove the first 2,232 tokens of the prompt', 'Depends on the model architecture'],
+          q: 'What does a language model actually receive as input?',
+          options: ['The letters of the text', 'A list of token ID numbers', 'One number per word in an English dictionary', 'An image of the text'],
           answer: 1,
-          why: 'The context window is the total: input + output combined. 25,000 + 10,000 = 35,000 tokens, which exceeds 32,768. You would need to either shorten the prompt or reduce the requested output length.',
+          why: 'The tokenizer turns text into token IDs before the model runs. The model never sees letters, and its tokens are pieces chosen by BPE, not dictionary words.',
         },
         {
-          q: 'The number "3.14159" tokenizes to 7 tokens, while the word "approximate" tokenizes to 2 tokens. Why?',
-          options: ['Numbers are inherently longer than words', 'BPE rarely merges digit characters together (they are less common patterns)', 'The word "approximate" is more common in training text, so it merges all the way', 'Both b and c are correct'],
+          q: 'A tokenizer has the merges “a + n → an”, then “an + a → ana”. How many tokens is “banana”?',
+          options: ['6', '4', '2', '3'],
           answer: 3,
-          why: 'Both factors apply: (b) digits are treated cautiously by tokenizers (usually kept separate for numeric safety), and (c) common words like "approximate" merge into single tokens because they appear often in training.',
+          why: 'b·a·n·a·n·a → (a + n everywhere) b·an·an·a → (an + a) b·an·ana: 3 tokens. Only the last “an” is followed by “a”.',
+        },
+        {
+          q: 'During BPE training, which pair becomes the next merge?',
+          options: ['The most frequent pair of neighbouring tokens in the training text', 'The longest word in the training text', 'A pair chosen at random', 'The pair the model finds hardest to predict'],
+          answer: 0,
+          why: 'BPE counts all neighbouring pairs and merges the most frequent one, again and again. That is why common words become single tokens early and rare words stay in pieces.',
+        },
+        {
+          q: 'A model has a context window of 32,768 tokens. Your prompt is 25,000 tokens and you ask for a 10,000-token answer. What happens?',
+          options: ['It fits, because only the prompt counts', 'It fits, because the answer is shorter than the prompt', 'It does not fit: prompt and answer share the window, and 35,000 is more than 32,768', 'The tokenizer compresses the text until it fits'],
+          answer: 2,
+          why: 'The prompt and the generated answer both occupy positions in the same window. 25,000 + 10,000 = 35,000 > 32,768, so the prompt must be shortened or the answer limited to 7,768 tokens.',
         },
       ],
     },
@@ -167,9 +187,10 @@ print(f"Correct: '{word}' tokenizes to {len(tokens)} token(s).")`,
       type: 'note',
       title: 'Summary',
       html: `
-<p><b>Tokenization breaks text into pieces.</b> The standard method is Byte-Pair Encoding (BPE): start with single bytes, then merge the most common adjacent pair, repeated until you have the vocabulary size you want.</p>
-<p><b>Token count affects cost and capacity.</b> Every model counts its limits and pricing in tokens, not words. English text tokenizes cheaply (1–2 tokens per word); numbers, rare words, and non-Latin scripts tokenize to more tokens.</p>
-<p><b>Next: in lesson 9.2 we look up each token in the embedding table to get a vector.</b></p>`,
+<p><b>Tokens</b> are the pieces a model reads; each has an ID in a fixed <b>vocabulary</b> (151,665 tokens for Qwen2.5).</p>
+<p><b>BPE</b> applies an ordered list of merges: each merge joins every matching neighbour pair. The merges are learned by repeatedly gluing the most frequent pair.</p>
+<p>Common words are one token; rare words, digits and some languages need more. Context windows and costs are counted in tokens.</p>
+<p>Next: 9.2 — each token ID picks one row of the embedding table. Try your own text in the <a href="../../tokenizer-playground/">tokenizer playground</a>.</p>`,
     },
   ],
 };

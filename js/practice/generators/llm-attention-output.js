@@ -1,10 +1,23 @@
-import { num, fmt } from '../../core/format.js';
+/* 9.4 — the output of one attention head for one token: o = Σⱼ wⱼ·vⱼ, the weighted sum of value vectors.
+   Weights are tenths that add up to 1 (as after softmax), values are small integers, so answers have one decimal.
+   Level 1: 2 positions, 1 number per value.  Level 2: 3 positions, 1 number per value.
+   Level 3: a causal 3 × 3 weight matrix (zeros above the diagonal), 2 numbers per value; output of one row.
+   make() works in whole tenths; verify() recomputes with plain floating-point sums. */
+import { num, pn, vecStr } from '../../core/format.js';
 import { m, step, steps, ans } from './util.js';
 
-/* Attention output: given attention weights and value vectors, compute weighted sum (lesson 9.4).
-   Level 1: 2 positions, 1 value dimension.
-   Level 2: 3 positions, 2 value dimensions.
-   Level 3: 3 positions, 3 value dimensions. */
+const WORDS = ['mars', 'is', 'a'];
+const t = k => num(k / 10);                    // tenths → "0.3"
+
+/* n whole numbers ≥ 0 that add up to 10 (weights in tenths), each ≥ 1 */
+function tenths(rng, n) {
+  if (n === 1) return [10];
+  for (;;) {
+    const w = Array.from({ length: n - 1 }, () => rng.int(1, 8));
+    const last = 10 - w.reduce((s, v) => s + v, 0);
+    if (last >= 1) return [...w, last];
+  }
+}
 
 export default {
   id: 'llm-attention-output',
@@ -12,178 +25,47 @@ export default {
   title: 'Attention output: weighted sum of values',
   levels: 3,
   make(rng, level) {
-    let T, d_v, weights, values, output;
-    
-    if (level === 1) {
-      // Level 1: 2 positions, 1 dimension
-      T = 2;
-      d_v = 1;
-      
-      // Weights: 2x2 stochastic matrix (sums to 1 per row)
-      const w1 = rng.next();
-      const w2 = 1 - w1;
-      weights = [[w1, w2], [0.3, 0.7]];
-      
-      // Values: 2x1
-      values = [[2], [4]];
-      
-      // Output: 2x1
-      output = [];
-      for (let i = 0; i < T; i++) {
-        let val = 0;
-        for (let j = 0; j < T; j++) {
-          val += weights[i][j] * values[j][0];
-        }
-        output.push([val]);
-      }
-      
-      // Question: what is output[0, 0]?
-      const target_val = output[0][0];
-      
+    if (level <= 2) {
+      const n = level === 1 ? 2 : 3;
+      const w = tenths(rng, n);
+      const v = Array.from({ length: n }, () => rng.int(-5, 6));
+      const sum10 = w.reduce((s, wj, j) => s + wj * v[j], 0);
+      const answer = sum10 / 10;
+      const terms = w.map((wj, j) => `${t(wj)}·${pn(v[j])}`).join(' + ');
       return {
-        prompt: `Attention weights and values:<br>Weights W (2 × 2): <span class="m">[[${fmt(weights[0][0], 2)}, ${fmt(weights[0][1], 2)}], [${fmt(weights[1][0], 2)}, ${fmt(weights[1][1], 2)}]]</span><br>Values V (2 × 1): <span class="m">[[2], [4]]</span><br>Compute the output of position 0: <span class="m">output[0] = W[0] · V</span> (weighted sum).`,
-        answerType: 'number',
-        answer: target_val,
-        tol: 0.01,
-        data: { T, d_v, weights, values },
-        hint: `output[0] = ${fmt(weights[0][0], 2)} × 2 + ${fmt(weights[0][1], 2)} × 4. Add and round to 2 decimals.`,
-        solution: steps(
-          step(`W[0] = [${fmt(weights[0][0], 2)}, ${fmt(weights[0][1], 2)}]`),
-          step(`V = [[2], [4]]`),
-          step(`output[0] = ${fmt(weights[0][0], 2)} × 2 + ${fmt(weights[0][1], 2)} × 4 = ${fmt(weights[0][0] * 2, 2)} + ${fmt(weights[0][1] * 4, 2)} = ${fmt(target_val, 2)}`),
-        ) + ans(fmt(target_val, 2)),
-      };
-    } else if (level === 2) {
-      // Level 2: 3 positions, 2 dimensions
-      T = 3;
-      d_v = 2;
-      
-      // Weights: 3x3, each row sums to 1
-      weights = [
-        [1.0, 0, 0],
-        [0.4, 0.6, 0],
-        [0.2, 0.3, 0.5],
-      ];
-      
-      // Values: 3x2
-      values = [
-        [1, 0],
-        [0, 1],
-        [2, 3],
-      ];
-      
-      // Output
-      output = [];
-      for (let i = 0; i < T; i++) {
-        const row = [];
-        for (let d = 0; d < d_v; d++) {
-          let val = 0;
-          for (let j = 0; j < T; j++) {
-            val += weights[i][j] * values[j][d];
-          }
-          row.push(val);
-        }
-        output.push(row);
-      }
-      
-      // Ask for output[1] (the vector)
-      const target_vec = output[1];
-      
-      return {
-        prompt: `Attention weights (3 × 3):<br><span class="m">W = [[1, 0, 0], [0.4, 0.6, 0], [0.2, 0.3, 0.5]]</span><br>Values (3 × 2):<br><span class="m">V = [[1, 0], [0, 1], [2, 3]]</span><br>Compute output[1] = W[1] · V (weighted sum of value vectors for position 1).`,
-        answerType: 'vector',
-        answer: target_vec,
-        tol: 0.01,
-        data: { T, d_v, weights, values },
-        hint: `output[1, 0] = 0.4 × 1 + 0.6 × 0 + 0 × 2 = ...<br>output[1, 1] = 0.4 × 0 + 0.6 × 1 + 0 × 3 = ...`,
-        solution: steps(
-          step(`W[1] = [0.4, 0.6, 0]`),
-          step(`output[1, 0] = 0.4 × V[0,0] + 0.6 × V[1,0] + 0 × V[2,0] = 0.4 × 1 + 0.6 × 0 + 0 × 2 = ${fmt(target_vec[0], 2)}`),
-          step(`output[1, 1] = 0.4 × V[0,1] + 0.6 × V[1,1] + 0 × V[2,1] = 0.4 × 0 + 0.6 × 1 + 0 × 3 = ${fmt(target_vec[1], 2)}`),
-          step(`output[1] = [${fmt(target_vec[0], 2)}, ${fmt(target_vec[1], 2)}]`),
-        ) + ans(`[${fmt(target_vec[0], 2)}, ${fmt(target_vec[1], 2)}]`),
-      };
-    } else {
-      // Level 3: 3 positions, 3 dimensions, more complex weights
-      T = 3;
-      d_v = 3;
-      
-      // Weights: 3x3
-      weights = [
-        [0.5, 0.3, 0.2],
-        [0.2, 0.5, 0.3],
-        [0.1, 0.1, 0.8],
-      ];
-      
-      // Values: 3x3
-      values = [
-        [2, 1, 0],
-        [1, 2, 1],
-        [0, 1, 2],
-      ];
-      
-      // Output
-      output = [];
-      for (let i = 0; i < T; i++) {
-        const row = [];
-        for (let d = 0; d < d_v; d++) {
-          let val = 0;
-          for (let j = 0; j < T; j++) {
-            val += weights[i][j] * values[j][d];
-          }
-          row.push(val);
-        }
-        output.push(row);
-      }
-      
-      // Ask for output[2]
-      const target_vec = output[2];
-      
-      return {
-        prompt: `Attention weights (3 × 3):<br><span class="m">W = [[0.5, 0.3, 0.2], [0.2, 0.5, 0.3], [0.1, 0.1, 0.8]]</span><br>Values (3 × 3):<br><span class="m">V = [[2, 1, 0], [1, 2, 1], [0, 1, 2]]</span><br>Compute output[2] = W[2] · V.`,
-        answerType: 'vector',
-        answer: target_vec,
-        tol: 0.01,
-        data: { T, d_v, weights, values },
-        hint: `W[2] = [0.1, 0.1, 0.8]. For each dimension d, multiply row-wise and sum: output[2, d] = 0.1 × V[0, d] + 0.1 × V[1, d] + 0.8 × V[2, d].`,
-        solution: steps(
-          step(`W[2] = [0.1, 0.1, 0.8]`),
-          step(`output[2, 0] = 0.1 × 2 + 0.1 × 1 + 0.8 × 0 = ${fmt(target_vec[0], 2)}`),
-          step(`output[2, 1] = 0.1 × 1 + 0.1 × 2 + 0.8 × 1 = ${fmt(target_vec[1], 2)}`),
-          step(`output[2, 2] = 0.1 × 0 + 0.1 × 1 + 0.8 × 2 = ${fmt(target_vec[2], 2)}`),
-        ) + ans(`[${fmt(target_vec[0], 2)}, ${fmt(target_vec[1], 2)}, ${fmt(target_vec[2], 2)}]`),
+        prompt: `One attention head looks from the word “${WORDS[n - 1]}” at ${n === 2 ? 'two' : 'three'} words with attention weights ${m(vecStr(w.map(x => x / 10)))}. Their values (one number each) are ${m(vecStr(v))}. What is the head's output ${m('o = Σ wⱼ·vⱼ')}?`,
+        answerType: 'number', answer, data: { level, w: w.map(x => x / 10), V: v.map(x => [x]), row: n - 1 },
+        hint: 'Multiply each value by its weight, then add. The weights already add up to 1.',
+        solution: steps(step(`o = ${terms}`, 'weight times value, for every word'), step(`= ${w.map((wj, j) => (j ? pn((wj * v[j]) / 10) : num((wj * v[j]) / 10))).join(' + ')} = ${num(answer)}`)) + ans(num(answer)),
       };
     }
+    const row = rng.int(1, 2);
+    const W = [0, 1, 2].map(i => (i <= row ? [...tenths(rng, i + 1), 0, 0].slice(0, 3) : [0, 0, 0]));
+    W[0] = [10, 0, 0];
+    const V = [0, 1, 2].map(() => [rng.int(-4, 5), rng.int(-4, 5)]);
+    const wr = W[row];
+    const o10 = [0, 1].map(c => wr.reduce((s, wj, j) => s + wj * V[j][c], 0));
+    const answer = o10.map(x => x / 10);
+    const shown = [0, 1, 2].map(i => (i <= row ? W[i] : [...tenths(rng, i + 1), 0, 0].slice(0, 3)));
+    const matRows = shown.map(r => `(${r.map(t).join(', ')})`).join(', ');
+    const live = wr.map((wj, j) => [wj, j]).filter(([wj]) => wj > 0);
+    return {
+      prompt: `A causal attention head on “mars is a” has the weight matrix (rows = word looking, columns = word looked at) ${m(`[${matRows}]`)} and value vectors ${m(`v₁ = ${vecStr(V[0])}, v₂ = ${vecStr(V[1])}, v₃ = ${vecStr(V[2])}`)}. What is the output for “${WORDS[row]}” (row ${row + 1})?`,
+      answerType: 'vector', answer, labels: ['o₁', 'o₂'], data: { level, w: wr.map(x => x / 10), V, row },
+      hint: `Use row ${row + 1} only. The zeros above the diagonal are the causal mask: later words get weight 0.`,
+      solution: steps(
+        step(`row ${row + 1} weights: ${vecStr(wr.map(x => x / 10))}`, 'future words have weight 0'),
+        step(`o = ${live.map(([wj, j]) => `${t(wj)}·${vecStr(V[j])}`).join(' + ')}`),
+        step(`= ${vecStr(answer)}`, 'add number by number'),
+      ) + ans(vecStr(answer)),
+    };
   },
   verify(p) {
-    const { T, d_v, weights, values } = p.data;
-    const output = [];
-    for (let i = 0; i < T; i++) {
-      const row = [];
-      for (let d = 0; d < d_v; d++) {
-        let val = 0;
-        for (let j = 0; j < T; j++) {
-          val += weights[i][j] * values[j][d];
-        }
-        row.push(val);
-      }
-      output.push(row);
-    }
-    // Determine which row to check based on level
-    // Level 1: check output[0], Level 2: check output[1], Level 3: check output[2]
-    const targetRow = output[d_v === 1 ? 0 : (d_v === 2 ? 1 : 2)];
-    
-    if (!Array.isArray(p.answer) && d_v === 1) {
-      // Single value answer
-      return Math.abs(targetRow[0] - p.answer) < 0.01;
-    } else if (Array.isArray(p.answer)) {
-      // Vector answer
-      if (p.answer.length !== targetRow.length) return false;
-      for (let d = 0; d < targetRow.length; d++) {
-        if (Math.abs(targetRow[d] - p.answer[d]) >= 0.01) return false;
-      }
-      return true;
-    }
-    return false;
+    const { level, w, V } = p.data;
+    const dims = V[0].length;
+    const o = Array.from({ length: dims }, (_, c) => w.reduce((s, wj, j) => s + wj * V[j][c], 0));
+    if (Math.abs(w.reduce((s, x) => s + x, 0) - 1) > 1e-9) return false;
+    if (level <= 2) return Math.abs(o[0] - p.answer) < 1e-9;
+    return o.every((x, c) => Math.abs(x - p.answer[c]) < 1e-9);
   },
 };
