@@ -508,6 +508,187 @@ function subst(texts) {
   function gcd0(a, b) { while (b) [a, b] = [b, a % b]; return a || 1; }
 }
 // ===== end lesson 1.1 audit =====
+// ===== lessons 1.3–1.5 audit: new plane-steps modes (lib/planeops-lines.js) + every number in the three lessons =====
+{
+  const P = await import('../js/widgets/lib/planeops.js');
+  const L = await import('../js/widgets/lib/planeops-lines.js');
+  const { Q } = await import('../js/widgets/lib/frac.js');
+  const { PLANE_PALETTES } = await import('../js/widgets/lib/plane-palette.js');
+  const t = x => x.toString(); // exact text of a Q: "10/3", "−2"
+  const ev = (rule, x) => P.evalRule(P.parseRule(rule), x);
+  const allPrims = p => [...p.base, ...p.steps.flatMap(s => s.prims)];
+  const onLin = (Ln, [x, y], tol = 1e-9) => Math.abs(Ln.a.toNumber() * x + Ln.b.toNumber() * y - Ln.c.toNumber()) <= tol;
+  let rng = 20261215;
+  const rint = (lo, hi) => lo + Math.floor(((rng = (rng * 1103515245 + 12345) % 2147483648) / 2147483648) * (hi - lo + 1));
+
+  // ---- lesson 1.3: numbers in the text, quiz and code check ----
+  check('1.3 text: f(x) = 2x + 3 → f(5) = 13, f(−4) = −5; taxi 5 km = 13', t(ev('2x + 3', 5)) === '13' && t(ev('2x + 3', -4)) === '−5', `${t(ev('2x + 3', 5))}, ${t(ev('2x + 3', -4))}`);
+  check('1.3 text: g(x) = x² + 1 → g(−3) = 10; quiz x² − 1 at −3 = 8', t(ev('x^2 + 1', -3)) === '10' && t(ev('x^2 - 1', -3)) === '8', 'ok');
+  check('1.3 table: x² at −2..2 = 4, 1, 0, 1, 4', [-2, -1, 0, 1, 2].map(x => t(ev('x^2', x))).join() === '4,1,0,1,4', 'ok');
+  const d21 = L.planDiffs('2x + 1', '0, 1, 2, 3'), dx2 = L.planDiffs('x^2', '-2, -1, 0, 1, 2');
+  check('1.3 Linear or not: 2x + 1 at 0..3 = 1, 3, 5, 7, changes all +2 (planDiffs: linear)', d21.rows.map(r => t(r.y)).join() === '1,3,5,7' && d21.changes.map(t).join() === '2,2,2' && d21.equalChanges && d21.answer === 'linear: every change is +2', d21.answer);
+  check('1.3 Linear or not: x² changes −3, −1, +1, +3 (planDiffs: not linear, curve drawn)', dx2.changes.map(t).join() === '−3,−1,1,3' && !dx2.equalChanges && dx2.steps.at(-1).prims[0].k === 'curve' && dx2.rows[4].d && t(dx2.rows[4].d) === '3', dx2.answer);
+  const dx3 = L.planDiffs('x^3', '-1, 0, 1');
+  check('planDiffs honesty: x³ on −1, 0, 1 has equal changes (+1, +1) but is still called not linear', dx3.equalChanges && dx3.answer.startsWith('not linear') && /bends/.test(dx3.steps.at(-1).say), dx3.answer);
+  check('1.3 quiz: 5, 3, 1, −1 changes by −2 each → f(x) = −2x + 5; 0,1,4,9 / 1,2,4,8 / 0,1,8,27 do not', [0, 1, 2, 3].map(x => t(ev('-2x + 5', x))).join() === '5,3,1,−1'
+    && [[0, 1, 4, 9], [1, 2, 4, 8], [0, 1, 8, 27]].every(a => new Set(a.slice(1).map((v, i) => v - a[i])).size > 1), 'ok');
+  check('1.3 undo: 3x − 2 = 13 → 3x = 15 → x = 5; check f(5) = 13', t(P.planUndo('3x - 2', '13').x) === '5' && t(ev('3x - 2', 5)) === '13', 'x = 5');
+  check('1.3 code check: f(x) = 3x − 2 → f(0) = −2, f(5) = 13, f(−1) = −5, f(4) = 10, every change 3', [0, 5, -1, 4].map(x => t(ev('3x - 2', x))).join() === '−2,13,−5,10' && [-3, -2, -1, 0, 1, 2, 3, 4].every(x => t(ev('3x - 2', x + 1).sub(ev('3x - 2', x))) === '3'), 'np.arange(-3, 6): 9 inputs, 8 changes of 3');
+  // deep dive: g(f(x)) = 3(2x + 1) − 2 = 6x + 1; general (p·m)x + (p·c + q)
+  let compOK = true;
+  for (let k = 0; k < 200; k++) {
+    const m = rint(-5, 5), c = rint(-5, 5), p = rint(-5, 5), q = rint(-5, 5), x = rint(-9, 9);
+    if (p * (m * x + c) + q !== (p * m) * x + (p * c + q)) compOK = false;
+  }
+  check('1.3 deep dive: g(f(x)) = 6x + 1 for f = 2x + 1, g = 3x − 2 (f(1) = 3, g(3) = 7 = 6·1 + 1); p(mx + c) + q = (pm)x + (pc + q) on 200 random cases',
+    [-3, 0, 1, 2, 7].every(x => t(ev('3x - 2', ev('2x + 1', x))) === t(ev('6x + 1', x))) && t(ev('2x + 1', 1)) === '3' && t(ev('3x - 2', 3)) === '7' && compOK, 'ok');
+  // mapping diagram
+  const mp = L.planMapping('(-2, 4), (-1, 1), (0, 0), (1, 1), (2, 4)'), mb = L.planMapping('(-2, 4), (-1, 1), (0, 0), (1, 1), (2, 4), (2, 5)');
+  const arrows = p => p.steps.flatMap(s => s.prims).filter(x => x.k === 'arrow');
+  check('planMapping x²: 5 arrows, a function (−2 and 2 share 4); caption: adding (2, 5) → 2 has 2 outputs, not a function',
+    mp.isFunction && arrows(mp).length === 5 && !mb.isFunction && mb.answer === 'not a function: 2 has 2 outputs' && arrows(mb).filter(a => a.c === 'mirror').length === 1, `${mp.answer} · ${mb.answer}`);
+  check('planMapping: the same pair twice adds no second arrow; (1, 2), (4, 2), (4, −2) is not a function', L.planMapping('(1, 2), (1, 2)').isFunction && arrows(L.planMapping('(1, 2), (1, 2)')).length === 1 && !L.planMapping('(1, 2), (4, 2), (4, -2)').isFunction, 'ok');
+  // vertical line test: exact hit counts, and every drawn hit lies on the curve
+  const vl = (eq) => { const p = L.planVLine(eq); return { p, n: p.hits.map(h => h.n).join(), xs: p.stops.map(t).join() }; };
+  const s1 = vl('x = y^2'), s2 = vl('y = x^2'), s3 = vl('x^2 + y^2 = 25'), s4 = vl('x = 3');
+  check('1.3 text/caption: x = y² hits at x = −1, 0, 1, 4: 0, 1, 2, 2 (at 4: y = 2 and −2) → not a function', s1.xs === '−1,0,1,4' && s1.n === '0,1,2,2' && s1.p.hits[3].texts.join() === '2,−2' && !s1.p.isFunction, `${s1.xs} → ${s1.n}`);
+  check('planVLine: y = x² one hit at every stop (function); circle 25 at −5, −3, 0, 3, 5 → 1, 2 (±4), 2 (±5), 2, 1; x = 3 → every y at 3',
+    s2.n === '1,1,1,1,1' && s2.p.isFunction && s3.xs === '−5,−3,0,3,5' && s3.n === '1,2,2,2,1' && s3.p.hits[1].texts.join() === '4,−4' && !s3.p.isFunction && s4.n === '0,0,Infinity,0,0' && !s4.p.isFunction, `${s3.n} · ${s4.n}`);
+  const lastDots = p => p.steps.at(-1).prims.filter(x => x.k === 'dot').map(x => x.label).join(' ');
+  check('planVLine verdict picture: a non-function ends on a stop with 2 hits (circle: back to x = 3, y = ±4; x = y²: stays at x = 4)', s3.p.witness === 3 && lastDots(s3.p) === 'y = 4 y = −4' && s1.p.witness === 3 && s1.p.steps.at(-1).prims.length === 0 && s2.p.witness === undefined, lastDots(s3.p));
+  let hitBad = 0, hitN = 0;
+  for (let k = 0; k < 300; k++) {
+    const a = rint(-3, 3) || 1, b = rint(-4, 4), c = rint(-5, 5), x0 = rint(-12, 12), C = { kind: 'gy', a: Q.int(a), b: Q.int(b), c: Q.int(c) };
+    const h = L.vHits(C, x0), disc = b * b - 4 * a * (c - x0), want = disc < 0 ? 0 : disc === 0 ? 1 : 2;
+    hitN++;
+    if (h.n !== want || h.ys.some(y => Math.abs(a * y * y + b * y + c - x0) > 1e-7)) hitBad++;
+  }
+  check(`vHits x = a·y² + b·y + c: hit count from the exact discriminant and every hit on the curve (${hitN} random cases)`, hitBad === 0, `${hitBad} bad`);
+  check('planVLine dots: every hit dot lies on its curve (x = y², circle)', [s1.p, s3.p].every(p => allPrims(p).filter(x => x.k === 'dot').every(d => p.curve.kind === 'gy' ? Math.abs(d.p[1] ** 2 - d.p[0]) < 1e-9 : Math.abs(d.p[0] ** 2 + d.p[1] ** 2 - 25) < 1e-9)), 'ok');
+
+  // ---- lesson 1.4 ----
+  check('1.4 table: y = 2x + 1 at −1, 0, 1, 2 = −1, 1, 3, 5', [-1, 0, 1, 2].map(x => t(ev('2x + 1', x))).join() === '−1,1,3,5', 'ok');
+  check('1.4 slope: (1, 3)→(3, 7) = 4/2 = 2; caption (0, 2)→(4, 0) = −1/2, (1, 4)→(5, 4) = 0; quiz (0, 2), (4, 0): −1/2', t(P.planSlope('(1, 3)', '(3, 7)').slope) === '2' && t(P.planSlope('(0, 2)', '(4, 0)').slope) === '−1/2' && t(P.planSlope('(1, 4)', '(5, 4)').slope) === '0', 'ok');
+  const ic = P.planIntercepts('2x + 3y = 12');
+  check('1.4 standard form: 2x + 3y = 12 → (6, 0), (0, 4), y = −(2/3)x + 4', t(ic.xInt) === '6' && t(ic.yInt) === '4' && t(ic.slope) === '−2/3', ic.answer);
+  const cv1 = L.planConvert('2x + 3y = 12'), cv2 = L.planConvert('y = 2x - 4'), cv3 = L.planConvert('y = 2/3x + 1'), cv4 = L.planConvert('y = -2/3x + 4');
+  check('planConvert: 2x + 3y = 12 → 3y = 12 − 2x → y = 4 − (2/3)x → y = −(2/3)x + 4', cv1.answer === 'y = −(2/3)x + 4' && t(cv1.m) === '−2/3' && t(cv1.k) === '4' && cv1.steps.map(s => s.say.split('→').pop().trim().split('.')[0]).join(' | ').startsWith('3y = 12 − 2x | y = 4 − (2/3)x'), cv1.steps.map(s => s.say).join(' | '));
+  check('1.4 text: y = 2x − 4 → −2x + y = −4 → 2x − y = 4; y = (2/3)x + 1 → 2x − 3y = −3; y = −(2/3)x + 4 → 2x + 3y = 12', cv2.answer === '2x − y = 4' && /−2x \+ y = −4/.test(cv2.steps[0].say) && cv3.answer === '2x − 3y = −3' && cv4.answer === '2x + 3y = 12', `${cv2.answer} · ${cv3.answer} · ${cv4.answer}`);
+  let cvBad = 0;
+  for (let k = 0; k < 200; k++) {
+    const a = rint(-6, 6), b = rint(-6, 6) || 2, c = rint(-9, 9), eq = `${a}x + ${b}y = ${c}`.replace(/\+ -/g, '- ');
+    const p = L.planConvert(eq), Ln = P.parseLinear(eq);
+    const m = Ln.a.neg().div(Ln.b), k0 = Ln.c.div(Ln.b);
+    if (t(p.m) !== t(m) || t(p.k) !== t(k0)) cvBad++;
+    const mm = rint(-6, 6), dd = rint(1, 4), kk = rint(-6, 6), back = L.planConvert(`y = ${mm}/${dd}x + ${kk}`.replace('+ -', '- '));
+    const [A, B, C] = back.std, M = new Q(BigInt(mm), BigInt(dd)), K = Q.int(kk);
+    // the standard form holds at two points of the original line, has whole numbers and a positive x-number (or 0)
+    const holds = x => A.mul(x).add(B.mul(M.mul(x).add(K))).sub(C).isZero();
+    if (!holds(Q.int(0)) || !holds(Q.int(3)) || [A, B, C].some(q => q.d !== 1n) || A.sign() < 0) cvBad++;
+  }
+  check('planConvert both ways on 200 + 200 random lines: m = −a/b, c = c/b; standard form is the same line, whole numbers, x-number ≥ 0', cvBad === 0, `${cvBad} bad`);
+  const on1 = L.planOnLine(['2x + 3y = 12'], '(1, 3)'), on2 = L.planOnLine(['2x + 3y = 12'], '(3, 2)'), on3 = L.planOnLine(['2x + 3y = 12'], '(6, 0)');
+  check('1.4 text: (3, 2) on 2x + 3y = 12 (6 + 6 = 12); (1, 3) gives 2 + 9 = 11 ≠ 12, line at y = 10/3, P 1/3 below; caption (6, 0) on',
+    on2.on[0] && !on1.on[0] && /2·1 \+ 3·3 = 2 \+ 9 = 11/.test(on1.steps[0].say) && /y = 10\/3: P is 1\/3 below/.test(on1.steps[1].say) && /2·3 \+ 3·2 = 6 \+ 6 = 12/.test(on2.steps[0].say) && on3.on[0], on1.steps[1].say);
+  check('1.4 quiz: x + 2y = 8 → (2, 3) yes; (3, 2) = 7, (4, 3) = 10, (8, 1) = 10 no', ['(2, 3)', '(3, 2)', '(4, 3)', '(8, 1)'].map(p => L.planOnLine(['x + 2y = 8'], p).on[0]).join() === 'true,false,false,false'
+    && ['(3, 2)', '(4, 3)', '(8, 1)'].map(p => L.lhsAt(P.parseLinear('x + 2y = 8'), ...P.parsePair(p)).value.toString()).join() === '7,10,10', 'ok');
+  let olBad = 0;
+  for (let k = 0; k < 300; k++) {
+    const a = rint(-5, 5), b = rint(-5, 5) || 1, c = rint(-9, 9), x = rint(-6, 6), y = rint(-6, 6), eq = `${a}x + ${b}y = ${c}`.replace(/\+ -/g, '- ');
+    if (L.planOnLine([eq], `(${x}, ${y})`).on[0] !== (a * x + b * y === c)) olBad++;
+  }
+  check('planOnLine: “on the line” ⇔ a·x + b·y = c exactly (300 random points)', olBad === 0, `${olBad} bad`);
+  check('1.4 code: m = −2, c = 4 passes (0, 4) and (2, 0)', -2 * 0 + 4 === 4 && -2 * 2 + 4 === 0 && t(P.planSlope('(0, 4)', '(2, 0)').slope) === '−2', 'ok');
+  const par = [P.parseLinear('y = 2x + 1'), P.parseLinear('y = 2x - 3')];
+  check('1.4 text: y = 2x + 1 and y = 2x − 3 are parallel (D = 0, different lines), one is 4 lower', L.det2(...par).isZero() && L.crossing(...par) === null && 1 - (-3) === 4, 'D = 0');
+  const mc = L.planMC('2', '1'), mc0 = L.planMC('0.5', '-2');
+  check('planMC: y = 2x + 1 (stair 1 right, 2 up to (1, 3)); m = 0.5, c = −2 → y = (1/2)x − 2, c = 0 copy is parallel', mc.answer === 'y = 2x + 1' && /\(1, 3\)/.test(mc.steps[1].say) && mc0.answer === 'y = (1/2)x − 2'
+    && mc0.base[0].q[1] / mc0.base[0].q[0] === 0.5, `${mc.answer} · ${mc0.answer}`);
+  const hv = L.planHV('4', '3');
+  check('1.4 flat and vertical: y = 4 through (−3, 4), (0, 4), (3, 4), slope 0; x = 3 through (3, −3), (3, 0), (3, 3), no slope; cross at (3, 4)',
+    /\(−3, 4\), \(0, 4\), \(3, 4\)/.test(hv.steps[0].say) && /\(3, −3\), \(3, 0\), \(3, 3\)/.test(hv.steps[2].say) && /\(3, 4\)/.test(hv.steps[4].say)
+    && t(P.planSlope('(-3, 4)', '(3, 4)').slope) === '0' && P.planSlope('(3, -3)', '(3, 3)').slope === null, hv.answer);
+  for (const [m, c, sm, bg] of [['2', '1', [1, 2], [3, 6]], ['-2/3', '4', [3, -2], [9, -6]], ['1/2', '0', [2, 1], [6, 3]]]) {
+    const p = L.planSimilar(m, c), M = Number(m.includes('/') ? Number(m.split('/')[0]) / Number(m.split('/')[1]) : m), C0 = Number(c);
+    const polys = allPrims(p).filter(x => x.k === 'poly');
+    const onLineV = polys.every(x => [x.pts[0], x.pts[2]].every(([X, Y]) => Math.abs(Y - (M * X + C0)) < 1e-9));
+    check(`planSimilar m = ${m}: small run ${sm[0]} rise ${sm[1]}, big run ${bg[0]} rise ${bg[1]}, both ratios = m, slanted corners on the line`,
+      p.small.join() === sm.join() && p.big.join() === bg.join() && sm[1] / sm[0] === bg[1] / bg[0] && Math.abs(sm[1] / sm[0] - M) < 1e-12 && onLineV, `${p.small} / ${p.big}`);
+  }
+
+  // ---- lesson 1.5 ----
+  const X = (a, b) => { const c = L.crossing(P.parseLinear(a), P.parseLinear(b)); return c ? P.ptxt(...c) : 'none'; };
+  check('1.5 apples: x + y = 5, x − y = 1 → (3, 2); caption x − y = 3 → (4, 1); AI: w + b = 3, 2w + b = 5 → (2, 1)', X('x + y = 5', 'x - y = 1') === '(3, 2)' && X('x + y = 5', 'x - y = 3') === '(4, 1)' && X('x + y = 3', '2x + y = 5') === '(2, 1)', 'ok');
+  const D = (a, b) => t(L.det2(P.parseLinear(a), P.parseLinear(b)));
+  check('1.5 determinant: D(x + y = 5, x − y = 1) = −2; D(x + y = 5, 2x + 2y = 10) = 0; D(x + y = 5, x + y = 8) = 0; elimination widget det 2·2 − 3·1 = 1',
+    D('x + y = 5', 'x - y = 1') === '−2' && D('x + y = 5', '2x + 2y = 10') === '0' && D('x + y = 5', 'x + y = 8') === '0' && D('2x + y = 7', '3x + 2y = 12') === '1', 'ok');
+  const cs = L.planCases('x + y = 5', 'x - y = 1');
+  check('planCases: cross at (3, 2) D = −2 → parallel x + y = 8 (D = 0) → same line 2x + 2y = 10 (D = 0)', P.ptxt(...cs.X) === '(3, 2)' && cs.D.map(t).join() === '−2,0,0'
+    && /x \+ y = 8/.test(cs.steps[1].say) && /2x \+ 2y = 10/.test(cs.steps[2].say) && /1·\(−1\) − 1·1 = −2/.test(cs.steps[0].say), cs.D.map(t).join());
+  // morph endpoints: linePQ gives two points on the line (also vertical and horizontal lines)
+  let pqBad = 0;
+  for (let k = 0; k < 300; k++) {
+    const a = rint(-5, 5), b = k % 10 === 0 ? 0 : rint(-5, 5), c = rint(-9, 9);
+    if (!a && !b) continue;
+    const Ln = { a: Q.int(a), b: Q.int(b), c: Q.int(c) }, [p, q] = L.linePQ(Ln);
+    if (!onLin(Ln, p) || !onLin(Ln, q) || Math.hypot(q[0] - p[0], q[1] - p[1]) < 3.99) pqBad++;
+  }
+  check('linePQ (line morph endpoints): both points on the line, 4 apart, for 300 random lines incl. vertical ones', pqBad === 0, `${pqBad} bad`);
+  check('1.5 substitution: y = 2x − 1, x + y = 8 → (3, 5); caption 2x + y = 7, 3x + 2y = 12 → (2, 3)', P.ptxt(P.planSubst('y = 2x - 1', 'x + y = 8').x, P.planSubst('y = 2x - 1', 'x + y = 8').y) === '(3, 5)'
+    && P.ptxt(P.planSubst('2x + y = 7', '3x + 2y = 12').x, P.planSubst('2x + y = 7', '3x + 2y = 12').y) === '(2, 3)', 'ok');
+  const e1 = L.planElim('3x + 2y = 16', 'x - 2y = 0'), e2 = L.planElim('2x + y = 7', '3x + 2y = 12');
+  check('1.5 elimination ex. 1: add → 4x = 16, x = 4, 4 − 2y = 0 → y = 2; ex. 2: ×2, subtract → x = 2, y = 3', e1.op === 'add' && e1.k.map(t).join() === '1,1' && /4x = 16/.test(e1.steps[1].say)
+    && P.ptxt(e1.x, e1.y) === '(4, 2)' && e2.op === 'subtract' && e2.k.map(t).join() === '2,1' && /4x \+ 2y = 14/.test(e2.steps[1].say) && /\(4x − 3x\) \+ \(2y − 2y\) = 14 − 12/.test(e2.steps[2].say) && P.ptxt(e2.x, e2.y) === '(2, 3)', `${e1.answer} · ${e2.answer}`);
+  let elBad = 0, elN = 0;
+  for (let k = 0; k < 400; k++) {
+    const r = () => rint(-6, 6), eq = () => `${r()}x + ${r()}y = ${r()}`.replace(/\+ -/g, '- ');
+    const a = eq(), b = eq();
+    let L1, L2;
+    try { L1 = P.parseLinear(a); L2 = P.parseLinear(b); } catch { continue; }
+    elN++;
+    const p = L.planElim(L1, L2), c = L.crossing(L1, L2);
+    if (c) {
+      const cancel = p.k ? (p.op === 'add' ? p.k[0].mul(L1.b).add(p.k[1].mul(L2.b)) : p.k[0].mul(L1.b).sub(p.k[1].mul(L2.b))).isZero() : true;
+      if (p.kind !== 'unique' || t(p.x) !== t(c[0]) || t(p.y) !== t(c[1]) || !cancel) elBad++;
+    } else {
+      const same = L1.a.mul(L2.c).sub(L2.a.mul(L1.c)).isZero() && L1.b.mul(L2.c).sub(L2.b.mul(L1.c)).isZero();
+      if (p.kind !== (same ? 'infinite' : 'none')) elBad++;
+    }
+  }
+  check(`planElim on ${elN} random systems: y cancels, answer = the exact crossing, or none / infinite when D = 0`, elBad === 0, `${elBad} bad`);
+  const rc = L.planRecip('10/(x+y) + 2/(x-y) = 4', '15/(x+y) - 5/(x-y) = -2'), rc2 = L.planRecip('12/(x+y) + 4/(x-y) = 4', '18/(x+y) - 2/(x-y) = 2');
+  check('1.5 reciprocal: 10u + 2v = 4, 15u − 5v = −2 → ×5, ×2: 80u = 16, u = 1/5, v = 1 → x + y = 5, x − y = 1 → (3, 2); checks 2 + 2 = 4, 3 − 5 = −2',
+    t(rc.u) === '1/5' && t(rc.v) === '1' && t(rc.S) === '5' && t(rc.T) === '1' && P.ptxt(rc.x, rc.y) === '(3, 2)' && 5 * 10 + 2 * 15 === 80 && 5 * 4 + 2 * -2 === 16
+    && /10\/5 \+ 2\/1 = 2 \+ 2 = 4 ✓ and 15\/5 − 5\/1 = 3 − 5 = −2 ✓/.test(rc.steps.at(-1).say), rc.steps.at(-1).say);
+  check('1.5 caption example: 12/(x+y) + 4/(x−y) = 4, 18/(x+y) − 2/(x−y) = 2 → u = 1/6, v = 1/2 → (4, 2)', t(rc2.u) === '1/6' && t(rc2.v) === '1/2' && P.ptxt(rc2.x, rc2.y) === '(4, 2)', rc2.answer);
+  check('1.5 quiz: u = 1/(x + y) = 1/5 → x + y = 5', t(Q.int(1).div(new Q(1n, 5n))) === '5', '5');
+  const tp = L.planTwoPoints('(1, 1)', '(4, 3)');
+  check('1.5 deep dive: A(1, 1), B(4, 3) slope 2/3; slope 5/3 → y = 6 at x = 4, misses by 3; slope −1/3 → y = 0, misses by 3', t(tp.s) === '2/3' && /y = 6 — it misses B by 3/.test(tp.steps[1].say) && /y = 0 — it misses B by 3/.test(tp.steps[2].say), tp.steps.slice(1, 3).map(s => s.say).join(' | '));
+  check('1.5 deep dive: slopes −a/b: x + y = 5 → −1, x − y = 1 → 1 (different, D = −2); a₁/b₁ = a₂/b₂ ⇔ D = 0 on 300 random pairs', (() => {
+    let ok = true;
+    for (let k = 0; k < 300; k++) { const a1 = rint(-5, 5), b1 = rint(1, 5), a2 = rint(-5, 5), b2 = rint(1, 5); if ((a1 * b2 === a2 * b1) !== (a1 / b1 === a2 / b2)) ok = false; }
+    return ok && -1 / 1 === -1 && -1 / -1 === 1;
+  })(), 'ok');
+  check('1.5 code: [[2, 1], [3, 2]] · (x, y) = [7, 12] → (2, 3)', X('2x + y = 7', '3x + 2y = 12') === '(2, 3)', 'ok');
+
+  // ---- drawing: colours exist in both themes; Pythagoras leg letters have room ----
+  const plans = [mp, mb, s1.p, s2.p, s3.p, s4.p, d21, dx2, on1, L.planOnLine(['x + y = 5', 'x - y = 1'], '(4, 1)'), mc, hv, cv1, cv2, L.planSimilar('2', '1'), cs, e1, e2, rc, tp];
+  const keys = new Set(plans.flatMap(p => allPrims(p).map(x => x.c)).filter(Boolean));
+  const pal = th => ({ ...PALETTES[th], ...PLANE_PALETTES[th] });
+  check(`every colour the new modes use exists in the dark and light plane palettes (${[...keys].join(', ')})`, [...keys].every(k => pal('dark')[k] && pal('light')[k]), [...keys].length);
+  const py = P.planPythagoras('3', '4').steps.flatMap(s => s.prims).filter(x => x.k === 'seg' && x.label === 'a' || x.label === 'b');
+  check('lesson 1.2 nit: Pythagoras leg letters a and b sit inside the triangle with a 13 px gap', py.length >= 2 && py.every(x => x.gap === 13 && (x.label === 'a' ? x.lp === 'u' : x.lp === 'l')), py.map(x => `${x.label}:${x.lp}/${x.gap}`).join(' '));
+
+  // ---- friendly errors ----
+  const bad = [() => L.planMapping('1, 2'), () => L.planMapping('(1, 2), (x, 3)'), () => L.planVLine('x = y^3'), () => L.planVLine('x^2 + y^2 = 7'), () => L.planVLine('y = x + y'), () => L.planVLine('z = 2'),
+    () => L.planDiffs('x^2', '0, 1, 3'), () => L.planDiffs('x', '1, 2'), () => L.planDiffs('x^2', '3, 2, 1'), () => L.planOnLine(['2x + 3y'], '(1, 3)'), () => L.planOnLine(['2x + 3y = 12'], '(1 3'),
+    () => L.planMC('abc', '1'), () => L.planMC('9', '1'), () => L.planHV('', '3'), () => L.planConvert('x^2 + y = 3'), () => L.planSimilar('0', '1'), () => L.planSimilar('2/7', '1'),
+    () => L.planCases('x + y = 5', '2x + 2y = 3'), () => L.planElim('x + y', 'x - y = 1'), () => L.planRecip('10/(x+y) + 2/(x-y)', '15/(x+y) = 1'), () => L.planRecip('10/x + 2 = 4', '1/(x+y) = 1'),
+    () => L.planRecip('1/(x+y) + 1/(x-y) = 2', '2/(x+y) + 2/(x-y) = 4'), () => L.planRecip('1/(x+y) = 0', '1/(x-y) = 1'), () => L.planTwoPoints('(1, 1)', '(1, 5)'), () => L.planTwoPoints('(1, 1)', '(30, 5)')];
+  const msgs = bad.map(f => { try { f(); return 'NO ERROR'; } catch (e) { return e.message; } });
+  check(`${bad.length} bad inputs to the new modes → friendly error messages`, msgs.every(m => m !== 'NO ERROR' && m.length > 15 && !/undefined|NaN|TypeError|Cannot read|is not a function/.test(m)), msgs.join(' | '));
+}
+// ===== end lessons 1.3–1.5 audit =====
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -2,7 +2,7 @@
 export default {
   id: 'la-1-3-functions',
   title: 'Functions and graphs',
-  minutes: 18,
+  minutes: 22,
   seo: {
     description: 'Learn what a function is from zero: input and output, f(x) notation, tables of values, graphs of y = f(x), and how to tell linear from non-linear functions.',
     teaches: ['What a function is (input → output)', 'Function notation f(x)', 'Tables of values', 'Graphing y = f(x)', 'Linear and non-linear functions', 'Solving f(x) = k for the input'],
@@ -48,6 +48,16 @@ export default {
     {
       type: 'text',
       html: `
+<p><b>Exactly one output.</b> The word “exactly” matters. Draw every input on the left, every output on the right, and an arrow from each input to its output. That picture is called a <b>mapping diagram</b>. A rule is a function when <b>one</b> arrow leaves every input. Two inputs may point at the same output: for <span class="m">x²</span>, both −2 and 2 go to 4. But one input with two arrows would mean two different answers for the same question, and that is not allowed.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'mapping', pairs: '(-2, 4), (-1, 1), (0, 0), (1, 1), (2, 4)', height: 400, alt: 'A mapping diagram for x²: inputs −2, −1, 0, 1, 2 on the left, outputs 4, 1, 0 on the right; one arrow leaves each input, and −2 and 2 both point at 4.' },
+      caption: 'One arrow per pair. −2 and 2 share the output 4, which is fine: every input still has one arrow. Now add (2, 5) at the end: the input 2 gets a second arrow, and the rule is no longer a function.',
+    },
+    {
+      type: 'text',
+      html: `
 <h2>From a table to a graph</h2>
 <p>Evaluate a function at several inputs and write the results in a <b>table of values</b>. Here is <span class="m">f(x) = x²</span>:</p>
 <table>
@@ -69,6 +79,16 @@ export default {
     {
       type: 'text',
       html: `
+<p><b>The vertical line test.</b> On a graph, all the points with the same input x sit on one vertical line. So you can see “exactly one output” directly: slide a vertical line across the picture. If it never hits the graph more than once, the graph belongs to a function. If some vertical line hits it twice, that input has two outputs, and it is not a function. The curve <span class="m">x = y²</span> (a parabola lying on its side) fails: at x = 4 it has both y = 2 and y = −2, because 2² = 4 and (−2)² = 4.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'vline', eq: 'x = y^2', height: 420, alt: 'The sideways parabola x = y² with a vertical line sliding across: at x = −1 no hit, at x = 0 one hit, at x = 1 two hits (y = 1 and y = −1), at x = 4 two hits (y = 2 and y = −2), so it is not a function.' },
+      caption: 'The vertical line stops at x = −1, 0, 1 and 4. Two hits at x = 1 and x = 4: not a function. Now type y = x^2: every vertical line hits it exactly once. Also try x^2 + y^2 = 25 (a circle) and x = 3.',
+    },
+    {
+      type: 'text',
+      html: `
 <h2>Linear or not?</h2>
 <p>Compare two tables. For <span class="m">f(x) = 2x + 1</span> the outputs at x = 0, 1, 2, 3 are 1, 3, 5, 7: each step of 1 in x adds the <b>same</b> amount, 2. For <span class="m">x²</span> at x = −2, −1, 0, 1, 2 the outputs 4, 1, 0, 1, 4 change by −3, −1, +1, +3: the change itself keeps changing.</p>
 <p>A function whose output changes by the same amount for every step of 1 in x has a straight-line graph. It is called <b>linear</b>, and it can always be written as <span class="m">f(x) = m·x + c</span> — the slope and intercept you will meet in lesson 1.4. Everything else is <b>non-linear</b>, and its graph bends:</p>
@@ -76,6 +96,11 @@ export default {
   <li>linear: <span class="m">3x − 2</span>, <span class="m">x/2 + 1</span>, <span class="m">5 − x</span>, and even <span class="m">5</span> (a flat line);</li>
   <li>non-linear: <span class="m">x²</span>, <span class="m">x³</span>, <span class="m">1/x</span>, <span class="m">√x</span> — x is squared, cubed, in a denominator or under a root.</li>
 </ul>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'diffs', rule: '2x + 1', xs: '0, 1, 2, 3', height: 420, alt: 'For f(x) = 2x + 1 at x = 0, 1, 2, 3: each step of 1 to the right goes up by +2, the same stair every time, so the points lie on a straight line.' },
+      caption: 'Each step of 1 to the right is drawn as a stair: across 1, then up by the change in y. For 2x + 1 every stair is the same, +2, so the points line up. Now type x^2 with the inputs −2, −1, 0, 1, 2: the stairs are −3, −1, +1, +3, and the points bend.',
     },
     {
       type: 'widget', name: 'graph',
@@ -102,6 +127,34 @@ export default {
       html: `
 <p>An AI model <b>is</b> a function. The input is a list of numbers — the pixels of a photo, the size of a flat, the words of a sentence turned into numbers — and the output is a number or a list of numbers, such as a price or the chance that the photo shows a cat.</p>
 <p>The model you will meet in lesson 1.4, <span class="m">price = w·size + b</span>, is a linear function. A neural network chains many functions: a linear step, then a simple non-linear function such as <span class="m">max(0, x)</span> (called <b>ReLU</b>), then another linear step, and so on. The non-linear pieces matter: a chain of only linear functions is still just one linear function, a straight line, however long the chain. You will build such a network in Track 7.</p>`,
+    },
+    {
+      type: 'deepdive',
+      title: 'Why does a chain of linear functions stay linear?',
+      teaser: 'Put one straight-line rule into another and look at what comes out. Optional.',
+      blocks: [
+        {
+          type: 'text',
+          html: `
+<p>Take two linear functions, <span class="m">f(x) = 2x + 1</span> and <span class="m">g(x) = 3x − 2</span>. A chain feeds the output of f into g: first f, then g. Write it out:</p>`,
+        },
+        {
+          type: 'math',
+          formula: 'g(f(x)) = 3·(2x + 1) − 2 = 6x + 3 − 2 = 6x + 1',
+          caption: 'f first, then g: the result is again m·x + c',
+          explain: [
+            ['f(x) = 2x + 1', 'the first step'],
+            ['3·(2x + 1)', 'g multiplies its input by 3 …'],
+            ['− 2', '… and subtracts 2'],
+            ['6x + 1', 'one linear function: slope 6 = 3·2, intercept 1'],
+          ],
+        },
+        {
+          type: 'text',
+          html: `
+<p>Check with a number: f(1) = 3 and g(3) = 7; the single rule gives 6·1 + 1 = 7 ✓. In general, <span class="m">g(f(x)) = p·(m·x + c) + q = (p·m)·x + (p·c + q)</span>: again a number times x plus a number. So however many linear steps you chain, the result is one straight line. A step like <span class="m">max(0, x)</span> breaks this: it is flat for negative x and slanted for positive x, so the chain can bend.</p>`,
+        },
+      ],
     },
     {
       type: 'code',
