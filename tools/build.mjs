@@ -156,17 +156,80 @@ const itemListLD = (name, items) => ({
 });
 
 /* ---------------- layout ---------------- */
-const NAV = [['', 'home', 'Home'], ['course/', 'course', 'Course'], ['practice/', 'practice', 'Practice'], ['playground/', 'playground', 'Playground'], ['llm-xray/', 'xray', 'LLM X-ray'], ['python-sandbox/', 'sandbox', 'Python Sandbox']];
-const BRAND = () => `<img class="mark" src="${href('assets/logo-64.png')}" width="28" height="28" alt=""><span>Martian Academy<small>Learn</small></span>`;
+/* Docs-style shell: top navbar on every page; left course tree (lesson + track pages; a drawer under 900 px that also
+   holds the main links on every page); right "On this page" list on lesson pages (≥ 1200 px). */
+const NAV = [['course/', 'course', 'Course'], ['practice/', 'practice', 'Practice'], ['playground/', 'playground', 'Playground']];
+const TOOL_KEYS = new Set(['xray', 'sandbox', 'tool']);
+const GITHUB = 'https://github.com/martianacademy/learn';
+const BRAND = () => `<img class="mark" src="${href('assets/logo-64.png')}" width="28" height="28" alt=""><span>Martian Academy <b>Learn</b></span>`;
+const ICON_GH = '<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
+const ICON_THEME = '<svg class="i-moon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>';
+/* runs before the first paint (in <head>, before the CSS): applies the saved theme, so a light-theme visitor never sees a dark flash */
+const THEME_BOOT = `<script>try{if(localStorage.getItem('mal-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>`;
 
 function crumbsHTML(items) { // [[name, path]] — all links; the current page is the H1
   return `<nav class="crumbs" aria-label="Breadcrumb">${items.map(([n, p]) => `<a href="${href(p)}">${esc(n)}</a>`).join('<span aria-hidden="true">/</span>')}</nav>`;
 }
 
+function topNavHTML(nav) {
+  const link = ([p, key, label]) => `<a href="${href(p)}"${key === nav ? ' class="active" aria-current="page"' : ''}>${label}</a>`;
+  return `<header class="topnav" id="top-nav">
+  <button type="button" class="menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
+  <a class="brand" href="${href('')}">${BRAND()}</a>
+  <nav class="topnav-links" aria-label="Main">
+    ${NAV.map(link).join('\n    ')}
+    <details class="menu${TOOL_KEYS.has(nav) ? ' active' : ''}"><summary>Tools</summary>
+      <div class="menu-pop">${TP.TOOL_LINKS.filter(t => t.path !== 'glossary/').map(t => `<a href="${href(t.path)}">${esc(t.label)}</a>`).join('')}</div>
+    </details>
+    <a href="${href('glossary/')}"${nav === 'glossary' ? ' class="active" aria-current="page"' : ''}>Glossary</a>
+  </nav>
+  <div class="topnav-end">
+    <a class="prog-link" href="${href('progress/')}" data-prog${nav === 'progress' ? ' aria-current="page"' : ''}>Your progress</a>
+    <button type="button" class="icon-btn" id="theme-btn" aria-label="Switch to light theme" title="Light / dark theme">${ICON_THEME}</button>
+    <a class="icon-btn" href="${GITHUB}" aria-label="Source code on GitHub" title="GitHub" rel="noopener">${ICON_GH}</a>
+  </div>
+</header>`;
+}
+
+/* course tree: every track, its lessons numbered; ready lessons are links, planned ones plain muted text (never links).
+   cur = { lesson, track } ids; the current track starts open, the others closed. Ticks come from js/app.js. */
+function courseTreeHTML(cur) {
+  return `<nav class="ctree" id="course-tree" aria-label="Course">
+  <div class="ctree-head"><a href="${href('course/')}">Course map</a><span class="ctree-prog" data-prog-count></span></div>
+  ${COURSE.tracks.map(t => {
+    const open = t.id === cur.track;
+    const items = t.lessons.map(l => {
+      const inner = `<span class="cn">${esc(l.num)}</span><span class="ct">${esc(l.title)}</span>`;
+      if (l.status !== 'ready') return `<li><span class="cl planned" title="Coming soon">${inner}<span class="soon">soon</span></span></li>`;
+      const here = l.id === cur.lesson;
+      return `<li><a class="cl${here ? ' current' : ''}" href="${href(lessonPath(l))}" data-tree-lesson="${l.id}"${here ? ' aria-current="page"' : ''}>${inner}<span class="tick" aria-hidden="true"></span></a></li>`;
+    }).join('');
+    const trackHere = open && !cur.lesson;
+    return `<details class="ctrack"${open ? ' open' : ''}><summary><a href="${href(trackPath(t))}"${trackHere ? ' aria-current="page" class="current"' : ''}>${t.num}. ${esc(t.title)}</a></summary><ol>${items}</ol></details>`;
+  }).join('\n  ')}
+</nav>`;
+}
+
+/* main links inside the phone drawer (the top navbar hides them under 900 px) */
+const drawerLinksHTML = nav => `<nav class="drawer-links" aria-label="Main (menu)">
+  <a href="${href('')}"${nav === 'home' ? ' aria-current="page"' : ''}>Home</a>
+  ${NAV.map(([p, key, label]) => `<a href="${href(p)}"${key === nav ? ' aria-current="page"' : ''}>${label}</a>`).join('\n  ')}
+  ${TP.TOOL_LINKS.map(t => `<a href="${href(t.path)}">${esc(t.label)}</a>`).join('\n  ')}
+  <a href="${href('progress/')}">Your progress</a>
+</nav>`;
+
+/* "On this page" (lesson pages): entries from M.lessonAnchors */
+const pageTocHTML = toc => `<aside class="pagetoc" id="page-toc" aria-label="On this page"><nav>
+  <div class="pagetoc-h">On this page</div>
+  <ol>${toc.map(o => `<li class="lv${o.level}"><a href="#${o.id}" data-toc="${o.id}">${o.html}</a></li>`).join('')}</ol>
+  <a class="pagetoc-top" href="#main">Back to top</a>
+</nav></aside>`;
+
 function layout(pg) {
-  const { file, urlPath, page, title, description, body, nav = page, noindex = false, jsonld = [], ogType = 'website', css = [] } = pg;
+  const { file, urlPath, page, title, description, body, nav = page, noindex = false, jsonld = [], ogType = 'website', css = [], tree = null, toc = null } = pg;
   const canonical = abs(urlPath);
   const ld = jsonld.map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n');
+  const bodyCls = [tree && 'has-tree', toc?.length && 'has-toc'].filter(Boolean).join(' ');
   const html = `<!doctype html>
 <html lang="en" data-base="${BASE}">
 <head>
@@ -177,7 +240,8 @@ function layout(pg) {
 <link rel="canonical" href="${canonical}">
 <meta name="robots" content="${noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}">
 ${opt.gsc ? `<meta name="google-site-verification" content="${esc(opt.gsc)}">\n` : ''}<meta name="theme-color" content="#0a0b0d">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
+${THEME_BOOT}
 <meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="${SITE_NAME}">
 <meta property="og:title" content="${esc(title)}">
@@ -195,24 +259,19 @@ ${opt.gsc ? `<meta name="google-site-verification" content="${esc(opt.gsc)}">\n`
 <link rel="stylesheet" href="${href('css/app.css')}">
 ${css.map(c => `<link rel="stylesheet" href="${href(c)}">`).join('\n')}${css.length ? '\n' : ''}<script type="module" src="${href('js/app.js')}"></script>
 ${ld}${ld ? '\n' : ''}</head>
-<body data-page="${page}">
+<body data-page="${page}"${bodyCls ? ` class="${bodyCls}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
+${topNavHTML(nav || page)}
 <div class="shell">
-<header class="side" id="site-nav">
-  <a class="brand" href="${href('')}">${BRAND()}</a>
-  <nav class="nav" aria-label="Main">
-    ${NAV.map(([p, key, label]) => `<a href="${href(p)}"${key === nav ? ' class="active" aria-current="page"' : ''}>${label}</a>`).join('\n    ')}
-    <a href="${href('progress/')}" class="nav-sub${nav === 'progress' ? ' active" aria-current="page' : ''}">Your progress</a>
-  </nav>
-  <div class="side-foot" id="side-stats"></div>
-</header>
-<div class="topbar">
-  <a class="brand" href="${href('')}">${BRAND()}</a>
-  <button type="button" class="menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
-</div>
+<aside class="side" id="site-nav" aria-label="Site menu">
+${drawerLinksHTML(nav)}
+${tree ? courseTreeHTML(tree) : ''}
+</aside>
 <main id="main" tabindex="-1">
 ${body}
 </main>
+${toc?.length ? pageTocHTML(toc) : ''}
+</div>
 <footer class="site-foot">
   <div class="foot-cols">
     <div><div class="lbl">Tracks</div><ol>${COURSE.tracks.map(t => `<li><a href="${href(trackPath(t))}">${esc(t.title)}</a></li>`).join('')}</ol></div>
@@ -221,7 +280,6 @@ ${body}
   </div>
   <p class="foot-note">© ${ORG_NAME} · Free, interactive lessons: linear algebra for AI and machine learning, from zero.</p>
 </footer>
-</div>
 </body>
 </html>
 `;
@@ -335,7 +393,7 @@ ${crumbsHTML([['Home', ''], ['Course', 'course/']])}
 </div>`;
   const jsonld = [crumbsLD([['Home', ''], ['Course', 'course/'], [t.title, trackPath(t)]])];
   if (ready.length) jsonld.push(itemListLD(`${t.title} lessons`, ready.map(l => [l.title, lessonPath(l)])));
-  pages.push(layout({ file: `${trackPath(t)}index.html`, urlPath: trackPath(t), page: 'track', nav: 'course', title: t.seoTitle, description: t.seoDescription, body, jsonld, noindex: ready.length === 0 })); // empty track = thin page → keep out of Google until its first lesson is ready
+  pages.push(layout({ file: `${trackPath(t)}index.html`, urlPath: trackPath(t), page: 'track', nav: 'course', tree: { track: t.id }, title: t.seoTitle, description: t.seoDescription, body, jsonld, noindex: ready.length === 0 })); // empty track = thin page → keep out of Google until its first lesson is ready
   lastmod[trackPath(t)] = maxDate(['content/course.js', ...ready.map(l => `content/lessons/${l.id}.js`)]);
 });
 
@@ -361,6 +419,7 @@ for (const l of READY) {
     return { title: g.title, sample: p.prompt, type: p.answerType, file: genFileOK.get(g.id) ? `${g.id}.js` : '' };
   };
   const outline = M.lessonOutline(mod);
+  const anchors = M.lessonAnchors(mod, outline, b => b.title || byId[b.generator]?.title || '');
   const lessonCSS = [mod.blocks.some(b => b.type === 'code') && 'js/code/codecell.css', mod.blocks.some(b => b.type === 'widget') && 'js/widgets/widgets.css'].filter(Boolean);
   const body = `<article class="lesson" data-lesson-id="${l.id}">
 <div class="lesson-progress" aria-hidden="true"><div class="bar"></div></div>
@@ -373,7 +432,7 @@ for (const l of READY) {
   ${outline.length >= 3 ? `<details class="toc"><summary>In this lesson: ${outline.length} parts</summary><ol>${outline.map(o => `<li><a href="#${o.id}">${o.html}</a></li>`).join('')}</ol></details>` : ''}
 </header>
 <div class="lesson-body">
-${M.lessonBlocksHTML(mod, { practice, outline, widgetSrc: name => WIDGET_SRC[name] || null })}
+${M.lessonBlocksHTML(mod, { practice, outline, blockIds: anchors.blockIds, widgetSrc: name => WIDGET_SRC[name] || null })}
 </div>
 <footer class="lesson-foot col">
   <div class="complete-row">
@@ -390,6 +449,7 @@ ${M.lessonBlocksHTML(mod, { practice, outline, widgetSrc: name => WIDGET_SRC[nam
   pages.push(layout({
     file: `${lessonPath(l)}index.html`, urlPath: lessonPath(l), page: 'lesson', nav: 'course', ogType: 'article',
     title: lessonTitle(l, mod), description: desc, body, css: lessonCSS,
+    tree: { track: l.track.id, lesson: l.id }, toc: anchors.toc,
     jsonld: [
       {
         '@context': 'https://schema.org', '@type': 'LearningResource', name: mod.title, description: desc, url: abs(lessonPath(l)),

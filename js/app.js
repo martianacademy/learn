@@ -75,11 +75,17 @@ function markLessonRows() {
   });
 }
 
+/* progress in the navbar ("N lessons done") and the course tree (ticks on finished lessons, "N/M done") */
 function updateSide() {
-  const el = $('#side-stats');
-  if (!el) return;
   const n = progress.doneCount();
-  el.innerHTML = `<a href="${BASE}progress/">${n} lesson${n === 1 ? '' : 's'} done</a><span>${progress.dayStreak()}-day streak</span>`;
+  $$('[data-prog]').forEach(a => { a.textContent = `${n} lesson${n === 1 ? '' : 's'} done`; a.title = `${progress.dayStreak()}-day streak · your progress`; });
+  const links = $$('a[data-tree-lesson]');
+  links.forEach(a => {
+    const done = progress.isLessonDone(a.dataset.treeLesson);
+    a.classList.toggle('done', done);
+    a.title = done ? 'Completed' : '';
+  });
+  $$('[data-prog-count]').forEach(el => { el.textContent = `${n}/${LESSONS.length} done`; });
 }
 
 /* ---------------- pages ---------------- */
@@ -101,6 +107,7 @@ const pages = {
   async lesson() {
     const { hydrateLesson } = await import('./lesson/render.js');
     await hydrateLesson($('article.lesson'));
+    addCopyButtons();
   },
 
   practice() {
@@ -219,6 +226,7 @@ const pages = {
   async sandbox() {
     const [C, { mountCell }] = await Promise.all([import('./code/codecell.js'), import('./lesson/render.js')]);
     $$('[data-code-cell]').forEach(host => mountCell(C, host));
+    addCopyButtons();
   },
 
   progress() {
@@ -299,16 +307,49 @@ function wireGlossaryFilter() {
   if (input.value) apply(); // the browser may restore a typed value on back/forward
 }
 
-/* phone menu: toggle, close with Escape or a tap outside, and keep keyboard focus out of it while closed (CSS hides it) */
-const menuBtn = $('#menu-btn');
-function setMenu(open) {
-  document.body.classList.toggle('nav-open', open);
-  menuBtn.setAttribute('aria-expanded', String(open));
-  menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-  if (open) $('.side .nav a')?.focus();
+/* ---------------- docs shell (every page) ---------------- */
+
+/* theme: dark by default, light saved in localStorage "mal-theme" (applied before first paint by the inline <head> script) */
+function wireTheme() {
+  const btn = $('#theme-btn');
+  if (!btn) return;
+  const meta = $('meta[name="theme-color"]');
+  const sync = () => {
+    const light = document.documentElement.dataset.theme === 'light';
+    btn.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+    btn.setAttribute('aria-pressed', String(light));
+    if (meta) meta.content = light ? '#ffffff' : '#0a0b0d';
+  };
+  btn.addEventListener('click', () => {
+    const light = document.documentElement.dataset.theme !== 'light';
+    if (light) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('mal-theme', light ? 'light' : 'dark'); } catch { /* private mode: theme lasts for this page only */ }
+    sync();
+  });
+  sync();
 }
-if (menuBtn) {
-  menuBtn.setAttribute('aria-controls', 'site-nav');
+
+/* "Tools" menu in the navbar (<details>): close on Escape, on a click outside, or when another menu opens */
+function wireMenus() {
+  const menus = $$('details.menu');
+  document.addEventListener('click', e => menus.forEach(m => { if (m.open && !m.contains(e.target)) m.open = false; }));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    menus.forEach(m => { if (m.open) { m.open = false; $('summary', m).focus(); } });
+  });
+}
+
+/* phone drawer (< 900 px): the left column slides in. Toggle, close with Escape or a tap outside; CSS hides it while closed */
+function wireDrawer() {
+  const menuBtn = $('#menu-btn');
+  if (!menuBtn) return;
+  const setMenu = open => {
+    document.body.classList.toggle('nav-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    if (open) ($('.side a[aria-current="page"]') || $('.side a'))?.focus({ preventScroll: true });
+    if (open) revealCurrent();
+  };
   menuBtn.addEventListener('click', () => setMenu(!document.body.classList.contains('nav-open')));
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && document.body.classList.contains('nav-open')) { setMenu(false); menuBtn.focus(); }
@@ -316,7 +357,109 @@ if (menuBtn) {
   document.addEventListener('click', e => {
     if (document.body.classList.contains('nav-open') && !e.target.closest('.side, #menu-btn')) setMenu(false);
   });
+  matchMedia('(min-width: 900px)').addEventListener('change', e => { if (e.matches) setMenu(false); });
 }
+
+/* scroll the course tree (not the page) so the current lesson is in view */
+function revealCurrent() {
+  const side = $('.side'), cur = $('.ctree .current');
+  if (!side || !cur) return;
+  const s = side.getBoundingClientRect(), c = cur.getBoundingClientRect();
+  if (c.top < s.top + 40 || c.bottom > s.bottom - 40) side.scrollTop += c.top - s.top - side.clientHeight / 3;
+}
+
+/* "On this page" scroll-spy: the active entry is the last section whose top has passed the line under the navbar */
+function wireScrollSpy() {
+  const links = $$('.pagetoc a[data-toc]');
+  if (!links.length) return;
+  const targets = links.map(a => document.getElementById(a.dataset.toc)).filter(Boolean);
+  const byId = new Map(links.map(a => [a.dataset.toc, a]));
+  const nav = $('.topnav');
+  let current = null, queued = false;
+  const update = () => {
+    queued = false;
+    const line = (nav ? nav.offsetHeight : 56) + 24;
+    let hit = null;
+    for (const t of targets) { if (t.getBoundingClientRect().top - line <= 0) hit = t; else break; }
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) hit = targets[targets.length - 1]; // bottom of the page: last entry
+    const a = hit ? byId.get(hit.id) : null;
+    if (a === current) return;
+    current?.classList.remove('active'); current?.removeAttribute('aria-current');
+    current = a;
+    if (a) {
+      a.classList.add('active'); a.setAttribute('aria-current', 'location');
+      const box = a.closest('.pagetoc'), r = a.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - box.clientHeight / 2;
+    }
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  new ResizeObserver(queue).observe(document.body); // widgets / practice mounting change the page height
+  update();
+}
+
+/* "#" permalink after each section heading in the content (h2/h3 with an id; h3s in lesson text get an id from their text) */
+function addPermalinks() {
+  const used = new Set($$('[id]').map(e => e.id));
+  $$('main .blk-text h3:not([id])').forEach(h => {
+    const base = h.textContent.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'section';
+    let id = base, n = 1;
+    while (used.has(id)) id = `${base}-${++n}`;
+    used.add(id); h.id = id;
+  });
+  $$('main :is(h2, h3)[id]').forEach(h => {
+    if ($('.hlink', h) || h.closest('.mal-w, .mal-cc')) return;
+    const a = document.createElement('a');
+    a.className = 'hlink'; a.href = `#${h.id}`; a.textContent = '#';
+    a.setAttribute('aria-label', `Link to this section: ${h.textContent.trim()}`);
+    h.appendChild(a);
+  });
+  // practice / quiz / summary sections have ids (On this page targets): the link goes on their heading
+  $$('main section[id] > .act-head .act-title, main aside[id] > .lbl').forEach(t => {
+    if ($('.hlink', t)) return;
+    const id = t.closest('[id]').id;
+    const a = document.createElement('a');
+    a.className = 'hlink'; a.href = `#${id}`; a.textContent = '#';
+    a.setAttribute('aria-label', `Link to this section: ${t.textContent.trim()}`);
+    t.appendChild(a);
+  });
+}
+
+/* Copy button on Python cells and plain <pre> code blocks that do not have one */
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; btn.classList.add('ok'); }
+  catch { btn.textContent = 'Press Ctrl+C'; }
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('ok'); }, 1600);
+}
+function copyButton(getText, label) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'copy-btn'; b.textContent = 'Copy'; b.setAttribute('aria-label', label);
+  b.addEventListener('click', () => copyText(getText(), b));
+  return b;
+}
+function addCopyButtons() {
+  $$('.mal-cc').forEach(cell => {
+    const head = $('.mal-cc-head', cell);
+    if (!head || $$('button', head).some(b => /^copy/i.test(b.textContent.trim()))) return;
+    const src = () => { const c = $('.mal-cc-code', cell); return c ? (c.value ?? c.textContent) : ''; };
+    head.appendChild(copyButton(src, 'Copy the code'));
+  });
+  $$('main pre').forEach(pre => {
+    if (pre.closest('.mal-cc, .mal-w, .pre-wrap')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'pre-wrap';
+    pre.replaceWith(wrap); wrap.append(pre, copyButton(() => pre.textContent, 'Copy the code'));
+  });
+}
+
+wireTheme();
+wireMenus();
+wireDrawer();
+revealCurrent();
+addPermalinks();
+addCopyButtons();
+wireScrollSpy();
 progress.subscribe(updateSide);
 updateSide();
 Promise.resolve(pages[PAGE]?.()).catch(e => console.error(`page "${PAGE}" failed:`, e));
