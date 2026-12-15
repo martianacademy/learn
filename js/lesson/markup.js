@@ -90,12 +90,15 @@ export const practiceReserve = type => ({ number: 172, text: 172, pair: 200, vec
 /* approximate rendered height of a code cell: header + code lines + status line */
 export const codeReserve = code => 41 + Math.round(String(code).split('\n').length * 20.8) + 26 + 31;
 
-export function codeCellStaticHTML({ code, title = 'Python', check = '', height = 0, autorun = false }) {
+/* optional: lesson code tasks get an "Optional" tag in the header (they never count toward finishing a lesson) */
+export function codeCellStaticHTML({ code, title = 'Python', check = '', height = 0, autorun = false, optional = false }) {
   const reserve = Math.max(codeReserve(code), height ? height + 41 + 26 + 31 : 0);
-  return `<div class="code-host" data-code-cell data-title="${esc(title)}"${check ? ` data-check="${esc(check)}"` : ''}${height ? ` data-height="${height}"` : ''}${autorun ? ' data-autorun' : ''} style="--ch:${reserve}px">
-    <div class="mal-cc cc-static"><div class="mal-cc-head"><span class="mal-cc-title">${esc(title)}</span><span class="mal-cc-tag">Python</span></div>
+  return `<div class="code-host" data-code-cell data-title="${esc(title)}"${check ? ` data-check="${esc(check)}"` : ''}${height ? ` data-height="${height}"` : ''}${autorun ? ' data-autorun' : ''}${optional ? ' data-optional' : ''} style="--ch:${reserve}px">
+    <div class="mal-cc cc-static"><div class="mal-cc-head"><span class="mal-cc-title">${esc(title)}</span><span class="mal-cc-tag">Python</span>${optional ? OPTIONAL_TAG : ''}</div>
     <pre class="mal-cc-code"><code>${esc(code)}</code></pre></div></div>`;
 }
+
+export const OPTIONAL_TAG = '<span class="mal-cc-tag mal-cc-opt" title="A bonus: the lesson is complete without it">Optional</span>';
 
 /* plain text of an HTML fallback (for aria-label) */
 const plainText = html => String(html).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -151,7 +154,8 @@ export function lessonAnchors(lesson, outline = lessonOutline(lesson), practiceT
    opts.practice(block) → { title, sample, type, file } gives the generator title, one sample prompt (HTML), its answer
      type and (optional) the generator's module file name in js/practice/generators/ so the page can import only it.
    opts.widgetSrc(name) → [file, exportName] | null: the module in js/widgets/ that defines the widget (same purpose).
-   opts.outline: lessonOutline(lesson) → the idea headings (<h2> in text blocks) get these ids, for the outline links. */
+   opts.outline: lessonOutline(lesson) → the idea headings (<h2> in text blocks) get these ids, for the outline links.
+   opts.primer: { href, minutes } → every code task gets a "New to Python?" line linking to the Python & NumPy primer. */
 export function lessonBlocksHTML(lesson, opts = {}) {
   let h2 = 0;
   const withIds = html => (opts.outline ? html.replace(/<h2>/g, () => { const o = opts.outline[h2++]; return o ? `<h2 id="${o.id}">` : '<h2>'; }) : html);
@@ -180,8 +184,9 @@ export function lessonBlocksHTML(lesson, opts = {}) {
       case 'note':
         return `<aside class="blk blk-callout note col"${idAttr(i)}><div class="lbl">${esc(b.title || 'Note')}</div><div>${b.html}</div></aside>`;
       case 'code':
-        return `<section class="blk blk-code wide">${b.intro ? `<div class="code-intro">${b.intro}</div>` : ''}
-          ${codeCellStaticHTML({ code: b.code, title: b.title || 'Python', check: b.check || '', height: b.height || 0, autorun: !!b.autorun })}</section>`;
+        return `<section class="blk blk-code wide">${b.intro ? `<div class="code-intro">${b.intro}</div>` : ''}${opts.primer ? `
+          <p class="code-primer">Optional bonus: the lesson is complete without it. New to Python? <a href="${opts.primer.href}">Start with the ${opts.primer.minutes}-minute primer →</a></p>` : ''}
+          ${codeCellStaticHTML({ code: b.code, title: b.title || 'Python', check: b.check || '', height: b.height || 0, autorun: !!b.autorun, optional: true })}</section>`;
       case 'practice': {
         const p = opts.practice ? opts.practice(b) : { title: b.generator, sample: '' };
         const cfg = { generator: b.generator, count: b.count || 5, ...(b.level ? { level: b.level } : {}) };

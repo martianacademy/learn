@@ -6,7 +6,7 @@ export { getRunner } from './runner.js';
 
 const MAX_OUT = 100_000; // characters kept in the output pane
 
-export function mountCodeCell(el, { code = '', title = 'Python', check = '', autorun = false, height, onResult } = {}) {
+export function mountCodeCell(el, { code = '', title = 'Python', check = '', autorun = false, optional = false, height, onResult } = {}) {
   const runner = getRunner();
   const owner = {};
   const original = code;
@@ -16,7 +16,7 @@ export function mountCodeCell(el, { code = '', title = 'Python', check = '', aut
   root.innerHTML = `
     <div class="mal-cc-head">
       <span class="mal-cc-title"></span>
-      <span class="mal-cc-tag">Python</span>
+      <span class="mal-cc-tag">Python</span>${optional ? '\n      <span class="mal-cc-tag mal-cc-opt" title="A bonus: the lesson is complete without it">Optional</span>' : ''}
       <span class="mal-cc-spacer"></span>
       <button type="button" class="mal-cc-btn mal-cc-run" title="Run (Ctrl/Cmd + Enter)">▶ Run</button>
       <button type="button" class="mal-cc-btn mal-cc-stop" title="Stop the running code" disabled>■ Stop</button>
