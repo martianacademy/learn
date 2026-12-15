@@ -165,5 +165,126 @@ function subst(texts) {
   check('light text colours ≥ 4.5:1 on white', r.every(([, v]) => v >= 4.5), r.map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', '));
 }
 
+// ===== plane-steps (lessons 1.2–1.5): planeops.js step plans, every worked-example number in the four lesson texts =====
+// Each expected value below is re-derived by hand from the lesson text (not copied from the widget).
+{
+  const P = await import('../js/widgets/lib/planeops.js');
+  const PP = await import('../js/widgets/lib/plane-palette.js');
+  const q = x => x.toString();
+  const hops = (p, k) => p.steps.flatMap(s => s.prims).filter(x => x.k === 'hop' && x.c === k).length;
+  const lastDot = p => p.steps.flatMap(s => s.prims).filter(x => x.k === 'dot').pop();
+  // 1.2 points: (3, 2) is 3 right then 2 up, quadrant I; (−2, 4) 2 left then 4 up, II; C, D from the quadrant table
+  let p = P.planPoint('(3, 2)');
+  check('1.2 (3, 2): 3 steps right, 2 up → quadrant I', hops(p, 'hop') === 3 && hops(p, 'amber') === 2 && p.quadrant === 1 && lastDot(p).p.join() === '3,2'
+    && p.steps[2].prims[0].b.join() === '3,0', p.summary);
+  p = P.planPoint('(−2, 4)');
+  check('1.2 (−2, 4): 2 steps left, 4 up → quadrant II', hops(p, 'hop') === 2 && hops(p, 'amber') === 4 && p.quadrant === 2 && p.steps[0].prims[0].b.join() === '-1,0', p.summary);
+  const quads = ['(-3, -1)', '(2, -3)', '(-3, -4)'].map(s => P.planPoint(s).quadrant).join();
+  check('1.2 C(−3, −1) III, D(2, −3) IV, quiz (−3, −4) III', quads === '3,4,3', quads);
+  check('1.2 (0, −4) and (5, 0) lie on an axis (no quadrant)', P.planPoint('(0, -4)').quadrant === 0 && P.planPoint('(5, 0)').quadrant === 0 && /on the y-axis/.test(P.planPoint('(0, -4)').lines.map(l => l.t).join()), P.planPoint('(0,-4)').answer);
+  check('1.2 quiz (−2, 5): 2 left, then 5 up', P.planPoint('(-2, 5)').summary === '2 steps left, 5 steps up → lands on (−2, 5)', P.planPoint('(-2, 5)').summary);
+  // 1.2 distance A(1, 1) → B(4, 5): across 3, up 4, corner (4, 1), d² = 9 + 16 = 25, d = 5
+  p = P.planDistance('(1, 1)', '(4, 5)');
+  const corner = p.steps.flatMap(s => s.prims).find(x => x.k === 'right');
+  check('1.2 distance (1, 1)→(4, 5) = 5 (3 across, 4 up, corner (4, 1))', q(p.across) === '3' && q(p.up) === '4' && q(p.d2) === '25' && p.d.exact && q(p.d.exact) === '5'
+    && hops(p, 'hop') === 3 && hops(p, 'amber') === 4 && corner.p.join() === '4,1' && p.lines.some(l => l.t === 'd² = across² + up² = 3² + 4² = 9 + 16 = 25'), p.answer);
+  p = P.planDistance('(2, 1)', '(2, 7)');
+  check('1.2 quiz distance (2, 1)→(2, 7) = 6 (√36, not 36)', q(p.across) === '0' && q(p.d2) === '36' && q(p.d.exact) === '6', p.answer);
+  p = P.planDistance('(-2, 3)', '(-2, -1)');
+  check('1.2 code: distance((−2, 3), (−2, −1)) = 4 (straight down)', q(p.d.exact) === '4' && q(p.up) === '−4', p.answer);
+  p = P.planDistance('(0, 0)', '(1, 1)');
+  check('1.2 code: distance((0, 0), (1, 1)) = √2 ≈ 1.414', !p.d.exact && p.d.text === '√2' && p.answer === 'd = √2 ≈ 1.414' && close(p.d.approx, Math.SQRT2), p.answer);
+  p = P.planDistance('(0, 0)', '(2, 3)');
+  check('√13 stays exact: d = √13 ≈ 3.606 (practice hint "sqrt(13)")', p.answer === 'd = √13 ≈ 3.606' && q(p.d2) === '13', p.answer);
+  const s8 = P.sqrtQ(8), s134 = P.sqrtQ('13/4'), s254 = P.sqrtQ('25/4');
+  check('sqrtQ: √8 = 2√2, √(13/4) = √13/2, √(25/4) = 5/2', s8.text === '2√2' && s134.text === '√13/2' && q(s254.exact) === '5/2', `${s8.text}, ${s134.text}, ${s254.text}`);
+  // 1.2 midpoint (1, 2), (5, 8) → (3, 5); quiz (−4, 0), (4, 0) → (0, 0)
+  p = P.planMidpoint('(1, 2)', '(5, 8)');
+  check('1.2 midpoint (1, 2), (5, 8) = (3, 5): half of 4 across, half of 6 up', q(p.mx) === '3' && q(p.my) === '5' && p.lines.some(l => l.t.includes('(1 + 5)/2 = 3')) && p.lines.some(l => l.t.includes('(2 + 8)/2 = 5')), p.answer);
+  p = P.planMidpoint('(-4, 0)', '(4, 0)');
+  check('1.2 quiz midpoint (−4, 0), (4, 0) = (0, 0)', q(p.mx) === '0' && q(p.my) === '0', p.answer);
+  check('midpoint with fractions: (1, 1), (2, 4) → (1.5, 2.5)', P.planMidpoint('(1, 1)', '(2, 4)').answer === 'M = (1.5, 2.5)', P.planMidpoint('(1, 1)', '(2, 4)').answer);
+
+  // 1.3 function machine: taxi f(x) = 2x + 3 → f(5) = 13, f(−4) = −5 (multiply first, then add)
+  p = P.planMachine('2x + 3', '5, -4');
+  const ops = r => P.machineOps(P.parseRule(r[0]), r[1]).ops.map(o => o.t).join(' | ');
+  check('1.3 f(x) = 2x + 3: f(5) = 13, f(−4) = −5', p.rows.map(r => `${r.x}:${r.y}`).join() === '5:13,−4:−5' && ops(['2x + 3', 5]) === '2·5 = 10 | 10 + 3 = 13' && ops(['2x+3', -4]) === '2·(−4) = −8 | −8 + 3 = −5', p.answer);
+  check('1.3 g(x) = x² + 1: g(−3) = 10, power first: (−3)² = 9', ops(['x^2 + 1', -3]) === '(−3)² = 9 | 9 + 1 = 10' && q(P.evalRule(P.parseRule('x² + 1'), -3)) === '10', ops(['x^2 + 1', -3]));
+  p = P.planMachine('x^2', '-2, -1, 0, 1, 2');
+  check('1.3 table of x²: (−2, 4) (−1, 1) (0, 0) (1, 1) (2, 4), then the curve', p.rows.map(r => `(${r.x}, ${r.y})`).join(' ') === '(−2, 4) (−1, 1) (0, 0) (1, 1) (2, 4)'
+    && p.steps[p.steps.length - 1].prims[0].k === 'curve' && p.rows.every((r, i) => i === 0 || r.at > p.rows[i - 1].at), p.answer);
+  check('1.3 (3, 9) is on y = x² (the caption\'s extra point)', q(P.evalRule(P.parseRule('x^2'), 3)) === '9', 'f(3) = 9');
+  const t21 = [0, 1, 2, 3].map(x => q(P.evalRule(P.parseRule('2x + 1'), x))).join();
+  check('1.3 f(x) = 2x + 1 at 0, 1, 2, 3 → 1, 3, 5, 7 (equal steps of 2)', t21 === '1,3,5,7', t21);
+  check('1.3 quiz f(x) = x² − 1: f(−3) = 8 (not −10)', ops(['x^2 - 1', -3]) === '(−3)² = 9 | 9 − 1 = 8', ops(['x^2 - 1', -3]));
+  const t25 = [0, 1, 2, 3].map(x => q(P.evalRule(P.parseRule('-2x + 5'), x))).join();
+  check('1.3 quiz 5, 3, 1, −1 is f(x) = −2x + 5', t25 === '5,3,1,−1', t25);
+  check('1.3 code f(x) = 3x − 2: f(0) = −2, f(−1) = −5, f(4) = 10', [0, -1, 4].map(x => q(P.evalRule(P.parseRule('3x - 2'), x))).join() === '−2,−5,10', 'ok');
+  // 1.3 going backwards: 3x − 2 = 13 → 3x = 15 → x = 5
+  p = P.planUndo('3x - 2', '13');
+  check('1.3 backwards: 3x − 2 = 13 → 3x = 15 → x = 5, check f(5) = 13', q(p.x) === '5' && p.lines.some(l => l.t === '3x − 2 = 13 → 3x = 15') && p.lines.some(l => l.t === 'Check: f(5) = 3·5 − 2 = 13 ✓'), p.answer);
+  let msg = ''; try { P.planUndo('x^2', '4'); } catch (e) { msg = e.message; }
+  check('backwards is refused for x² (not a straight line)', /straight-line/.test(msg), msg);
+
+  // 1.4 table of y = 2x + 1 and the slope example (1, 3) → (3, 7): run 2, rise 4, slope 2
+  p = P.planLine('2', '1');
+  check('1.4 y = 2x + 1: (0, 1) then 1 right 2 up → (1, 3), (2, 5), (3, 7); back to (−1, −1)', p.points.map(([x, y]) => `(${x}, ${y})`).join(' ') === '(−1, −1) (0, 1) (1, 3) (2, 5) (3, 7)'
+    && p.answer === 'y = 2x + 1', p.points.map(([x, y]) => `(${x}, ${y})`).join(' '));
+  p = P.planSlope('(1, 3)', '(3, 7)');
+  check('1.4 slope (1, 3)→(3, 7): run 2, rise 4, 4/2 = 2; small stairs 1 right 2 up', q(p.run) === '2' && q(p.rise) === '4' && q(p.slope) === '2' && hops(p, 'hop') === 2 && hops(p, 'amber') === 4
+    && p.lines.some(l => l.t.startsWith('Same slope in small stairs: 1 right, 2 up')), p.answer);
+  p = P.planSlope('(0, 2)', '(4, 0)');
+  check('1.4 quiz (0, 2)→(4, 0): slope −2/4 = −1/2 (2 right, 1 down)', q(p.slope) === '−1/2' && p.lines.some(l => l.t.includes('2 right, 1 down')), p.answer);
+  p = P.planSlope('(1, 4)', '(5, 4)');
+  check('1.4 flat line (y = 4): slope 0', q(p.slope) === '0' && /flat/.test(p.lines.map(l => l.t).join()), p.answer);
+  p = P.planSlope('(2, 1)', '(2, 5)');
+  check('vertical line: run 0 → no slope (no division by 0)', p.slope === null && p.answer === 'no slope (vertical line)', p.answer);
+  p = P.planLine('-3', '5');
+  check('1.4 y = −3x + 5: start (0, 5), 1 right 3 down → (1, 2)', p.points[2].map(q).join() === '1,2' && p.points[1].map(q).join() === '0,5' && p.answer === 'y = −3x + 5', p.answer);
+  p = P.planLine('-2/3', '4');
+  check('1.4 y = −(2/3)x + 4: 3 right, 2 down → (3, 2), (6, 0)', p.points.slice(2).map(([x, y]) => `(${x}, ${y})`).join(' ') === '(3, 2) (6, 0)' && p.answer === 'y = −(2/3)x + 4', p.answer);
+  // 1.4 intercepts of 2x + 3y = 12: (6, 0) and (0, 4); slope −2/3; point checks (3, 2) yes, (1, 3) no (11)
+  p = P.planIntercepts('2x + 3y = 12');
+  check('1.4 2x + 3y = 12: x-intercept (6, 0), y-intercept (0, 4), slope −2/3', q(p.xInt) === '6' && q(p.yInt) === '4' && q(p.slope) === '−2/3'
+    && p.lines.some(l => l.t === 'Solve for y: 3y = 12 − 2x → y = −(2/3)x + 4, slope −2/3.'), p.answer);
+  const L = P.parseLinear('2x + 3y = 12'), on = (x, y) => q(L.a.mul(P.parsePair(`(${x}, ${y})`)[0]).add(L.b.mul(P.parsePair(`(${x}, ${y})`)[1])));
+  check('1.4 (3, 2) is on 2x + 3y = 12 (12); (1, 3) is not (11)', on(3, 2) === '12' && on(1, 3) === '11', `${on(3, 2)}, ${on(1, 3)}`);
+  const L8 = P.parseLinear('x + 2y = 8'), on8 = ['(3, 2)', '(2, 3)', '(4, 3)', '(8, 1)'].map(s => { const [x, y] = P.parsePair(s); return q(L8.a.mul(x).add(L8.b.mul(y))); }).join();
+  check('1.4 quiz x + 2y = 8: only (2, 3) gives 8 (7, 8, 10, 10)', on8 === '7,8,10,10', on8);
+  p = P.planIntercepts('x + 2y = 8');
+  check('caption: x + 2y = 8 meets the axes at (8, 0) and (0, 4)', q(p.xInt) === '8' && q(p.yInt) === '4', p.answer);
+  check('1.4 code: line through (0, 4) and (2, 0) is y = −2x + 4', q(P.planSlope('(0, 4)', '(2, 0)').slope) === '−2' && P.planLine('-2', '4').points[2].map(q).join() === '1,2', P.planLine('-2', '4').answer);
+  p = P.planIntercepts('x - y = 0');
+  check('c = 0: both intercepts (0, 0), a second point is added', q(p.xInt) === '0' && q(p.yInt) === '0' && p.steps.length === 4, p.lines.map(l => l.t).slice(3, 4).join());
+
+  // 1.5 substitution: y = 2x − 1 and x + y = 8 → x + (2x − 1) = 8 → 3x − 1 = 8 → 3x = 9 → x = 3, y = 5
+  p = P.planSubst('y = 2x - 1', 'x + y = 8');
+  const T = p.lines.map(l => l.t);
+  check('1.5 substitution → (3, 5) with the lesson\'s steps', q(p.x) === '3' && q(p.y) === '5' && T.includes('Substitute: x + (2x − 1) = 8') && T.includes('Collect: 3x − 1 = 8') && T.includes('3x = 9')
+    && T.includes('y = 2·3 − 1 = 5') && T.some(t => t.startsWith('Check: 5 = 2·3 − 1 ✓ and 3 + 5 = 8 ✓')), p.answer);
+  p = P.planSubst('2x + y = 7', '3x + 2y = 12');
+  check('1.5 rearrange 2x + y = 7 → y = 7 − 2x; with 3x + 2y = 12 → (2, 3)', q(p.x) === '2' && q(p.y) === '3' && p.lines.some(l => l.t === 'Rearrange equation 1: y = −2x + 7'), p.answer);
+  p = P.planSubst('x + y = 5', 'x - y = 1');
+  check('1.5 apples x + y = 5, x − y = 1 → (3, 2)', q(p.x) === '3' && q(p.y) === '2', p.answer);
+  check('1.5 x − y = 3 moves the crossing to (4, 1)', P.planSubst('x + y = 5', 'x - y = 3').answer === '(x, y) = (4, 1)', P.planSubst('x + y = 5', 'x - y = 3').answer);
+  check('1.5 x + y = 5 with x + y = 8: no solution; with 2x + 2y = 10: infinitely many', P.planSubst('x + y = 5', 'x + y = 8').kind === 'none' && P.planSubst('x + y = 5', '2x + 2y = 10').kind === 'infinite', 'none / infinite');
+  check('1.5 elimination examples by substitution: (4, 2) and the AI fit w = 2, b = 1', P.planSubst('x - 2y = 0', '3x + 2y = 16').answer === '(x, y) = (4, 2)'
+    && P.planSubst('y + x = 3', 'y + 2x = 5').answer === '(x, y) = (2, 1)', 'x↔w, y↔b');
+
+  // bad input gives friendly messages, not crashes
+  const bad = [() => P.planPoint('(3 2'), () => P.planPoint('(30, 1)'), () => P.planDistance('(1, 1)', '(1, 1)'), () => P.planMachine('2(x + 3)', '1'),
+    () => P.planMachine('x^2', 'a'), () => P.planLine('abc', '1'), () => P.planIntercepts('x^2 + y = 3'), () => P.planSubst('x = 3', 'x + y = 1')];
+  const msgs = bad.map(f => { try { f(); return 'NO ERROR'; } catch (e) { return e.message; } });
+  check('8 bad inputs → 8 friendly error messages', msgs.every(m => m !== 'NO ERROR' && m.length > 15 && !/undefined|NaN|TypeError|Cannot read/.test(m)), msgs.join(' | '));
+
+  // plane palette: same rules as theme.js (dark = graph widget colours, light text ≥ 4.5:1 on white)
+  const lum = hex => { const n = parseInt(hex.slice(1), 16); return [16, 8, 0].map(s => ((n >> s) & 255) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0); };
+  const r = ['axisName', 'muted', 'line1', 'line2', 'tableHead'].map(k => [k, 1.05 / (lum(PP.PLANE_PALETTES.light[k]) + 0.05)]);
+  const D = PP.PLANE_PALETTES.dark;
+  check('plane palette: dark = graph colours, light text ≥ 4.5:1', D.gridMinor === '#14171c' && D.gridMajor === '#1f232b' && D.line1 === '#a78bfa' && D.line2 === '#f472b6'
+    && Object.keys(PP.PLANE_PALETTES.light).join() === Object.keys(D).join() && r.every(([, v]) => v >= 4.5), r.map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', '));
+}
+// ===== end plane-steps =====
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

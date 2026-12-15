@@ -79,7 +79,7 @@ function widgetFallback(name, cfg = {}) {
 
 /* widgets that follow the site theme (light canvas in the light theme). Their host gets data-themed, which exempts it
    from the dark "island" tokens in css/app.css; the widget picks canvas colours with js/widgets/lib/theme.js. */
-export const THEMED_WIDGETS = new Set(['numberline', 'numberline-ops']);
+export const THEMED_WIDGETS = new Set(['numberline', 'numberline-ops', 'plane-steps']);
 /* approximate rendered height of a widget at ≥ 900 px wide (reserved before mounting, to avoid layout shift;
    css/app.css adds the stacked controls on narrower screens) */
 export const widgetReserve = (name, cfg = {}) => (Number(cfg.height) > 0 ? Number(cfg.height) : name === 'playground' ? 640 : 420) + 2;

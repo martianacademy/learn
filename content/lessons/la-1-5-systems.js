@@ -77,6 +77,11 @@ export default {
 </ol>
 <p>If no equation is solved for x or y yet, rearrange one first. For <span class="m">2x + y = 7</span>, move 2x to the other side: <span class="m">y = 7 − 2x</span>.</p>`,
     },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'subst', eq1: 'y = 2x - 1', eq2: 'x + y = 8', height: 420, alt: 'Substitution for y = 2x − 1 and x + y = 8: x + (2x − 1) = 8 gives 3x = 9 and x = 3; then y = 2·3 − 1 = 5, the point (3, 5) where the two lines cross.' },
+      caption: 'Equation 1 says what y is, so put it into equation 2 and solve for x. Then go up to the crossing point (3, 5). Try 2x + y = 7 with 3x + 2y = 12: the first step rearranges it to y = −2x + 7.',
+    },
     { type: 'practice', generator: 'substitution-solve', count: 3 },
     {
       type: 'text',

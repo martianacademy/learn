@@ -3,5 +3,6 @@
    A widget class: constructor(root, config), destroy(), state() — see graph.js / base.js. Names must be unique site-wide. */
 import { NumberLineWidget } from '../numberline.js';
 import { NumberLineOpsWidget } from '../numberline-ops.js';
+import { PlaneStepsWidget } from '../plane-steps.js';
 
-export default { numberline: NumberLineWidget, 'numberline-ops': NumberLineOpsWidget };
+export default { numberline: NumberLineWidget, 'numberline-ops': NumberLineOpsWidget, 'plane-steps': PlaneStepsWidget };
