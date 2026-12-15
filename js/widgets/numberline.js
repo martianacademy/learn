@@ -156,6 +156,8 @@ export class NumberLineWidget extends Base {
       c.beginPath(); c.moveTo(sa, yb + 6); c.lineTo(sa, yb); c.lineTo(sb, yb); c.lineTo(sb, yb + 6); c.stroke(); c.restore();
       this.label(`distance ${num(Math.abs(this.v.a - this.v.b))}`, (sa + sb) / 2, yb - 10, P.bracket);
     }
+    // which one is bigger, written at the top: the bigger number is the one further right
+    this.relation();
     // points (b first so a is on top when they coincide)
     for (const k of ['b', 'a']) {
       const sx = this.toS(this.v[k]);
@@ -165,6 +167,18 @@ export class NumberLineWidget extends Base {
     const close = Math.abs(sa - sb) < 90;
     this.label(`a = ${num(this.v.a)}`, sa, y0 + 36, P.a);
     this.label(`b = ${num(this.v.b)}`, sb, y0 + (close ? 54 : 36), P.b);
+  }
+  /* "−7 < −2" (each number in its point's colour) and why, in words */
+  relation() {
+    const c = this.ctx, P = this.pal, { a, b } = this.v, rel = a < b ? '<' : a > b ? '>' : '=';
+    const parts = [[num(a), P.a], [` ${rel} `, P.text], [num(b), P.b]];
+    c.save(); c.font = `bold 15px ${MONO}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+    let x = 12;
+    for (const [t, col] of parts) { c.fillStyle = col; c.fillText(t, x, 18); x += c.measureText(t).width; }
+    c.font = `12px ${MONO}`; c.fillStyle = P.moving;
+    const why = rel === '=' ? 'the same point' : `${num(rel === '<' ? b : a)} is further right, so it is bigger`;
+    c.fillText(why, 12, 40, this.W - 24);
+    c.restore();
   }
   label(t, sx, sy, color) {
     const c = this.ctx;

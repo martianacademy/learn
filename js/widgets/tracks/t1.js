@@ -4,5 +4,6 @@
 import { NumberLineWidget } from '../numberline.js';
 import { NumberLineOpsWidget } from '../numberline-ops.js';
 import { PlaneStepsWidget } from '../plane-steps.js';
+import { NumLineStepsWidget } from '../numline-steps.js';
 
-export default { numberline: NumberLineWidget, 'numberline-ops': NumberLineOpsWidget, 'plane-steps': PlaneStepsWidget };
+export default { numberline: NumberLineWidget, 'numberline-ops': NumberLineOpsWidget, 'plane-steps': PlaneStepsWidget, 'numline-steps': NumLineStepsWidget };
