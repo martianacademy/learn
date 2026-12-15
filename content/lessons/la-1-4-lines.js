@@ -2,7 +2,7 @@
 export default {
   id: 'la-1-4-lines',
   title: 'Linear equations and lines',
-  minutes: 20,
+  minutes: 23,
   /* search engines: <meta name="description"> (120–160 chars, plain text) and JSON-LD "teaches" */
   seo: {
     description: 'Learn linear equations and lines from zero: slope, y = mx + c, standard form, x- and y-intercepts and points on a line, with an interactive graph.',
@@ -69,6 +69,11 @@ export default {
 </ul>
 <p>A bigger number (ignoring the sign) means a steeper line: slope 5 is steeper than slope 1.</p>`,
     },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'slope', a: '(1, 3)', b: '(3, 7)', height: 420, alt: 'From P₁(1, 3): run 2 numbered steps right, then rise 4 steps up to P₂(3, 7); slope = 4/2 = 2, shown again as small stairs of 1 right, 2 up along the line.' },
+      caption: 'Run 2 steps right, then rise 4 steps up: slope 4/2 = 2. The last step shows the same slope as smaller stairs, 1 right and 2 up. Try (0, 2) and (4, 0) for a negative slope, and (1, 4) and (5, 4) for slope 0.',
+    },
     { type: 'practice', generator: 'line-slope', count: 4, intro: 'Find the slope from two points. Fractions like 3/4 and negative numbers are fine.' },
     {
       type: 'text',
@@ -90,7 +95,16 @@ export default {
       type: 'text',
       html: `
 <p>So in <span class="m">y = 2x + 1</span> the slope is 2 and the line crosses the y-axis at 1 — exactly what the table showed: the point (0, 1) is on it.</p>
-<p>In <span class="m">y = −3x + 5</span> the slope is −3 (down 3 for every 1 to the right) and the y-intercept is 5.</p>
+<p>In <span class="m">y = −3x + 5</span> the slope is −3 (down 3 for every 1 to the right) and the y-intercept is 5.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'line', m: '2', c: '1', height: 420, alt: 'Drawing y = 2x + 1: start at (0, 1) on the y-axis, repeat 1 right and 2 up to (1, 3), (2, 5), (3, 7), go back to (−1, −1), then join the points into the line.' },
+      caption: 'Start at c = 1 on the y-axis, then repeat “1 right, 2 up”. Try m = −3 and c = 5, then m = −2/3 and c = 4 (3 right, 2 down).',
+    },
+    {
+      type: 'text',
+      html: `
 <h2>Standard form and intercepts</h2>
 <p>Lines are also written as <span class="m">a·x + b·y = c</span>, for example <span class="m">2x + 3y = 12</span>. This is called <b>standard form</b>. It is the form you will use for systems of equations and matrices later.</p>
 <p>Two points on such a line are very easy to find:</p>
@@ -99,6 +113,11 @@ export default {
   <li><b>y-intercept</b> (where the line crosses the y-axis): there x = 0, so 3y = 12 and y = <b>4</b>. The point is (0, 4).</li>
 </ul>
 <p>To get the slope, solve for y: 3y = 12 − 2x, so <span class="m">y = −(2/3)x + 4</span>. The slope is −2/3 and the y-intercept is 4 — the same 4 we just found.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'intercepts', eq: '2x + 3y = 12', height: 400, alt: 'The intercepts of 2x + 3y = 12: setting y = 0 gives (6, 0), setting x = 0 gives (0, 4), and the two points fix the line.' },
+      caption: 'Step 1 sets y = 0 and finds (6, 0). Step 2 sets x = 0 and finds (0, 4). Then the two points fix the line. Try x + 2y = 8.',
     },
     {
       type: 'widget', name: 'graph',

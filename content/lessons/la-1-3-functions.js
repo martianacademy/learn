@@ -2,7 +2,7 @@
 export default {
   id: 'la-1-3-functions',
   title: 'Functions and graphs',
-  minutes: 15,
+  minutes: 18,
   seo: {
     description: 'Learn what a function is from zero: input and output, f(x) notation, tables of values, graphs of y = f(x), and how to tell linear from non-linear functions.',
     teaches: ['What a function is (input → output)', 'Function notation f(x)', 'Tables of values', 'Graphing y = f(x)', 'Linear and non-linear functions', 'Solving f(x) = k for the input'],
@@ -39,6 +39,11 @@ export default {
 <p>To <b>evaluate</b> a function, replace x by the number everywhere and work it out: <span class="m">f(5) = 2·5 + 3 = 13</span> and <span class="m">f(−4) = 2·(−4) + 3 = −8 + 3 = −5</span>. The brackets in f(5) do not mean multiplication here; they hold the input.</p>
 <p>Careful with powers of negative numbers. For <span class="m">g(x) = x² + 1</span>, <span class="m">g(−3) = (−3)² + 1 = 9 + 1 = 10</span>, because <span class="m">(−3)·(−3) = 9</span> (lesson 1.1: same signs give +).</p>`,
     },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'machine', rule: '2x + 3', xs: '5, -4', height: 400, alt: 'A function machine for f(x) = 2x + 3: the input 5 is multiplied by 2 and then 3 is added, giving 13; the input −4 gives −5. Each pair becomes a point on the plane.' },
+      caption: 'Each input goes through the rule one step at a time: multiply first, then add. Each answer becomes a point (x, y). Now type x^2 + 1 as the rule and −3 as the input.',
+    },
     { type: 'practice', generator: 'function-eval', count: 4, intro: 'Put the number in place of x. Powers first, then multiply, then add.' },
     {
       type: 'text',
@@ -50,6 +55,11 @@ export default {
   <tbody><tr><td>f(x) = x²</td><td>4</td><td>1</td><td>0</td><td>1</td><td>4</td></tr></tbody>
 </table>
 <p>Each column is a point <span class="m">(x, f(x))</span> on the coordinate plane from lesson 1.2: (−2, 4), (−1, 1), (0, 0), (1, 1), (2, 4). Fill in every x in between and the points join into a smooth curve. That curve is the <b>graph</b> of the function, and we label it <span class="m">y = f(x)</span>: the height y of each point is the output.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'machine', rule: 'x^2', xs: '-2, -1, 0, 1, 2', height: 480, alt: 'The table of f(x) = x² is filled one input at a time; each pair drops onto the plane as a point, and the five points join into the curve y = x².' },
+      caption: 'The table fills in one input at a time, and each pair (x, f(x)) drops onto the plane as a point. The last step joins the points into the curve y = x².',
     },
     {
       type: 'widget', name: 'graph',
@@ -80,6 +90,11 @@ export default {
 <p>Sometimes you know the output and want the input. For <span class="m">f(x) = 3x − 2</span>, which x gives <span class="m">f(x) = 13</span>? Write the rule equal to 13 and undo the steps in reverse order:</p>
 <p class="m">3x − 2 = 13 → 3x = 15 → x = 5</p>
 <p>Check: <span class="m">f(5) = 3·5 − 2 = 13</span>. This kind of “solve for the unknown” is what lesson 1.5 does with two equations at once.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'undo', rule: '3x - 2', y: '13', height: 400, alt: 'Going backwards for f(x) = 3x − 2 and the output 13: add 2 to get 15, divide by 3 to get x = 5; on the graph, go across from 13 to the line and down to x = 5.' },
+      caption: 'Start at the output 13 and undo the steps in reverse: add 2, then divide by 3. On the graph: go across from 13 to the line, then down to x = 5.',
     },
     { type: 'practice', generator: 'function-eval', count: 3, level: 3, title: 'Find the input', intro: 'Set the rule equal to the output, then undo the steps: remove the added number first, then divide.' },
     {

@@ -2,7 +2,7 @@
 export default {
   id: 'la-1-2-coordinates',
   title: 'The coordinate plane: points (x, y)',
-  minutes: 12,
+  minutes: 15,
   seo: {
     description: 'Learn the coordinate plane from zero: axes, origin, quadrants, plotting points (x, y), the distance formula and the midpoint, with an interactive graph.',
     teaches: ['The x-axis, y-axis and origin', 'Plotting and reading points (x, y)', 'The four quadrants', 'Distance between two points (Pythagoras)', 'The midpoint of a segment'],
@@ -27,6 +27,11 @@ export default {
 </ul>
 <p>The flat surface around them is the <b>coordinate plane</b>. Every point on it has an address of two numbers, its <b>coordinates</b>, written <span class="m">(x, y)</span>. The order matters: <b>x first</b> (left or right), <b>y second</b> (down or up). A city map with a grid of streets works the same way.</p>
 <p><b>Example.</b> To plot <span class="m">(3, 2)</span>, start at the origin, go 3 steps right, then 2 steps up. To plot <span class="m">(−2, 4)</span>, go 2 steps <em>left</em>, then 4 up. Note that <span class="m">(3, 2)</span> and <span class="m">(2, 3)</span> are different points.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'point', p: '(3, 2)', height: 400, alt: 'A coordinate plane that walks to a point step by step: for (3, 2) it takes 3 numbered steps right from the origin, then 2 steps up, and lands in quadrant I.' },
+      caption: 'Press Play: 3 steps right along the x-axis, then 2 steps up. Then type (−2, 4), (−3, −1) or (2, −3) and see which quadrant each point lands in.',
     },
     {
       type: 'widget', name: 'graph',
@@ -69,6 +74,11 @@ export default {
       ],
     },
     {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'distance', a: '(1, 1)', b: '(4, 5)', height: 400, alt: 'The walk from A(1, 1) to B(4, 5): 3 numbered steps across, 4 steps up, then the slanted side of the right triangle, d = √25 = 5.' },
+      caption: 'Watch the walk from A to B: 3 steps across, 4 steps up, then the slanted side. Then try A = (0, 0) and B = (2, 3): the distance is √13, about 3.606.',
+    },
+    {
       type: 'widget', name: 'graph',
       config: { items: ['A = (1, 1)', 'B = (4, 5)', 'C = (4, 1)'], editable: true, showSystem: false, height: 360, alt: 'Points A(1, 1), B(4, 5) and the corner C(4, 1) of the right-angled triangle used to find the distance AB = 5.' },
       caption: 'A, B and the corner C of the right triangle. AC is 3 across, CB is 4 up, so AB is 5. Move B (edit its numbers in the list) and work out the new distance.',
@@ -90,6 +100,11 @@ export default {
         ['(x₁ + x₂)/2', 'the average of the two x values'],
         ['(y₁ + y₂)/2', 'the average of the two y values'],
       ],
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'midpoint', a: '(1, 2)', b: '(5, 8)', height: 400, alt: 'The midpoint of (1, 2) and (5, 8): go half of the 4 across and half of the 6 up, and land on M(3, 5).' },
+      caption: 'Go half the way across, then half the way up, and you land on M = (3, 5). The last step shows the same moves again reach B. Try (−4, 0) and (4, 0).',
     },
     { type: 'practice', generator: 'point-midpoint', count: 3 },
     {
