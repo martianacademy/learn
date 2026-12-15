@@ -398,5 +398,116 @@ function subst(texts) {
 }
 // ===== end lesson 1.2 visuals =====
 
+// ===== lesson 1.1 audit: compare, equivalent fractions, decimal zoom, MAE (numsteps.js); |a − b| steps and the sign pattern (numops.js) =====
+{
+  const NS = await import('../js/widgets/lib/numsteps.js');
+  const NO = await import('../js/widgets/lib/numops.js');
+  const { Q } = await import('../js/widgets/lib/frac.js');
+  const qs = q => q.toString();
+  // independent reference: exact sign of n1/d1 − n2/d2 by cross-multiplying (d > 0)
+  const cmp = (n1, d1, n2, d2) => Math.sign(n1 * d2 - n2 * d1);
+  // 1. compare — the lesson's numbers, then every pair of short fractions/decimals against cross-multiplication
+  const c1 = NS.planCompare('2/3', '0.6'), c2 = NS.planCompare('-7', '-2'), c3 = NS.planCompare('0.75', '3/4'), c4 = NS.planCompare('-5/2', '1/3');
+  check('compare 2/3 vs 0.6: 2/3 > 0.6, gap exactly 1/15, line 0..1 with thirds above and tenths below',
+    c1.answer === '2/3 > 0.6' && qs(c1.gap) === '1/15' && c1.rows[0].lo === 0 && c1.rows[0].hi === 1 && c1.zoomed
+    && c1.steps[0].prims.some(p => p.k === 'parts' && p.d === 3 && p.side === 'up') && c1.steps[1].prims.some(p => p.k === 'parts' && p.d === 10 && p.side === 'down'),
+    `${c1.answer}, gap ${qs(c1.gap)}, 2/3 = ${NO.decimal(c1.a).text}`);
+  check('compare −7 vs −2: −7 < −2 (−2 further right), gap 5; 0.75 = 3/4; −5/2 < 1/3 (gap 17/6)',
+    c2.answer === '−7 < −2' && qs(c2.gap) === '5' && !c2.zoomed && c3.rel === '=' && c3.answer === '0.75 = 3/4' && c4.answer === '−5/2 < 1/3' && qs(c4.gap) === '17/6',
+    `${c2.answer} · ${c3.answer} · ${c4.answer}`);
+  const vals = [];
+  for (let d = 1; d <= 12; d++) for (let n = -3 * d; n <= 3 * d; n++) vals.push([`${n}/${d}`, n, d]);
+  for (const t of ['0.6', '0.65', '-1.25', '2.5', '0.1', '-0.05', '3', '-2']) { const q = Q.parse(t); vals.push([t, Number(q.n), Number(q.d)]); }
+  let bad = 0, pairs = 0;
+  for (let i = 0; i < vals.length; i += 7) for (let j = 3; j < vals.length; j += 11) {
+    const [ta, na, da] = vals[i], [tb, nb, db] = vals[j], p = NS.planCompare(ta, tb); pairs++;
+    const want = ['<', '=', '>'][cmp(na, da, nb, db) + 1];
+    if (p.rel !== want || Math.abs(p.gap.toNumber() - Math.abs(na / da - nb / db)) > 1e-12) bad++;
+  }
+  check(`compare: the sign matches cross-multiplication and the gap is |a − b| for ${pairs} pairs`, bad === 0 && pairs > 1000, `${bad} wrong of ${pairs}`);
+  // 2. equivalent fractions
+  const e1 = NS.planEquiv('1/2, 2/4, 3/6'), e2 = NS.planEquiv('2/3, 3/4'), e3 = NS.planEquiv('1/3, 2/6, 4/12'), e4 = NS.planEquiv('1/2, 2/4, 2/3');
+  check('equiv: 1/2 = 2/4 = 3/6 one spot (lesson); 1/3 = 2/6 = 4/12; 2/3 < 3/4 two spots; 1/2 = 2/4 < 2/3',
+    e1.allSame && e1.answer === '1/2 = 2/4 = 3/6' && e3.allSame && !e2.allSame && e2.answer === '2/3 < 3/4' && e4.answer === '1/2 = 2/4 < 2/3' && e4.groups === 2
+    && e1.lines[1].t === '2/4 = 1/2  (top and bottom ÷ 2)' && e1.lines[2].t === '3/6 = 1/2  (top and bottom ÷ 3)',
+    `${e1.answer} · ${e3.answer} · ${e2.answer} · ${e4.answer}`);
+  let eqBad = 0, eqN = 0;
+  for (let d1 = 1; d1 <= 12; d1++) for (let d2 = 1; d2 <= 12; d2++) for (let n1 = 0; n1 <= d1; n1++) for (let n2 = 0; n2 <= d2; n2 += 1) {
+    const p = NS.planEquiv(`${n1}/${d1}, ${n2}/${d2}`); eqN++;
+    if (p.allSame !== (n1 * d2 === n2 * d1)) eqBad++;
+  }
+  check(`equiv: "same spot" ⇔ n1·d2 = n2·d1 for all ${eqN} pairs of fractions in [0, 1] with bottoms 1–12`, eqBad === 0, `${eqBad} wrong`);
+  // 3. decimal zoom: digits from BigInt long division; ends ⇔ the reduced bottom has only factors 2 and 5
+  const z1 = NS.planZoom('3/4'), z2 = NS.planZoom('1/3'), z3 = NS.planZoom('1/8'), z4 = NS.planZoom('1/7');
+  check('zoom: 3/4 → tenths 7, lands on 0.75 (2 rows); 1/3 → 3, 3, 3 and never lands (0.333…, 3 repeats); 1/8 → 0.125; 1/7 → 1, 4, 2, 142857 repeats',
+    z1.digits === '75' && z1.ends && z1.rows.length === 2 && z1.answer === '3/4 = 0.75' && z2.digits === '333' && !z2.ends && z2.repeat === '3' && z2.answer === '1/3 = 0.333…'
+    && z2.steps.length === 4 && z3.digits === '125' && z3.ends && z4.digits === '142' && z4.repeat === '142857',
+    `${z1.answer} · ${z2.answer} · ${z3.answer} · ${z4.answer}`);
+  let zBad = 0, zN = 0;
+  for (let d = 1; d <= 12; d++) for (let n = 0; n <= 10 * d; n++) {
+    const p = NS.planZoom(`${n}/${d}`); zN++;
+    let r = n % d, dig = '';
+    for (let k = 0; k < 3 && (k === 0 || r !== 0); k++) { r *= 10; dig += String(Math.floor(r / d)); r %= d; }
+    let dd = d / gcd0(n, d); while (dd % 2 === 0) dd /= 2; while (dd % 5 === 0) dd /= 5;
+    const ends = dd === 1 || n === 0;
+    const exactDigits = dig.replace(/0+$/, ''); // a decimal that ends: its digits without trailing zeros
+    const lo = p.rows.at(-1).lo, hi = p.rows.at(-1).hi, x = n / d;
+    if (p.ends !== ends || (n % d !== 0 && (ends ? p.digits !== exactDigits : p.digits !== dig)) || x < lo - 1e-12 || x > hi + 1e-12) zBad++;
+  }
+  check(`zoom: digits = long division, "ends" ⇔ bottom has only 2s and 5s, and the dot stays inside the last row, for all ${zN} fractions n/d in [0, 10], d ≤ 12`, zBad === 0, `${zBad} wrong`);
+  // 4. MAE: the AI note and code-task numbers, then random lists against a float reference
+  const m = NS.planMae('3.5, -1, 2, 0.25, -4', '5, -3, 2, 1, -2.5');
+  check('MAE (lesson code task): distances 1.5, 2, 0, 0.75, 1.5; total 5.75; mean 5.75 ÷ 5 = 1.15 exactly',
+    m.dists.map(qs).join() === '3/2,2,0,3/4,3/2' && qs(m.total) === '23/4' && qs(m.mean) === '23/20' && m.answer === 'mean absolute error = 1.15' && m.rows.length === 6,
+    `${m.dists.map(NO.show).join(' + ')} = ${NO.show(m.total)}, mean ${NO.show(m.mean)}`);
+  check('AI note example: |3.5 − 5| = 1.5', NS.planMae('3.5', '5').answer === 'mean absolute error = 1.5', NS.planMae('3.5', '5').answer);
+  let mBad = 0, rng = 7;
+  const rnd = () => ((rng = (rng * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let i = 0; i < 300; i++) {
+    const k = 1 + Math.floor(rnd() * 6), P = [], T = [];
+    for (let j = 0; j < k; j++) { P.push((Math.round(rnd() * 800 - 400) / 20).toString()); T.push((Math.round(rnd() * 800 - 400) / 20).toString()); }
+    const p = NS.planMae(P.join(', '), T.join(', ')), ref = P.reduce((s, x, j) => s + Math.abs(Number(x) - Number(T[j])), 0) / k;
+    if (Math.abs(p.mean.toNumber() - ref) > 1e-12) mBad++;
+  }
+  check('MAE: exact mean = float mean of |p − t| for 300 random lists (1–6 examples)', mBad === 0, `${mBad} wrong`);
+  // 5. |a − b| as counted steps
+  const d1 = NO.planDist(-3, 4), d2 = NO.planDist(4, -3), d3 = NO.planDist(-4, 0), d4 = NO.planDist(4, 0);
+  check('dist: from b = 4 to a = −3 is 7 steps left (a − b = −7, distance 7); swapped 7 right; |−4| = |4| = 4 (lesson)',
+    d1.hops.length === 7 && d1.hops.every(h => qs(h.to.sub(h.from)) === '−1') && qs(d1.diff) === '−7' && qs(d1.result) === '7' && d1.expr === '|−3 − 4| = 7'
+    && qs(d2.diff) === '7' && d2.expr === '|4 − (−3)| = 7' && d3.expr === '|−4| = 4' && d4.expr === '|4| = 4' && d3.hops.length === 4, `${d1.expr} · ${d2.expr} · ${d3.expr} · ${d4.expr}`);
+  let dBad = 0;
+  for (const a of ['-3', '2.5', '-7/2', '0', '1/3', '-12', '5']) for (const b of ['4', '0', '-1.5', '2/3', '-8']) {
+    const p = NO.planDist(a, b), A = Q.parse(a), B = Q.parse(b);
+    const walked = p.hops.reduce((s, h) => s.add(h.to.sub(h.from).abs()), Q.int(0));
+    if (qs(walked) !== qs(A.sub(B).abs()) || qs(p.result) !== qs(A.sub(B).abs()) || (p.hops.length && qs(p.hops.at(-1).to) !== qs(A))) dBad++;
+  }
+  check('dist: the hops walk exactly |a − b| and end on a, for 35 pairs (integers, decimals, fractions)', dBad === 0, `${dBad} wrong`);
+  // 6. the sign pattern (deep dive): a·3, a·2, … a·(−3), equal hops of −a
+  const pt = NO.planPattern(-3);
+  check('pattern −3: −9, −6, −3, 0, 3, 6, 9 in hops of +3; (−3)·(−3) = 9 (deep dive text)',
+    qs(pt.start) === '−9' && pt.hops.map(h => qs(h.to)).join() === '−6,−3,0,3,6,9' && pt.hops.every(h => qs(h.to.sub(h.from)) === '3') && pt.expr === '(−3)·(−3) = 9'
+    && pt.lines.slice(2).join(' | ') === '(−3)·3 = −9 | (−3)·2 = −6 | (−3)·1 = −3 | (−3)·0 = 0 | (−3)·(−1) = 3 | (−3)·(−2) = 6 | (−3)·(−3) = 9'
+    && pt.lines[1] === 'Keep the pattern going past 0: minus times minus is plus.', pt.lines.slice(2).join(' '));
+  let pBad = 0;
+  for (const a of ['3', '-3', '0.5', '-2/3', '12', '-12', '1.25']) {
+    const p = NO.planPattern(a), A = Q.parse(a);
+    p.hops.forEach((h, i) => { if (qs(h.to) !== qs(A.mul(Q.int(2 - i)))) pBad++; });
+    if (p.hops.some(h => qs(h.to.sub(h.from)) !== qs(A.neg()))) pBad++;
+  }
+  check('pattern: hop i lands on a·(2 − i) exactly, every hop is −a, for 7 values of a', pBad === 0, `${pBad} wrong`);
+  // 7. the other sign-rule numbers in the lesson and the deep dive
+  check('sign rule numbers: (−3)·(−4) = 12 (mirror of (−3)·4 = −12), (−12) ÷ (−3) = 4, 12 ÷ (−3) = −4, (−4)·(−3) = 12',
+    qs(NO.planMul(-3, -4).result) === '12' && qs(NO.planMul(-3, -4).reach) === '−12' && NO.planMul(-3, -4).mirrored && qs(NO.planDiv(-12, -3).result) === '4'
+    && qs(NO.planDiv(12, -3).result) === '−4' && qs(NO.planMul(-4, -3).result) === '12', 'ok');
+  // 8. friendly errors
+  const badIn = [() => NS.planCompare('abc', '1'), () => NS.planCompare('1/0', '1'), () => NS.planCompare('1/13', '2'), () => NS.planCompare('0.123', '1'), () => NS.planCompare('25', '1'),
+    () => NS.planEquiv('1/2'), () => NS.planEquiv('1/2, x'), () => NS.planEquiv('1/2, 9/2'), () => NS.planZoom('-1/2'), () => NS.planZoom('12'), () => NS.planZoom('0.1234'),
+    () => NS.planMae('1, 2', '3'), () => NS.planMae('1,2,3,4,5,6,7', '1,2,3,4,5,6,7'), () => NO.planPattern(0), () => NO.planDist('x', 1)];
+  const msgs = badIn.map(f => { try { f(); return 'NO ERROR'; } catch (e) { return e.message; } });
+  check(`${badIn.length} bad inputs → friendly error messages`, msgs.every(x => x !== 'NO ERROR' && x.length > 15 && !/undefined|NaN|TypeError|Cannot read/.test(x)), msgs.join(' | '));
+  function gcd0(a, b) { while (b) [a, b] = [b, a % b]; return a || 1; }
+}
+// ===== end lesson 1.1 audit =====
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -2,7 +2,7 @@
 export default {
   id: 'la-1-1-numbers',
   title: 'Numbers, negatives, fractions and the number line',
-  minutes: 15,
+  minutes: 20,
   seo: {
     description: 'Refresh the number line from zero: negative numbers, fractions and decimals, ordering numbers and distance as absolute value, with an interactive number line.',
     teaches: ['The number line', 'Negative numbers', 'Adding and subtracting negative numbers', 'Fractions and decimals', 'Comparing and ordering numbers', 'Absolute value and distance on the number line'],
@@ -34,7 +34,7 @@ export default {
     {
       type: 'widget', name: 'numberline',
       config: { a: -3, b: 4, min: -10, max: 10, snap: 0.5, height: 300, alt: 'An interactive number line from −10 to 10 with two draggable points a and b; it shows which one is bigger and the distance between them.' },
-      caption: 'Drag a and b, or type a value. Put both on negative numbers, for example a = −7 and b = −2, and read which one is bigger.',
+      caption: 'Drag a and b, or type a value. The top line says which one is bigger. Put both on negative numbers, for example a = −7 and b = −2.',
     },
     {
       type: 'text',
@@ -78,13 +78,38 @@ export default {
       config: { mode: 'div', a: 12, b: -3, height: 380, alt: 'A number line that shows dividing as counting jumps: 12 ÷ (−3) counts 4 jumps of size 3 from 0 to 12, and the different signs make the answer −4.' },
       caption: 'Dividing asks: how many jumps of this size reach the number? 12 ÷ (−3) takes 4 jumps, and different signs make it −4. Try 7 ÷ 2: the last jump is only half a jump.',
     },
+    {
+      type: 'deepdive',
+      title: 'Why is minus times minus plus?',
+      teaser: 'A times-table pattern that has only one way to go on past 0. Optional: open it if the sign rule feels like magic.',
+      blocks: [
+        {
+          type: 'text',
+          html: `
+<h3>Follow the pattern</h3>
+<p>Multiply −3 by 3, then by 2, 1 and 0. The answers are −9, −6, −3 and 0. Each time the second number goes down by 1, the answer goes <b>up by 3</b>. Nothing special happens at 0, so the pattern goes on the same way: <span class="m">(−3)·(−1) = 3</span>, <span class="m">(−3)·(−2) = 6</span>, <span class="m">(−3)·(−3) = 9</span>. Minus times minus has to be plus, or the pattern would break.</p>`,
+        },
+        {
+          type: 'widget', name: 'numberline-ops',
+          config: { mode: 'pattern', a: -3, height: 340, alt: 'A number line with equal hops of +3: (−3)·3 = −9, (−3)·2 = −6, down to (−3)·(−3) = 9. The hops after 0 continue the same pattern into the positive numbers.' },
+          caption: 'Each hop is the next line of the times table: the second number goes down by 1 and the answer moves 3 to the right. Type 3 instead of −3: the answers move left, so plus times minus is minus.',
+        },
+        {
+          type: 'text',
+          html: `
+<h3>The mirror view</h3>
+<p>Multiplying by −1 flips a number to the other side of 0, like a mirror: 3 becomes −3, and −3 becomes 3. So <span class="m">(−3)·(−4)</span> is <span class="m">(−3)·4 = −12</span> flipped, which is 12. Two minus signs are two flips, and two flips bring you back to the positive side.</p>
+<h3>Dividing follows multiplying</h3>
+<p><span class="m">12 ÷ (−3)</span> asks: what times −3 gives 12? The sign rule says <span class="m">(−4)·(−3) = 12</span>, so <span class="m">12 ÷ (−3) = −4</span>. Every division can be checked with a multiplication like this, which is why dividing has the same sign rule.</p>`,
+        },
+      ],
+    },
     { type: 'practice', generator: 'signed-numbers', count: 4, intro: 'Picture the number line. Type a negative answer with a minus sign, like -4.' },
     {
       type: 'text',
       html: `
 <h2>Fractions and decimals</h2>
-<p>Between any two integers there are many more numbers. A <b>fraction</b> such as <span class="m">3/4</span> means “3 parts out of 4 equal parts”. The top number is the <b>numerator</b>, the bottom number is the <b>denominator</b>. On the number line, 3/4 sits between 0 and 1, three quarters of the way to 1.</p>
-<p>The same number can also be written as a <b>decimal</b>: divide the top by the bottom. <span class="m">3/4 = 3 ÷ 4 = 0.75</span>, <span class="m">1/2 = 0.5</span>, <span class="m">−5/2 = −2.5</span>. Some fractions never end as decimals: <span class="m">1/3 = 0.3333…</span>, so we often keep them as fractions.</p>`,
+<p>Between any two integers there are many more numbers. A <b>fraction</b> such as <span class="m">3/4</span> means “3 parts out of 4 equal parts”. The top number is the <b>numerator</b>, the bottom number is the <b>denominator</b>. On the number line, 3/4 sits between 0 and 1, three quarters of the way to 1.</p>`,
     },
     {
       type: 'widget', name: 'numberline-ops',
@@ -94,7 +119,36 @@ export default {
     {
       type: 'text',
       html: `
-<p><b>To compare</b> two numbers, write both the same way. Which is bigger, <span class="m">2/3</span> or <span class="m">0.6</span>? Since 2/3 ≈ 0.667 and 0.667 &gt; 0.6, the answer is <span class="m">2/3 &gt; 0.6</span>.</p>
+<p>The same number can also be written as a <b>decimal</b>: divide the top by the bottom. <span class="m">3/4 = 3 ÷ 4 = 0.75</span>, <span class="m">1/2 = 0.5</span>, <span class="m">−5/2 = −2.5</span>. Some fractions never end as decimals: <span class="m">1/3 = 0.3333…</span>, so we often keep them as fractions.</p>`,
+    },
+    {
+      type: 'widget', name: 'numline-steps',
+      config: { mode: 'zoom', x: '3/4', height: 400, alt: 'Decimals as zooming in: the line from 0 to 1 is cut into tenths, 3/4 falls between 0.7 and 0.8; that piece is cut into hundredths and 3/4 lands exactly on 0.75.' },
+      caption: 'Each row zooms into one piece of the row above and cuts it into 10. The piece the dot falls in gives the next digit. 3/4 lands on a tick at 0.75, so the decimal ends. Now type 1/3: it never lands on a tick, so the 3s go on forever.',
+    },
+    {
+      type: 'text',
+      html: `
+<p><b>To compare</b> two numbers, write both the same way. Which is bigger, <span class="m">2/3</span> or <span class="m">0.6</span>? Since 2/3 ≈ 0.667 and 0.667 &gt; 0.6, the answer is <span class="m">2/3 &gt; 0.6</span>.</p>`,
+    },
+    {
+      type: 'widget', name: 'numline-steps',
+      config: { mode: 'compare', a: '2/3', b: '0.6', height: 380, alt: 'One number line from 0 to 1 with thirds marked above and tenths below: 2/3 lands just right of 0.6, so 2/3 > 0.6.' },
+      caption: 'Thirds above the line, tenths below: 2/3 lands just right of 0.6, so it is bigger. The open side of the sign faces the bigger number. Try −7 and −2, or 0.75 and 3/4.',
+    },
+    {
+      type: 'text',
+      html: `
+<p><b>Same point, different names.</b> Multiply the top and the bottom of a fraction by the same number and every part is cut into smaller equal parts, but the point does not move: <span class="m">1/2 = 2/4 = 3/6</span>. Such fractions are called <b>equivalent fractions</b>. They let you rewrite two fractions with the same bottom.</p>`,
+    },
+    {
+      type: 'widget', name: 'numline-steps',
+      config: { mode: 'equiv', list: '1/2, 2/4, 3/6', height: 380, alt: 'Three number lines from 0 to 1, cut into halves, quarters and sixths: 1/2, 2/4 and 3/6 all land on the same spot.' },
+      caption: 'Each row cuts 0 to 1 into a different number of parts, and all three land on the same spot. Try 1/3, 2/6, 4/12, or 2/3, 3/4 to see two different spots.',
+    },
+    {
+      type: 'text',
+      html: `
 <p><b>To add or subtract</b> fractions, first give them the same denominator. For <span class="m">1/2 + 1/3</span> use 6: <span class="m">1/2 = 3/6</span> and <span class="m">1/3 = 2/6</span>, so the sum is <span class="m">5/6</span>.</p>`,
     },
     {
@@ -125,12 +179,22 @@ export default {
 <p><b>Example.</b> From −3 to 4: <span class="m">|−3 − 4| = |−7| = 7</span>. Count the steps on the line and you get 7 too. The order does not matter: <span class="m">|4 − (−3)| = |7| = 7</span>.</p>
 <p>Go back to the number line above and check: with a = −3 and b = 4 it shows distance 7.</p>`,
     },
+    {
+      type: 'widget', name: 'numberline-ops',
+      config: { mode: 'dist', a: -3, b: 4, height: 380, alt: 'A number line that counts the steps from b = 4 to a = −3: 7 steps to the left, so a − b = −7 and the distance |a − b| is 7.' },
+      caption: 'Count the steps from b to a: 7 steps left, so a − b = −7 and the distance is 7. Swap them (a = 4, b = −3): 7 steps right, same distance. Put b = 0 to see an absolute value: −4 and 4 are both 4 steps from 0.',
+    },
     { type: 'practice', generator: 'number-line-distance', count: 3, intro: 'Subtract, then drop any minus sign.' },
     {
       type: 'ai',
       html: `
 <p>Inside an AI model, everything is numbers like these. The <b>weights</b> of a neural network (the numbers it learns) are mostly small decimals, both positive and negative, such as 0.42 or −0.031. The sign matters: a positive weight pushes the output up, a negative one pushes it down.</p>
 <p>Distance on the number line is also how a model measures its mistakes. If a model predicts a price of 3.5 and the true price is 5, the error is <span class="m">|3.5 − 5| = 1.5</span>. Averaging these distances over many examples gives a real score called the <b>mean absolute error</b>. Training a model means changing its weights to make such errors small.</p>`,
+    },
+    {
+      type: 'widget', name: 'numline-steps',
+      config: { mode: 'mae', pred: '3.5, -1, 2, 0.25, -4', true: '5, -3, 2, 1, -2.5', height: 480, alt: 'Five number lines, one per prediction: each shows the prediction, the true value and the distance between them (1.5, 2, 0, 0.75, 1.5). The last line lays the distances end to end, 5.75, and marks the mean 5.75 ÷ 5 = 1.15.' },
+      caption: 'The five predictions from the code task below. Filled dot = prediction, ring = true value, bracket = distance. Laid end to end the distances make 5.75; shared over 5 examples that is 1.15, the mean absolute error.',
     },
     {
       type: 'code',

@@ -17,7 +17,7 @@ export const COURSE = {
       seoDescription: 'Start linear algebra from zero: numbers, the coordinate plane, functions, straight lines and systems of equations, with interactive graphs and practice.',
       num: 1, title: 'Foundations', blurb: 'Numbers, the coordinate plane, graphs and straight lines. Start here if math feels rusty.',
       lessons: [
-        L('la-1-1-numbers', 'numbers-negatives-fractions-number-line', '1.1', 'Numbers, negatives, fractions and the number line', 15, 'ready'),
+        L('la-1-1-numbers', 'numbers-negatives-fractions-number-line', '1.1', 'Numbers, negatives, fractions and the number line', 20, 'ready'),
         L('la-1-2-coordinates', 'coordinate-plane-points', '1.2', 'The coordinate plane: points (x, y)', 20, 'ready'),
         L('la-1-3-functions', 'functions-and-graphs', '1.3', 'Functions and graphs', 18, 'ready'),
         L('la-1-4-lines', 'linear-equations-and-lines', '1.4', 'Linear equations and lines', 23, 'ready'),

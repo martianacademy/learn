@@ -6,6 +6,8 @@
    planDiv(a, b)          how many jumps of |b| from 0 reach a; the sign is fixed by the sign rule
    planFrac(n, d)         cut every 1 into d parts, count n parts from 0
    planFracAdd(x, op, y)  p/q ± r/s over the LCM of the bottoms, two hops
+   planDist(a, b)         |a − b| as unit steps counted from b to a (b = 0: the absolute value |a|)
+   planPattern(a)         a·3, a·2, … a·(−3) as equal hops: the sign rule continues the pattern past 0
    Bad input throws an Error with a short English message the widget can show. */
 import { Q } from './frac.js';
 import { toFrac } from './format.js';
@@ -212,6 +214,45 @@ export function planFracAdd(x, op, y) {
   lines.push(expr);
   const summary = `${p(N1)}, then ${p(N2)} → lands on ${result}`;
   return { mode: 'fracadd', start: ZERO, end: result, result, land: result.toString(), parts: L, lcm: L, first: q1, simplified: g > 1, hops, summary, expr, lines, decimal: dec };
+}
+
+/* ---------- distance |a − b|: count the unit steps from b to a ---------- */
+export function planDist(a, b) {
+  a = toQ(a); b = toQ(b);
+  const move = a.sub(b), s = move.sign(), d = move.abs(), n = plural(d, 'step'), zero = b.isZero();
+  const hops = hopsAlong(b, Q.int(s || 1), d, 'step');
+  const expr = zero ? `|${show(a)}| = ${show(d)}` : `|${show(a)} − ${par(show(b))}| = ${show(d)}`;
+  const lines = [];
+  if (zero) lines.push(`|${show(a)}| is how far ${show(a)} is from 0.`);
+  lines.push(s ? `Start at b = ${show(b)} and count the steps to a = ${show(a)}: ${n} ${dirWord(s)}.` : `a and b are the same point: 0 steps.`);
+  lines.push(`a − b = ${show(a)} − ${par(show(b))} = ${show(move)}${s < 0 ? ' (negative: a is left of b)' : s > 0 ? ' (positive: a is right of b)' : ''}.`);
+  lines.push(`distance = |${show(move)}| = ${show(d)}${s < 0 ? ': drop the minus sign' : ''}.`);
+  lines.push(expr);
+  const summary = s ? `${n} ${dirWord(s)} → distance ${show(d)}` : 'same point → distance 0';
+  return { mode: 'dist', start: b, end: a, result: d, land: show(a), hops, summary, expr, lines, diff: move,
+    startLabel: `b = ${show(b)}`, endLabel: `a = ${show(a)}`, startMsg: `Count the steps from b = ${show(b)} to a = ${show(a)}.` };
+}
+
+/* ---------- the sign rule as a pattern: a·3, a·2, … a·(−3) ---------- */
+export function planPattern(a) {
+  a = toQ(a);
+  if (a.isZero()) throw new Error('Pick a number that is not 0 (0 times anything is 0).');
+  const ns = [3, 2, 1, 0, -1, -2, -3], prod = k => a.mul(Q.int(k)), A = par(show(a)), step = a.neg();
+  const hops = [];
+  for (let i = 1; i < ns.length; i++) {
+    const k = ns[i], from = prod(ns[i - 1]), to = prod(k);
+    hops.push({ from, to, label: `·${par(String(k).replace('-', '−'))}`, kind: k < 0 ? 'part' : 'step',
+      say: `${A}·${par(String(k).replace('-', '−'))} = ${show(to)}   (${step.sign() > 0 ? 'up' : 'down'} ${show(step.abs())})` });
+  }
+  // the two rule sentences first (they stay visible when the card is short), then the times table
+  const up = step.sign() > 0, lines = [
+    `Each time the second number goes down by 1, the answer goes ${up ? 'up' : 'down'} by ${show(step.abs())}.`,
+    `Keep the pattern going past 0: ${a.sign() < 0 ? 'minus times minus is plus' : 'plus times minus is minus'}.`,
+    ...ns.map(k => `${A}·${par(String(k).replace('-', '−'))} = ${show(prod(k))}`)];
+  const last = prod(-3), expr = `${A}·(−3) = ${show(last)}`;
+  return { mode: 'pattern', start: prod(3), end: last, result: last, land: show(last), hops, lines, expr, step,
+    summary: `${a.sign() < 0 ? 'minus × minus = plus' : 'plus × minus = minus'}: ${expr}`,
+    startLabel: `${A}·3 = ${show(prod(3))}`, endLabel: `${A}·(−3) = ${show(last)}`, startMsg: `Start at ${A}·3 = ${show(prod(3))}.` };
 }
 
 /* every point a plan visits (for auto-fitting the view) */

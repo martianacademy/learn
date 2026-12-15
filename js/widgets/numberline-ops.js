@@ -1,13 +1,14 @@
 /* Number-line operations widget (Track 1, lesson 1.1): shows + − × ÷, fractions and adding fractions as hops on a
    number line — how many hops, which direction, where it lands. The maths (exact) lives in lib/numops.js.
-   config: { mode: 'addsub'|'mul'|'div'|'frac'|'fracadd', tabs: false, min, max, height, alt,
-             addsub: a, op ('+'|'-'), b · mul: a, n · div: a, b · frac: n, d · fracadd: x ('1/2'), op, y ('1/3') }
-   min/max (addsub, mul, div): every number on the hop path must stay inside; frac modes use the 1..12 / −24..24 limits.
+   config: { mode: 'addsub'|'mul'|'div'|'frac'|'fracadd'|'dist'|'pattern', tabs: false, min, max, height, alt,
+             addsub: a, op ('+'|'-'), b · mul: a, n · div: a, b · frac: n, d · fracadd: x ('1/2'), op, y ('1/3') ·
+             dist: a, b (|a − b|, steps counted from b to a; b = 0 shows |a|) · pattern: a (a·3, a·2, … a·(−3)) }
+   min/max (addsub, mul, div, dist, pattern): every number on the hop path must stay inside; frac modes use the 1..12 / −24..24 limits.
    Theme-aware: canvas colours come from lib/theme.js, side-card colours are CSS tokens. */
 import { MONO, clamp, esc } from './lib/format.js';
 import { Base, reducedMotion } from './base.js';
 import { parseSimple } from './numberline.js';
-import { planAddSub, planMul, planDiv, planFrac, planFracAdd, fracParts, show, planPoints } from './lib/numops.js';
+import { planAddSub, planMul, planDiv, planFrac, planFracAdd, planDist, planPattern, fracParts, show, planPoints } from './lib/numops.js';
 import { paletteFor, watchTheme } from './lib/theme.js';
 const MAX_HOPS = 60;
 /* per mode: tab name, input fields [key, aria label, width] with the sign between them, defaults, range, tip */
@@ -22,6 +23,10 @@ const MODES = {
     tip: 'Top: how many parts (−24 to 24). Bottom: how many equal parts in each 1 (1 to 12).' },
   fracadd: { tab: '½ + ⅓', title: 'Add fractions', fields: [['x', 'first fraction'], ['op'], ['y', 'second fraction']], def: { x: '1/2', op: '+', y: '1/3' },
     tip: 'Type fractions like 1/2 or −3/4 (bottoms from 1 to 12).' },
+  dist: { tab: '|a − b|', title: 'Distance |a − b|', fields: [['a', 'number a'], ['−'], ['b', 'number b']], def: { a: '-3', b: '4' }, min: -20, max: 20,
+    tip: 'Two numbers like −3 and 4. Put b = 0 to see the absolute value |a|.' },
+  pattern: { tab: '·(−1)', title: 'Why minus times minus is plus', fields: [['a', 'number to multiply'], ['· 3 … −3']], def: { a: '-3' }, min: -40, max: 40,
+    tip: 'A number like −3, 2 or −0.5 (not 0, from −12 to 12).' },
 };
 const minus = s => String(s).replace(/−/g, '-');
 
@@ -116,11 +121,15 @@ export class NumberLineOpsWidget extends Base {
         if (Math.abs(n) > 12) throw new Error('Use a whole number from −12 to 12 for “how many times”.');
         plan = planMul(x('a'), x('n'));
       } else if (this.mode === 'div') plan = planDiv(x('a'), x('b'));
-      else if (this.mode === 'frac') {
+      else if (this.mode === 'dist') plan = planDist(x('a'), x('b'));
+      else if (this.mode === 'pattern') {
+        if (Math.abs(parseSimple(x('a'))) > 12) throw new Error('Use a number from −12 to 12.');
+        plan = planPattern(x('a'));
+      } else if (this.mode === 'frac') {
         for (const k of ['n', 'd']) if (!Number.isInteger(parseSimple(x(k)))) throw new Error(`The ${k === 'n' ? 'top' : 'bottom'} number must be a whole number.`);
         plan = planFrac(parseSimple(x('n')), parseSimple(x('d')));
       } else plan = planFracAdd(fracParts(x('x')), v.op, fracParts(x('y')));
-      if (this.mode === 'addsub' || this.mode === 'mul' || this.mode === 'div') {
+      if (!['frac', 'fracadd'].includes(this.mode)) {
         const pts = planPoints(plan), bad = pts.find(p => p < lo || p > hi);
         if (bad !== undefined) throw new Error(`Keep every number on the path between ${show(lo)} and ${show(hi)} (this one reaches ${show(Math.round(bad * 1e6) / 1e6)}).`);
       }
@@ -259,8 +268,8 @@ export class NumberLineOpsWidget extends Base {
       c.beginPath(); c.arc(cur, y0, done ? 6.5 : 5, 0, Math.PI * 2); c.fill();
     }
     // dot labels under the line
-    const startTxt = `start ${frac ? '0' : show(P.start)}`;
-    const endTxt = P.mode === 'div' ? `reached ${P.land}` : `lands on ${P.land}`;
+    const startTxt = P.startLabel || `start ${frac ? '0' : show(P.start)}`;
+    const endTxt = P.endLabel || (P.mode === 'div' ? `reached ${P.land}` : `lands on ${P.land}`);
     const close = Math.abs(cur - sStart) < 110;
     this.label(startTxt, sStart, y0 + 38, K.start);
     if (done && this.n) this.label(endTxt, cur, y0 + (close ? 58 : 38), K.land);
@@ -268,7 +277,7 @@ export class NumberLineOpsWidget extends Base {
     // status text at the top
     let msg;
     if (!this.n) msg = P.summary;
-    else if (this.shown === 0 && !this.t) msg = `Start at ${frac ? '0' : show(P.start)}. Press Play or Step.`;
+    else if (this.shown === 0 && !this.t) msg = `${P.startMsg || `Start at ${frac ? '0' : show(P.start)}.`} Press Play or Step.`;
     else if (!done) msg = `${P.hops[Math.min(this.shown, this.n - 1) - (this.t > 0 ? 0 : 1)].say}   (${this.shown + (this.t > 0 ? 1 : 0)} of ${this.n})`;
     else msg = P.summary;
     this.status(msg, done ? K.land : K.text);
