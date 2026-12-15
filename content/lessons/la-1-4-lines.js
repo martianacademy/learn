@@ -2,11 +2,11 @@
 export default {
   id: 'la-1-4-lines',
   title: 'Linear equations and lines',
-  minutes: 23,
+  minutes: 28,
   /* search engines: <meta name="description"> (120–160 chars, plain text) and JSON-LD "teaches" */
   seo: {
     description: 'Learn linear equations and lines from zero: slope, y = mx + c, standard form, x- and y-intercepts and points on a line, with an interactive graph.',
-    teaches: ['Slope of a line', 'Slope-intercept form y = mx + c', 'Standard form of a linear equation', 'x- and y-intercepts', 'Checking if a point lies on a line'],
+    teaches: ['Slope of a line', 'Slope-intercept form y = mx + c', 'Parallel lines', 'Horizontal and vertical lines', 'Standard form of a linear equation', 'x- and y-intercepts', 'Checking if a point lies on a line'],
   },
   summary: 'An equation like <span class="m">y = 2x + 1</span> is a rule that turns every x into a y. Draw all those points and you get a straight line. In this lesson you learn to read a line from its equation: how steep it is, where it crosses the axes, and which points sit on it.',
   objectives: [
@@ -76,6 +76,33 @@ export default {
     },
     { type: 'practice', generator: 'line-slope', count: 4, intro: 'Find the slope from two points. Fractions like 3/4 and negative numbers are fine.' },
     {
+      type: 'deepdive',
+      title: 'Why is the slope the same between any two points of a line?',
+      teaser: 'A picture with two slope triangles, one small and one big. Optional.',
+      blocks: [
+        {
+          type: 'text',
+          html: `
+<p>You can pick any two points of a line, close together or far apart, and rise/run always comes out the same. Here is why. Each choice of two points makes a right triangle under the line: the run along the bottom, the rise up the side, and a piece of the line as the slanted side.</p>
+<p>All these triangles have the same angles: the bottom is always horizontal, the side always vertical, and the slanted side always has the line's own tilt. Triangles with the same angles are <b>similar</b>: one is a scaled copy of the other. Scaling multiplies the run and the rise by the same number, so their ratio does not change.</p>`,
+        },
+        {
+          type: 'widget', name: 'plane-steps',
+          config: { mode: 'similar', m: '2', c: '1', height: 420, alt: 'On the line y = 2x + 1, a small slope triangle with run 1 and rise 2 and a big one with run 3 and rise 6; the big one is three copies of the small stair, so both give slope 2.' },
+          caption: 'Small triangle: run 1, rise 2. Big triangle: run 3, rise 6, which is the same stair three times. 6/3 = 2/1 = 2. Try m = −2/3: run 3 and fall 2, then run 9 and fall 6.',
+        },
+        {
+          type: 'math',
+          formula: '(k·rise) / (k·run) = rise / run',
+          caption: 'scaling a triangle by k leaves the slope unchanged',
+          explain: [
+            ['k', 'how much bigger the second triangle is (3 in the picture)'],
+            ['rise / run', 'the slope m'],
+          ],
+        },
+      ],
+    },
+    {
       type: 'text',
       html: `
 <h2>Slope–intercept form</h2>
@@ -105,6 +132,29 @@ export default {
     {
       type: 'text',
       html: `
+<p><b>What m and c do.</b> Change only c and the line slides up or down without turning: every point moves by the same amount. Change only m and the line turns around its point on the y-axis, (0, c): bigger m is steeper, m = 0 is flat, negative m falls to the right.</p>
+<p>Lines with the <b>same slope</b> and different c never meet. They are <b>parallel</b>, like the two rails of a track. For example <span class="m">y = 2x + 1</span> and <span class="m">y = 2x − 3</span> are parallel: both go up 2 for every 1 to the right, one is just 4 lower. You will need this in lesson 1.5.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'mc', m: '2', c: '1', height: 420, alt: 'Sliders for m and c with the line y = mx + c: the dashed copy with c = 0 stays parallel while c slides the line up or down, and m sets the stair 1 right, m up.' },
+      caption: 'Drag c: the line slides and stays parallel to the dashed c = 0 copy. Drag m: the line turns around (0, c). Press Play to see the two moves one at a time.',
+    },
+    {
+      type: 'text',
+      html: `
+<h2>Flat and vertical lines</h2>
+<p>Some equations have only one letter. <span class="m">y = 4</span> says: y is 4, whatever x is. The points (−3, 4), (0, 4), (3, 4), … form a <b>horizontal</b> line. Moving right never changes y, so the rise is 0 and the slope is 0. In slope–intercept form it is <span class="m">y = 0·x + 4</span>.</p>
+<p><span class="m">x = 3</span> says: x is 3, whatever y is. The points (3, −3), (3, 0), (3, 3), … form a <b>vertical</b> line. Going up the line, the run is 0, and rise/run would divide by 0. So a vertical line has <b>no slope</b>, and it cannot be written as y = m·x + c. In standard form it is fine: <span class="m">1·x + 0·y = 3</span>.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'hv', h: '4', v: '3', height: 420, alt: 'The horizontal line y = 4 through (−3, 4), (0, 4) and (3, 4) with slope 0, the vertical line x = 3 through (3, −3), (3, 0) and (3, 3) with no slope, crossing at (3, 4).' },
+      caption: 'y = 4: any x, always height 4, slope 0. x = 3: any y, always 3 across, no slope. They cross at (3, 4). Try y = −2 and x = 0: x = 0 is the y-axis itself.',
+    },
+    {
+      type: 'text',
+      html: `
 <h2>Standard form and intercepts</h2>
 <p>Lines are also written as <span class="m">a·x + b·y = c</span>, for example <span class="m">2x + 3y = 12</span>. This is called <b>standard form</b>. It is the form you will use for systems of equations and matrices later.</p>
 <p>Two points on such a line are very easy to find:</p>
@@ -120,9 +170,14 @@ export default {
       caption: 'Step 1 sets y = 0 and finds (6, 0). Step 2 sets x = 0 and finds (0, 4). Then the two points fix the line. Try x + 2y = 8.',
     },
     {
-      type: 'widget', name: 'graph',
-      config: { items: ['2x + 3y = 12', '(6, 0)', '(0, 4)'], editable: true, showSystem: false, height: 380 },
-      caption: 'The line 2x + 3y = 12 with its two intercepts (6, 0) and (0, 4).',
+      type: 'text',
+      html: `
+<p><b>Switching forms.</b> Both forms describe the same line; you only rewrite the equation. Each step does the same thing to both sides (subtract, divide, multiply), so every point that made the old equation true still makes the new one true. Going the other way, from <span class="m">y = 2x − 4</span> to standard form: move 2x to the left, <span class="m">−2x + y = −4</span>, then multiply both sides by −1 so the x-number is positive: <span class="m">2x − y = 4</span>.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'convert', eq: '2x + 3y = 12', height: 400, alt: 'Rewriting 2x + 3y = 12 as 3y = 12 − 2x, then y = 4 − (2/3)x, then y = −(2/3)x + 4, while the line on the plane stays exactly where it is; the y-intercept (0, 4) and the stair 3 right, 2 down are marked.' },
+      caption: 'Each step rewrites the equation; the line does not move. At the end read off the slope −2/3 (3 right, 2 down) and the y-intercept 4. Type y = 2x − 4 to go the other way, or y = 2/3x + 1 to clear a fraction.',
     },
     { type: 'practice', generator: 'line-intercepts', count: 3, intro: 'Set y = 0 for the x-intercept and x = 0 for the y-intercept.' },
     {
@@ -131,7 +186,13 @@ export default {
 <h2>Is a point on the line?</h2>
 <p>A point lies on a line exactly when its numbers make the equation true. To test it, put the numbers in.</p>
 <p>Is (3, 2) on <span class="m">2x + 3y = 12</span>? Left side: 2·3 + 3·2 = 6 + 6 = 12. That equals the right side, so <b>yes</b>.</p>
-<p>Is (1, 3) on it? 2·1 + 3·3 = 2 + 9 = 11, and 11 ≠ 12, so <b>no</b>. The point is close to the line but not on it.</p>`,
+<p>Is (1, 3) on it? 2·1 + 3·3 = 2 + 9 = 11, and 11 ≠ 12, so <b>no</b>. The point is close to the line but not on it.</p>
+<p>This works because the line <b>is</b> the picture of all solutions: it is made of exactly the points whose numbers make the equation true, and of no others. Drag the point below and watch the left side change: it equals 12 exactly when the point sits on the line.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'online', eq: '2x + 3y = 12', p: '(1, 3)', height: 420, alt: 'The line 2x + 3y = 12 and the point P(1, 3): 2·1 + 3·3 = 11, not 12, so P is not on the line; at x = 1 the line is at y = 10/3, so P is 1/3 below it.' },
+      caption: 'P(1, 3) gives 11, not 12: at x = 1 the line is at y = 10/3, so P is 1/3 below it. Click or drag P to (3, 2) or (6, 0): the left side becomes 12 and P turns green.',
     },
     { type: 'practice', generator: 'point-on-line', count: 3 },
     {

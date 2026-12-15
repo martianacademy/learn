@@ -19,9 +19,9 @@ export const COURSE = {
       lessons: [
         L('la-1-1-numbers', 'numbers-negatives-fractions-number-line', '1.1', 'Numbers, negatives, fractions and the number line', 15, 'ready'),
         L('la-1-2-coordinates', 'coordinate-plane-points', '1.2', 'The coordinate plane: points (x, y)', 20, 'ready'),
-        L('la-1-3-functions', 'functions-and-graphs', '1.3', 'Functions and graphs', 18, 'ready'),
-        L('la-1-4-lines', 'linear-equations-and-lines', '1.4', 'Linear equations and lines', 23, 'ready'),
-        L('la-1-5-systems', 'systems-of-linear-equations', '1.5', 'Systems of two equations', 25, 'ready'),
+        L('la-1-3-functions', 'functions-and-graphs', '1.3', 'Functions and graphs', 22, 'ready'),
+        L('la-1-4-lines', 'linear-equations-and-lines', '1.4', 'Linear equations and lines', 28, 'ready'),
+        L('la-1-5-systems', 'systems-of-linear-equations', '1.5', 'Systems of two equations', 30, 'ready'),
       ],
     },
     {

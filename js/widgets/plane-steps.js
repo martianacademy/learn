@@ -5,12 +5,16 @@
              |'intercepts'|'subst', tabs: false, height, alt, and the mode's fields as strings:
              point, swap, quadrants: p · distance, midpoint, slope: a, b · pythagoras, pyproof: a, b (side lengths) ·
              machine: rule, xs · undo: rule, y · line: m, c · intercepts: eq · subst: eq1, eq2 }
-   quadrants: click or drag on the plane to move the point P (whole numbers).
+   Lessons 1.3–1.5 (maths in lib/planeops-lines.js): mapping: pairs · vline: eq · diffs: rule, xs · online: eq, p ·
+     both: eq1, eq2, p · mc: m, c (sliders) · hv: h, v · convert: eq · similar: m, c · cases, elim, recip: eq1, eq2 ·
+     twopts: a, b.
+   quadrants, online, both: click or drag on the plane to move the point P (whole numbers).
    Theme-aware: canvas colours from lib/theme.js + lib/plane-palette.js, side-card colours are CSS tokens. */
 import { MONO, clamp, esc } from './lib/format.js';
 import { Base, reducedMotion } from './base.js';
 import { planPoint, planSwap, planQuadrants, planPythagoras, planPyProof, planDistance, planMidpoint, planMachine, planUndo, planSlope, planLine, planIntercepts, planSubst, planPoints } from './lib/planeops.js';
 import { show } from './lib/numops.js';
+import { planMapping, planVLine, planDiffs, planOnLine, planMC, planHV, planConvert, planSimilar, planCases, planElim, planRecip, planTwoPoints } from './lib/planeops-lines.js';
 import { planePaletteFor } from './lib/plane-palette.js';
 import { watchTheme } from './lib/theme.js';
 
@@ -42,6 +46,33 @@ const MODES = {
     tip: 'Type a line like 2x + 3y = 12 or y = 2x − 4.', make: v => planIntercepts(v.eq) },
   subst: { tab: 'substitute', title: 'Substitution', fields: [['eq1', 'equation 1', 'eq 1'], ['eq2', 'equation 2', 'eq 2']], def: { eq1: 'y = 2x - 1', eq2: 'x + y = 8' },
     tip: 'Equation 1 tells what y is (like y = 2x − 1); equation 2 is any line (like x + y = 8).', make: v => planSubst(v.eq1, v.eq2) },
+  /* lessons 1.3–1.5 */
+  mapping: { tab: 'x → f(x)', title: 'One output for each input', fields: [['pairs', 'pairs (input, output)', 'pairs']], def: { pairs: '(-2, 4), (-1, 1), (0, 0), (1, 1), (2, 4)' },
+    tip: 'Type pairs (input, output). Add (2, 5) and the input 2 gets a second arrow.', make: v => planMapping(v.pairs) },
+  vline: { tab: '| test', title: 'The vertical line test', fields: [['eq', 'the curve', 'curve']], def: { eq: 'y = x^2' },
+    tip: 'Try y = x^2, y = x^3, x = y^2, x = 3 or x^2 + y^2 = 25.', make: v => planVLine(v.eq) },
+  diffs: { tab: 'Δy', title: 'Equal steps in x', fields: [['rule', 'the rule f(x)', 'f(x) ='], ['xs', 'inputs with equal steps', 'x =']], def: { rule: '2x + 1', xs: '0, 1, 2, 3' },
+    tip: 'Inputs with equal steps, like 0, 1, 2, 3. Try x^2 with −2, −1, 0, 1, 2.', make: v => planDiffs(v.rule, v.xs) },
+  online: { tab: 'on line?', title: 'Is the point on the line?', fields: [['eq', 'the equation of the line', 'line'], ['p', 'the point P', 'P']], def: { eq: '2x + 3y = 12', p: '(1, 3)' }, drag: 'p',
+    tip: 'Drag P on the plane, or type a point. On the line, the left side equals the right side.', make: v => planOnLine([v.eq], v.p) },
+  both: { tab: 'both?', title: 'On both lines?', fields: [['eq1', 'equation 1', 'eq 1'], ['eq2', 'equation 2', 'eq 2'], ['p', 'the point P', 'P']], def: { eq1: 'x + y = 5', eq2: 'x - y = 1', p: '(4, 1)' }, drag: 'p',
+    tip: 'Drag P on the plane, or type a point. A solution makes both equations true.', make: v => planOnLine([v.eq1, v.eq2], v.p) },
+  mc: { tab: 'm, c', title: 'What m and c do', fields: [['m', 'the slope m', 'm =', { range: [-3, 3, 0.25] }], ['c', 'the y-intercept c', 'c =', { range: [-4, 4, 0.5] }]], def: { m: '2', c: '1' },
+    tip: 'Drag the sliders: m turns the line, c slides it up and down.', make: v => planMC(v.m, v.c) },
+  hv: { tab: 'y = k, x = k', title: 'Flat and vertical lines', fields: [['h', 'the number in y = …', 'y ='], ['v', 'the number in x = …', 'x =']], def: { h: '4', v: '3' },
+    tip: 'Numbers from −8 to 8, like y = 4 and x = 3, or y = −2 and x = 0.', make: v => planHV(v.h, v.v) },
+  convert: { tab: 'forms', title: 'Switch the form', fields: [['eq', 'the equation of the line', 'line']], def: { eq: '2x + 3y = 12' },
+    tip: 'Type 2x + 3y = 12 to solve for y, or y = 2x − 4 to go to standard form.', make: v => planConvert(v.eq) },
+  similar: { tab: 'why same?', title: 'The same slope everywhere', fields: [['m', 'the slope m', 'm ='], ['c', 'the y-intercept c', 'c =']], def: { m: '2', c: '1' },
+    tip: 'Slope like 2, 1/2 or −2/3, and c like 1 or −2.', make: v => planSimilar(v.m, v.c) },
+  cases: { tab: '1 · 0 · ∞', title: 'One, none or infinitely many', fields: [['eq1', 'equation 1', 'eq 1'], ['eq2', 'equation 2', 'eq 2']], def: { eq1: 'x + y = 5', eq2: 'x - y = 1' },
+    tip: 'Two lines that cross, like x + y = 5 and x − y = 1. The widget makes the parallel and the same line.', make: v => planCases(v.eq1, v.eq2) },
+  elim: { tab: 'eliminate', title: 'Elimination', fields: [['eq1', 'equation 1', 'eq 1'], ['eq2', 'equation 2', 'eq 2']], def: { eq1: '3x + 2y = 16', eq2: 'x - 2y = 0' },
+    tip: 'Two lines like 3x + 2y = 16 and x − 2y = 0, or 2x + y = 7 and 3x + 2y = 12.', make: v => planElim(v.eq1, v.eq2) },
+  recip: { tab: 'u, v', title: 'Rename, solve, flip back', fields: [['eq1', 'equation 1', 'eq 1'], ['eq2', 'equation 2', 'eq 2']], def: { eq1: '10/(x+y) + 2/(x-y) = 4', eq2: '15/(x+y) - 5/(x-y) = -2' },
+    tip: 'Each term is a number over (x + y) or (x − y), like 10/(x+y) + 2/(x−y) = 4.', make: v => planRecip(v.eq1, v.eq2) },
+  twopts: { tab: 'two points', title: 'Two points, one line', fields: [['a', 'point A', 'A'], ['b', 'point B', 'B']], def: { a: '(1, 1)', b: '(4, 3)' },
+    tip: 'Two points with different x, like (1, 1) and (4, 3).', make: v => planTwoPoints(v.a, v.b) },
 };
 const pretty = s => String(s).replace(/-/g, '−');
 const TOP = 52; // status text area above the plane
@@ -102,11 +133,17 @@ export class PlaneStepsWidget extends Base {
     this.$('[data-role="tip"]').textContent = this.editable ? s.tip : '';
     for (const b of this.$$('[data-mode]')) b.classList.toggle('active', b.dataset.mode === this.mode);
     const ro = this.editable ? '' : ' readonly disabled';
-    this.$('[data-role="inputs"]').innerHTML = s.fields.map(([k, label, pre]) =>
+    // a field with { range: [min, max, step] } is a slider (its value shown next to it), the others are text boxes
+    this.$('[data-role="inputs"]').innerHTML = s.fields.map(([k, label, pre, opt]) =>
       `<label class="mal-row" style="gap:8px;margin:0"><span style="font:13px var(--mono);color:var(--muted);flex:none;min-width:3.2em">${esc(pre)}</span>`
-      + `<input type="text" class="grow" data-k="${k}" value="${esc(pretty(v[k]))}" aria-label="${esc(label)}" autocomplete="off" spellcheck="false"${ro}></label>`).join('');
+      + (opt && opt.range
+        ? `<input type="range" class="grow" data-k="${k}" min="${opt.range[0]}" max="${opt.range[1]}" step="${opt.range[2]}" value="${esc(v[k])}" aria-label="${esc(label)}"${ro}>`
+          + `<output data-o="${k}" style="font:13px var(--mono);flex:none;min-width:3.4em;text-align:right">${esc(pretty(v[k]))}</output></label>`
+        : `<input type="text" class="grow" data-k="${k}" value="${esc(pretty(v[k]))}" aria-label="${esc(label)}" autocomplete="off" spellcheck="false"${ro}></label>`)).join('');
     for (const el of this.$$('[data-k]')) el.addEventListener('input', () => {
       this.vals[this.mode][el.dataset.k] = el.value;
+      const o = this.$(`[data-o="${el.dataset.k}"]`);
+      if (o) o.textContent = pretty(el.value);
       this.compute(true);
     }, this.sig);
     this.compute(false);
@@ -141,7 +178,7 @@ export class PlaneStepsWidget extends Base {
     const v = this.vals[this.mode];
     let plan;
     try {
-      for (const [k, label] of this.spec.fields) if (!String(v[k] ?? '').trim()) throw new Error(`Type something in the ${label} box.`);
+      for (const [k, label] of this.spec.fields) if (!String(v[k] ?? '').trim()) throw new Error(`Type something in the ${label.replace(/^the /, '')} box.`);
       plan = this.spec.make(v);
       if (plan.steps.length > 80) throw new Error('That needs too many steps to show. Try smaller numbers.');
     } catch (e) {
@@ -165,11 +202,16 @@ export class PlaneStepsWidget extends Base {
     // the machine keeps the card short: the table, plus the working for the latest input only
     const g = P.rows ? (P.steps[Math.max(0, this.shown - 1)] || {}).grp : undefined;
     const lines = P.lines.filter(l => l.at < this.shown && (l.grp === undefined || l.grp === g)).map(l => esc(l.t));
-    let html = P.rows && P.rows.length > 2 ? '' : `<b style="color:var(--ok)">${esc(P.answer)}</b>`;
+    // answerAtEnd plans reveal their answer only after the last step (so Play is a discovery, not a spoiler)
+    const ans = P.answerAtEnd ? this.shown >= this.n : !(P.rows && P.rows.length > 2);
+    let html = ans ? `<b style="color:var(${P.bad ? '--bad' : '--ok'})">${esc(P.answer)}</b>` : '';
     if (P.rows) {
-      const td = 'padding:2px 10px;border:1px solid var(--line);text-align:center';
-      html += `<table style="border-collapse:collapse;margin:8px 0;font:12.5px var(--mono)"><tr><th style="${td};color:var(--muted);font-weight:600">x</th><th style="${td};color:var(--muted);font-weight:600">f(x)</th></tr>`
-        + P.rows.map(r => `<tr><td style="${td}">${esc(show(r.x))}</td><td style="${td}">${r.at < this.shown ? esc(show(r.y)) : '…'}</td></tr>`).join('') + '</table>';
+      const td = 'padding:2px 10px;border:1px solid var(--line);text-align:center', th = `${td};color:var(--muted);font-weight:600`;
+      const hasD = P.rows.some(r => r.d !== undefined);
+      const dTxt = d => (d.sign() > 0 ? `+${show(d)}` : show(d));
+      html += `<table style="border-collapse:collapse;margin:8px 0;font:12.5px var(--mono)"><tr><th style="${th}">x</th><th style="${th}">f(x)</th>${hasD ? `<th style="${th}">change</th>` : ''}</tr>`
+        + P.rows.map(r => `<tr><td style="${td}">${esc(show(r.x))}</td><td style="${td}">${r.at < this.shown ? esc(show(r.y)) : '…'}</td>`
+          + (hasD ? `<td style="${td}">${r.d === undefined ? '' : r.dat < this.shown ? esc(dTxt(r.d)) : '…'}</td>` : '') + '</tr>').join('') + '</table>';
     }
     this.out.innerHTML = [html, ...lines].filter(Boolean).join('<br>').replace('</table><br>', '</table>');
   }
@@ -283,12 +325,13 @@ export class PlaneStepsWidget extends Base {
     else if (this.shown < this.n || moving) {
       const i = moving ? this.shown : this.shown - 1;
       msg = `${P.steps[i].say}   (${i + 1} of ${this.n})`;
-    } else { msg = P.summary; col = K.land; }
+    } else { msg = P.summary; col = P.bad ? K.mirror : K.land; } // bad: a ✗ verdict (P not on the line) is not shown in success green
     this.status(msg, col);
   }
 
   grid() {
     const c = this.ctx, v = this.v, K = this.pal;
+    if (this.plan.grid === false) return; // diagrams (mapping, u–v renaming): no plane at all
     const pick = u => [1, 2, 5, 10, 20, 50, 100, 200, 500].find(s => s * u >= 26) || 1000;
     const sx = pick(v.ux), sy = pick(v.uy);
     c.save();
@@ -342,9 +385,12 @@ export class PlaneStepsWidget extends Base {
   prim(pr, t, info = {}) {
     const c = this.ctx, K = this.pal, col = K[pr.c] || K.text, v = this.v;
     if (pr.k === 'line') {
-      const seg = this.clipLine(pr.p, pr.q);
+      // from: [p, q] — the line turns/slides smoothly from that line into this one
+      const e = pr.from ? t * t * (3 - 2 * t) : 1, mix = (a, b) => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
+      const seg = pr.from ? this.clipLine(mix(pr.from[0], pr.p), mix(pr.from[1], pr.q)) : this.clipLine(pr.p, pr.q);
       if (!seg) return;
-      c.save(); c.globalAlpha = Math.min(1, t * 1.4); c.strokeStyle = col; c.lineWidth = pr.w || 2;
+      c.save(); c.globalAlpha = pr.from ? 1 : Math.min(1, t * 1.4); c.strokeStyle = col; c.lineWidth = pr.w || 2;
+      if (pr.dash) c.setLineDash([7, 5]);
       c.beginPath(); c.moveTo(...seg[0]); c.lineTo(...seg[1]); c.stroke(); c.restore();
       this.pathBoxes(seg);
       if (t >= 1 && pr.label) {
@@ -356,20 +402,24 @@ export class PlaneStepsWidget extends Base {
     if (pr.k === 'curve') {
       c.save(); c.beginPath(); c.rect(v.L, v.T, v.R - v.L, v.B - v.T); c.clip();
       c.strokeStyle = col; c.lineWidth = 2; c.globalAlpha = 0.9;
-      const N = 160, xe = v.x0 + (v.x1 - v.x0) * t;
+      const N = pr.fn ? 160 : 240, xe = v.x0 + (v.x1 - v.x0) * t;
       let pen = false, lastIn = null;
       const trace = [];
       c.beginPath();
       for (let i = 0; i <= N; i++) {
-        const x = v.x0 + (xe - v.x0) * (i / N), y = pr.fn(x);
+        // fn: y = fn(x) · fy: x = fy(y) (sideways curves) · param: s → [x, y] (closed curves like a circle)
+        const s = (i / N) * t, yy = v.y0 + (v.y1 - v.y0) * s;
+        const [x, y] = pr.fn ? [v.x0 + (xe - v.x0) * (i / N), pr.fn(v.x0 + (xe - v.x0) * (i / N))] : pr.fy ? [pr.fy(yy), yy] : pr.param(s);
+        if (!pr.fn && (!Number.isFinite(x) || x > v.x1 + (v.x1 - v.x0) || x < v.x0 - (v.x1 - v.x0))) { pen = false; continue; }
         if (!Number.isFinite(y) || y > v.y1 + (v.y1 - v.y0) || y < v.y0 - (v.y1 - v.y0)) { pen = false; continue; }
         const [sx, sy] = this.toS(x, y);
         if (pen) c.lineTo(sx, sy); else c.moveTo(sx, sy);
         pen = true;
-        if (y <= v.y1 && y >= v.y0) { lastIn = [sx, sy]; trace.push([sx, sy]); }
+        if (y <= v.y1 && y >= v.y0 && x >= v.x0 && x <= v.x1) { lastIn = [sx, sy]; trace.push([sx, sy]); }
       }
       c.stroke(); c.restore();
       this.pathBoxes(trace.filter((_, i) => i % 4 === 0));
+      if (pr.param && pr.labelAt !== undefined && t >= 1) lastIn = this.toS(...pr.param(pr.labelAt)); // closed curves: label at a chosen point
       if (t >= 1 && pr.label && lastIn) this._labels.push({ t: pr.label, anchors: [lastIn], prefs: ['l', 'dl', 'ul'], col, pri: 2, size: 12 });
       return;
     }
@@ -432,7 +482,7 @@ export class PlaneStepsWidget extends Base {
     } else {
       const mid = [(x1 + x2) / 2, (y1 + y2) / 2];
       const prefs = horiz ? ['u', 'd'] : Math.abs(x2 - x1) < 0.5 ? ['r', 'l'] : ((x2 - x1) * (y2 - y1) < 0 ? ['ul', 'dr'] : ['dr', 'ul']);
-      this._labels.push({ t: pr.label, anchors: [mid], prefs: [...prefs, 'u', 'd', 'r', 'l'], col, pri: 1, size: 12, gap: 6, bg: pr.bg });
+      this._labels.push({ t: pr.label, anchors: [mid], prefs: [...(pr.lp ? [pr.lp] : []), ...prefs, 'u', 'd', 'r', 'l'], col, pri: 1, size: 12, gap: pr.gap || 6, bg: pr.bg });
     }
   }
 

@@ -2,7 +2,7 @@
 export default {
   id: 'la-1-5-systems',
   title: 'Systems of two equations',
-  minutes: 25,
+  minutes: 30,
   seo: {
     description: 'Solve systems of two linear equations step by step: graph view, substitution, elimination, the determinant test and the reciprocal substitution trick.',
     teaches: ['What a system of linear equations is', 'One, no or infinitely many solutions', 'The determinant test for a 2×2 system', 'Solving by substitution', 'Solving by elimination', 'Substitution u = 1/(x + y), v = 1/(x − y) for equations with variables in denominators'],
@@ -30,6 +30,11 @@ export default {
       caption: 'The two lines cross at (3, 2). Hover over the crossing point. Then change the second equation to x − y = 3 and watch the point move to (4, 1).',
     },
     {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'both', eq1: 'x + y = 5', eq2: 'x - y = 1', p: '(4, 1)', height: 420, alt: 'The lines x + y = 5 and x − y = 1 and a point P(4, 1): 4 + 1 = 5 is true, so P is on line 1, but 4 − 1 = 3, not 1, so P is not on line 2 and is not a solution.' },
+      caption: 'P(4, 1) makes x + y = 5 true but x − y = 1 false: it is on line 1 only. Drag P around. Only one spot makes both equations true: (3, 2), where the lines cross.',
+    },
+    {
       type: 'text',
       html: `
 <h2>One, none or infinitely many</h2>
@@ -38,7 +43,16 @@ export default {
   <li><b>They cross</b> at one point → exactly <b>one solution</b>.</li>
   <li><b>They are parallel</b> (same slope, different place), like <span class="m">x + y = 5</span> and <span class="m">x + y = 8</span> → they never meet: <b>no solution</b>. No two numbers add up to both 5 and 8.</li>
   <li><b>They are the same line</b>, like <span class="m">x + y = 5</span> and <span class="m">2x + 2y = 10</span> (the second is the first doubled) → every point on the line works: <b>infinitely many solutions</b>.</li>
-</ul>
+</ul>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'cases', eq1: 'x + y = 5', eq2: 'x - y = 1', height: 420, alt: 'Line 1 x + y = 5 stays. Line 2 starts as x − y = 1, crossing at (3, 2); it turns into x + y = 8, parallel, with no crossing; then it slides onto line 1 as 2x + 2y = 10, the same line.' },
+      caption: 'Press Play: line 2 crosses line 1 once, then turns until it is parallel (no meeting point), then slides onto line 1 (every point shared). D is shown at every stage.',
+    },
+    {
+      type: 'text',
+      html: `
 <p>You can tell which case you have without drawing. Write the system as <span class="m">a₁x + b₁y = c₁</span> and <span class="m">a₂x + b₂y = c₂</span> and compute one number from the four numbers in front of x and y:</p>`,
     },
     {
@@ -63,6 +77,44 @@ export default {
       caption: 'Parallel lines: no solution. The System panel shows the numbers of the system and its verdict. Change the second line to 2x + 2y = 10 (same line), then to x − y = 1 (one crossing).',
     },
     { type: 'practice', generator: 'solve-2x2', level: 2, count: 3, title: 'How many solutions?', intro: 'Is one equation a multiple of the other on the left side? Then compare the right sides. Or compute D.' },
+    {
+      type: 'deepdive',
+      title: 'Why only these three cases, and why does D = 0 mean parallel?',
+      teaser: 'Two different lines can never share two points, and D compares the two slopes. Optional.',
+      blocks: [
+        {
+          type: 'text',
+          html: `
+<h3>Two different lines meet at most once</h3>
+<p>Through two points there is only one straight line. Suppose two lines shared two points A and B. Each of them would be “the straight line through A and B”, so they would be the same line. So two <em>different</em> lines share at most one point: they cross once, or not at all. Those are the three cases: one point, no point, or the same line.</p>`,
+        },
+        {
+          type: 'widget', name: 'plane-steps',
+          config: { mode: 'twopts', a: '(1, 1)', b: '(4, 3)', height: 400, alt: 'Line 1 through A(1, 1) and B(4, 3) with slope 2/3; a second line through A with slope 5/3 misses B by 3, turned to slope −1/3 it misses B by 3 again, and turned until it reaches B it lies exactly on line 1.' },
+          caption: 'Line 2 turns around A. It misses B until its slope is 2/3, and then it lies exactly on line 1. Only one straight line goes through both A and B.',
+        },
+        {
+          type: 'text',
+          html: `
+<h3>D = 0 means the same slope</h3>
+<p>Solve <span class="m">a₁x + b₁y = c₁</span> for y (when b₁ ≠ 0): <span class="m">y = −(a₁/b₁)·x + c₁/b₁</span>. So its slope is <span class="m">−a₁/b₁</span>, and the slope of the second line is <span class="m">−a₂/b₂</span>. The two slopes are equal exactly when</p>`,
+        },
+        {
+          type: 'math',
+          formula: 'a₁/b₁ = a₂/b₂  ⟺  a₁·b₂ = a₂·b₁  ⟺  D = a₁·b₂ − a₂·b₁ = 0',
+          caption: 'multiply both sides by b₁·b₂',
+          explain: [
+            ['a₁/b₁ = a₂/b₂', 'the two lines have the same slope'],
+            ['D = 0', 'the same statement, with no division'],
+          ],
+        },
+        {
+          type: 'text',
+          html: `
+<p>Same slope means parallel or the same line, so D = 0 means no solution or infinitely many. D ≠ 0 means different slopes, so the lines cross exactly once. The form without division also covers vertical lines: if b₁ = b₂ = 0, both lines are vertical (parallel or the same), and indeed D = a₁·0 − a₂·0 = 0. Example: <span class="m">x + y = 5</span> has slope −1/1 = −1 and <span class="m">x − y = 1</span> has slope −1/(−1) = 1; different, and D = −2 ≠ 0.</p>`,
+        },
+      ],
+    },
     {
       type: 'text',
       html: `
@@ -90,7 +142,13 @@ export default {
 <p>The second method is <b>elimination</b>: add or subtract the two equations so that one unknown disappears.</p>
 <p><b>Example 1.</b> In <span class="m">3x + 2y = 16</span> and <span class="m">x − 2y = 0</span> the y terms are +2y and −2y. Add the equations, left side to left side and right side to right side: <span class="m">4x = 16</span>, so <span class="m">x = 4</span>. Then <span class="m">4 − 2y = 0</span> gives <span class="m">y = 2</span>. Check: 3·4 + 2·2 = 16 ✓.</p>
 <p><b>Example 2.</b> In <span class="m">2x + y = 7</span> and <span class="m">3x + 2y = 12</span> nothing cancels yet. Multiply the first equation by 2 so it has 2y too: <span class="m">4x + 2y = 14</span>. Now subtract the second equation: <span class="m">(4x − 3x) + (2y − 2y) = 14 − 12</span>, so <span class="m">x = 2</span>. Then <span class="m">2·2 + y = 7</span> gives <span class="m">y = 3</span>. Check: 3·2 + 2·3 = 12 ✓.</p>
-<p>Multiplying both sides of an equation by the same number does not change its solutions: <span class="m">4x + 2y = 14</span> is the same line as <span class="m">2x + y = 7</span>.</p>`,
+<p>Multiplying both sides of an equation by the same number does not change its solutions: <span class="m">4x + 2y = 14</span> is the same line as <span class="m">2x + y = 7</span>.</p>
+<p>Adding two equations also gives a true equation for the solution point, so it is again a line through the crossing. When y cancels, that new line is <span class="m">x = 4</span>: a vertical line straight through the crossing point. That is the picture of elimination.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'elim', eq1: '3x + 2y = 16', eq2: 'x - 2y = 0', height: 420, alt: 'Elimination for 3x + 2y = 16 and x − 2y = 0: adding gives 4x = 16, the vertical line x = 4 through the crossing; then 3·4 + 2y = 16 gives y = 2, and (4, 2) checks in both equations.' },
+      caption: 'Example 1: +2y and −2y cancel when you add, leaving 4x = 16. The vertical line x = 4 passes through the crossing; go up to y = 2. Now type Example 2: 2x + y = 7 and 3x + 2y = 12 (multiply the first by 2, then subtract).',
     },
     {
       type: 'widget', name: 'elimination',
@@ -128,6 +186,11 @@ export default {
   <li>That is the apple system from the start of this lesson: <span class="m">x = 3, y = 2</span>.</li>
 </ol>
 <p>Check in the original equations: <span class="m">10/5 + 2/1 = 2 + 2 = 4</span> ✓ and <span class="m">15/5 − 5/1 = 3 − 5 = −2</span> ✓. One condition: x + y and x − y must not be 0, because you cannot divide by 0.</p>`,
+    },
+    {
+      type: 'widget', name: 'plane-steps',
+      config: { mode: 'recip', eq1: '10/(x+y) + 2/(x-y) = 4', eq2: '15/(x+y) - 5/(x-y) = -2', height: 460, alt: 'A flow diagram: the pieces 1/(x + y) and 1/(x − y) are renamed u and v, the linear system 10u + 2v = 4 and 15u − 5v = −2 gives u = 1/5 and v = 1, flipping back gives x + y = 5 and x − y = 1, so x = 3 and y = 2.' },
+      caption: 'The round trip: rename the pieces, solve an ordinary linear system for u and v, flip back, solve for x and y, then check in the original equations. Then try 12/(x+y) + 4/(x−y) = 4 with 18/(x+y) − 2/(x−y) = 2.',
     },
     {
       type: 'widget', name: 'graph',

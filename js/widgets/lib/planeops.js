@@ -405,14 +405,16 @@ export function planPythagoras(aSrc, bSrc) {
     { k: 'right', p: R, a: O, b: T, big: true }, { k: 'text', id: 'deg', p: R, t: '90°', c: 'text', at: 'ul' }], dur: 'read' });
   line(plan, 'Right angle = a square corner (90°).');
   plan.steps.push({ say: `The two sides that make the right angle are the legs: a = ${show(a)} across and b = ${show(b)} up.`, prims: [
-    { k: 'seg', id: 'leg-a', a: O, b: R, c: 'hop', w: 3.5, label: `a = ${show(a)}` }, { k: 'seg', id: 'leg-b', a: R, b: T, c: 'amber', w: 3.5, label: `b = ${show(b)}` }], dur: 'read' });
+    { k: 'seg', id: 'leg-a', a: O, b: R, c: 'hop', w: 3.5, label: `a = ${show(a)}`, gap: 10 }, { k: 'seg', id: 'leg-b', a: R, b: T, c: 'amber', w: 3.5, label: `b = ${show(b)}`, gap: 10 }], dur: 'read' });
   line(plan, `Legs: a = ${show(a)}, b = ${show(b)}.`);
   plan.steps.push({ say: 'The side across from the right angle is the hypotenuse, c. It is always the longest side.', prims: [
     { k: 'seg', id: 'leg-c', a: O, b: T, c: 'land', w: 3.5, label: 'c = ?' }], dur: 'read' });
   line(plan, 'Hypotenuse c = the long side, opposite the right angle.');
   // once a side has its square, its label shrinks to the letter (the square's label carries the number)
   const sides = { a: [O, R, 'hop'], b: [R, T, 'amber'], c: [O, T, 'land'] };
-  const side = key => [{ k: 'seg', id: `leg-${key}`, a: sides[key][0], b: sides[key][1], c: sides[key][2], w: 3.5, label: key }, ...(key === 'a' ? [{ k: 'hide', id: 'deg' }] : [])];
+  // the letters sit inside the triangle, clear of the leg and of the square drawn on its other side
+  const room = { a: { lp: 'u', gap: 13 }, b: { lp: 'l', gap: 13 }, c: {} };
+  const side = key => [{ k: 'seg', id: `leg-${key}`, a: sides[key][0], b: sides[key][1], c: sides[key][2], w: 3.5, label: key, ...room[key] }, ...(key === 'a' ? [{ k: 'hide', id: 'deg' }] : [])];
   // a square on each side, filled one row of unit squares at a time
   const square = (key, L, area, o, u, v, col, name) => {
     const sq = [o, [o[0] + u[0], o[1] + u[1]], [o[0] + u[0] + v[0], o[1] + u[1] + v[1]], [o[0] + v[0], o[1] + v[1]]];
@@ -835,3 +837,6 @@ export function planPoints(plan) {
   }
   return out.filter(p => p.every(Number.isFinite));
 }
+
+/* internal helpers shared with lib/planeops-lines.js (the lessons 1.3–1.5 visuals) */
+export const H = { mk, line, N, P, pr, subTxt, mulTxt, norm, splitTerms, qpow, LIM };
