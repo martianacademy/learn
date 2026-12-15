@@ -220,12 +220,15 @@ function courseTreeHTML(cur) {
 }
 
 /* main links inside the phone drawer (the top navbar hides them under 900 px) */
-const drawerLinksHTML = nav => `<nav class="drawer-links" aria-label="Main (menu)">
-  <a href="${href('')}"${nav === 'home' ? ' aria-current="page"' : ''}>Home</a>
-  ${NAV.map(([p, key, label]) => `<a href="${href(p)}"${key === nav ? ' aria-current="page"' : ''}>${label}</a>`).join('\n  ')}
-  ${TP.TOOL_LINKS.map(t => `<a href="${href(t.path)}">${esc(t.label)}</a>`).join('\n  ')}
-  <a href="${href('progress/')}">Your progress</a>
+/* the app links in the phone drawer, BELOW the course contents (learning comes first): Home, Practice, the tools,
+   glossary, the 60-minute path, progress. No "Course" here: "Course map" is in the contents above. */
+const drawerLinksHTML = urlPath => {
+  const links = [['', 'Home'], ['practice/', 'Practice'], ...TP.TOOL_LINKS.map(t => [t.path, t.label]), ['progress/', 'Your progress']];
+  return `<nav class="drawer-links" aria-label="More">
+  <div class="drawer-h">More</div>
+  ${links.map(([p, label]) => `<a href="${href(p)}"${p === urlPath ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('\n  ')}
 </nav>`;
+};
 
 /* "On this page" (lesson pages): entries from M.lessonAnchors */
 const pageTocHTML = toc => `<aside class="pagetoc" id="page-toc" aria-label="On this page"><nav>
@@ -273,8 +276,8 @@ ${ld}${ld ? '\n' : ''}</head>
 ${topNavHTML(nav || page)}
 <div class="shell">
 <aside class="side" id="site-nav" aria-label="Site menu">
-${drawerLinksHTML(nav)}
 ${tree ? courseTreeHTML(tree) : ''}
+${drawerLinksHTML(urlPath)}
 ${tree ? '<button type="button" class="side-hide" data-side-hide>Hide sidebar</button>' : ''}
 </aside>
 <main id="main" tabindex="-1">
