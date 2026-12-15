@@ -77,6 +77,9 @@ function widgetFallback(name, cfg = {}) {
   }
 }
 
+/* widgets that follow the site theme (light canvas in the light theme). Their host gets data-themed, which exempts it
+   from the dark "island" tokens in css/app.css; the widget picks canvas colours with js/widgets/lib/theme.js. */
+export const THEMED_WIDGETS = new Set(['numberline', 'numberline-ops']);
 /* approximate rendered height of a widget at ≥ 900 px wide (reserved before mounting, to avoid layout shift;
    css/app.css adds the stacked controls on narrower screens) */
 export const widgetReserve = (name, cfg = {}) => (Number(cfg.height) > 0 ? Number(cfg.height) : name === 'playground' ? 640 : 420) + 2;
@@ -168,7 +171,7 @@ export function lessonBlocksHTML(lesson, opts = {}) {
         const src = opts.widgetSrc ? opts.widgetSrc(b.name) : null;
         const alt = cfg.alt ? '' : ` data-alt="${esc(plainText(widgetFallback(b.name, cfg)))}"`;
         return `<figure class="blk blk-widget wide">
-          <div class="widget-host" data-widget="${esc(b.name)}" data-config="${attrJSON(cfg)}"${src ? ` data-src="${esc(src[0])}" data-export="${esc(src[1])}"` : ''}${alt} style="--wh:${widgetReserve(b.name, cfg)}px">
+          <div class="widget-host" data-widget="${esc(b.name)}"${THEMED_WIDGETS.has(b.name) ? ' data-themed' : ''} data-config="${attrJSON(cfg)}"${src ? ` data-src="${esc(src[0])}" data-export="${esc(src[1])}"` : ''}${alt} style="--wh:${widgetReserve(b.name, cfg)}px">
             <p class="w-fallback">${widgetFallback(b.name, cfg)}</p></div>
           ${b.caption ? `<figcaption>${b.caption}</figcaption>` : ''}</figure>`;
       }

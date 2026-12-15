@@ -27,8 +27,9 @@
   color-scheme: light;
 }
 /* widgets and Python cells draw their canvases with dark colours, so in the light theme they stay a dark "island"
-   (the dark tokens again, inside their hosts) */
-:root[data-theme="light"] :is(.widget-host, .tool-host, .playground-host, .code-host, .sandbox-host) {
+   (the dark tokens again, inside their hosts). Theme-aware widgets (host has data-themed, see THEMED_WIDGETS in
+   js/lesson/markup.js) keep the light tokens and pick light canvas colours from js/widgets/lib/theme.js. */
+:root[data-theme="light"] :is(.widget-host:not([data-themed]), .tool-host, .playground-host, .code-host, .sandbox-host) {
   --bg: #0a0b0d; --panel: #101216; --panel2: #161920; --line: #1f232a; --line2: #2a2f38;
   --text: #e7e9ee; --muted: #8a919c; --dim: #7c828d; --accent: #7aa2f7; --ok: #4ade80; --bad: #f87171; --warn: #fbbf24;
   --strong: #f2f4f7; --text2: #d3d7de; --text3: #c4c9d1;

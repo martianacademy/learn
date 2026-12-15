@@ -2,7 +2,7 @@
 export default {
   id: 'la-1-1-numbers',
   title: 'Numbers, negatives, fractions and the number line',
-  minutes: 12,
+  minutes: 15,
   seo: {
     description: 'Refresh the number line from zero: negative numbers, fractions and decimals, ordering numbers and distance as absolute value, with an interactive number line.',
     teaches: ['The number line', 'Negative numbers', 'Adding and subtracting negative numbers', 'Fractions and decimals', 'Comparing and ordering numbers', 'Absolute value and distance on the number line'],
@@ -47,7 +47,16 @@ export default {
   <li><b>Adding a negative number</b> is the same as subtracting: <span class="m">5 + (−2) = 5 − 2 = 3</span>.</li>
   <li><b>Subtracting a negative number</b> is the same as adding: <span class="m">5 − (−2) = 5 + 2 = 7</span>. Taking away a debt of 2 leaves you 2 richer.</li>
 </ul>
-<p>We put brackets around a negative number that follows a + or − sign, like <span class="m">(−2)</span>, so the two signs do not run together.</p>
+<p>We put brackets around a negative number that follows a + or − sign, like <span class="m">(−2)</span>, so the two signs do not run together.</p>`,
+    },
+    {
+      type: 'widget', name: 'numberline-ops',
+      config: { mode: 'addsub', a: -3, op: '+', b: 5, height: 340, alt: 'A number line that shows an addition or subtraction as unit hops: −3 + 5 starts at −3 and makes 5 hops to the right, landing on 2.' },
+      caption: 'Each arrow is one step. Press Play to watch −3 + 5. Then try 5 − (−2): pick −, type −2, and see which way you move.',
+    },
+    {
+      type: 'text',
+      html: `
 <p>For <b>multiplying and dividing</b>, work with the sizes first and fix the sign at the end:</p>`,
     },
     {
@@ -59,15 +68,39 @@ export default {
         ['different signs', 'the answer is negative: <span class="m">(−3)·4 = −12</span>, <span class="m">12 ÷ (−3) = −4</span>'],
       ],
     },
+    {
+      type: 'widget', name: 'numberline-ops',
+      config: { mode: 'mul', a: -3, n: 4, height: 380, alt: 'A number line that shows multiplying as equal jumps from 0: (−3)·4 is 4 jumps of −3, landing on −12. A negative count adds a mirror flip to the other side of 0.' },
+      caption: 'Multiplying is jumping: (−3)·4 means 4 jumps of −3 from 0. Now change 4 to −4: the jumps are the same, then a mirror flips the answer to the other side of 0.',
+    },
+    {
+      type: 'widget', name: 'numberline-ops',
+      config: { mode: 'div', a: 12, b: -3, height: 380, alt: 'A number line that shows dividing as counting jumps: 12 ÷ (−3) counts 4 jumps of size 3 from 0 to 12, and the different signs make the answer −4.' },
+      caption: 'Dividing asks: how many jumps of this size reach the number? 12 ÷ (−3) takes 4 jumps, and different signs make it −4. Try 7 ÷ 2: the last jump is only half a jump.',
+    },
     { type: 'practice', generator: 'signed-numbers', count: 4, intro: 'Picture the number line. Type a negative answer with a minus sign, like -4.' },
     {
       type: 'text',
       html: `
 <h2>Fractions and decimals</h2>
 <p>Between any two integers there are many more numbers. A <b>fraction</b> such as <span class="m">3/4</span> means “3 parts out of 4 equal parts”. The top number is the <b>numerator</b>, the bottom number is the <b>denominator</b>. On the number line, 3/4 sits between 0 and 1, three quarters of the way to 1.</p>
-<p>The same number can also be written as a <b>decimal</b>: divide the top by the bottom. <span class="m">3/4 = 3 ÷ 4 = 0.75</span>, <span class="m">1/2 = 0.5</span>, <span class="m">−5/2 = −2.5</span>. Some fractions never end as decimals: <span class="m">1/3 = 0.3333…</span>, so we often keep them as fractions.</p>
+<p>The same number can also be written as a <b>decimal</b>: divide the top by the bottom. <span class="m">3/4 = 3 ÷ 4 = 0.75</span>, <span class="m">1/2 = 0.5</span>, <span class="m">−5/2 = −2.5</span>. Some fractions never end as decimals: <span class="m">1/3 = 0.3333…</span>, so we often keep them as fractions.</p>`,
+    },
+    {
+      type: 'widget', name: 'numberline-ops',
+      config: { mode: 'frac', n: 3, d: 4, height: 340, alt: 'A number line where every 1 is cut into equal parts: 3/4 counts 3 parts of 1/4 from 0 and lands three quarters of the way to 1, at 0.75.' },
+      caption: 'The bottom number cuts every 1 into equal parts; the top number counts them. Try 7/4 (more than 1), −5/2 (to the left) and 1/3.',
+    },
+    {
+      type: 'text',
+      html: `
 <p><b>To compare</b> two numbers, write both the same way. Which is bigger, <span class="m">2/3</span> or <span class="m">0.6</span>? Since 2/3 ≈ 0.667 and 0.667 &gt; 0.6, the answer is <span class="m">2/3 &gt; 0.6</span>.</p>
 <p><b>To add or subtract</b> fractions, first give them the same denominator. For <span class="m">1/2 + 1/3</span> use 6: <span class="m">1/2 = 3/6</span> and <span class="m">1/3 = 2/6</span>, so the sum is <span class="m">5/6</span>.</p>`,
+    },
+    {
+      type: 'widget', name: 'numberline-ops',
+      config: { mode: 'fracadd', x: '1/2', op: '+', y: '1/3', height: 400, alt: 'A number line cut into sixths: 1/2 + 1/3 becomes 3/6 + 2/6, two hops from 0 that land on 5/6.' },
+      caption: 'The line is cut into sixths so both fractions fit: 3 parts, then 2 more parts. Try 1/4 + 1/4 and watch 2/4 become 1/2.',
     },
     { type: 'practice', generator: 'number-order', count: 4, intro: 'Pick &lt;, &gt; or =. As your streak grows, the problems get harder and ask you to add or subtract fractions; an answer like 5/6 is fine.' },
     {
