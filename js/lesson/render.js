@@ -5,7 +5,7 @@
                        module is imported (plus widgets/mount.js), else the full registry widgets/index.js
    [data-practice]   → mountExercise(el, JSON config); with data-gen-file only that generator module is imported
                        (plus practice/exercise.js), else practice/engine.js + the full generator registry
-   [data-code-cell]  → mountCodeCell(el, { code: <pre> text, title, check })
+   [data-code-cell]  → mountCodeCell(el, { code: <pre> text, title, check, optional })
    [data-quiz]       → answer buttons (answer index in .quiz-q[data-answer])
    details.blk-deep  → deep-dive panels (js/lesson/deepdive.js); widgets inside mount at page load like the others
 
@@ -178,7 +178,7 @@ export function mountCell(C, host, cleanups = []) {
   const code = $('pre code', host)?.textContent ?? '';
   try {
     host.innerHTML = '';
-    const c = C.mountCodeCell(host, { code, title: host.dataset.title || 'Python', check: host.dataset.check || '', height: Number(host.dataset.height) || undefined, autorun: 'autorun' in host.dataset });
+    const c = C.mountCodeCell(host, { code, title: host.dataset.title || 'Python', check: host.dataset.check || '', height: Number(host.dataset.height) || undefined, autorun: 'autorun' in host.dataset, optional: 'optional' in host.dataset });
     cleanups.push(() => c?.destroy?.());
   } catch (e) { blockError(host, 'code cell', e); }
 }

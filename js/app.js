@@ -4,7 +4,7 @@
    - interactive parts of a page (lesson widgets, practice, quiz, code cells, playground, sandbox, LLM tool widgets,
      the glossary filter);
    - redirects from the old hash URLs (#/lesson/<id>, #/course, …) to the new paths.
-   <body data-page="home|course|track|lesson|practice|playground|sandbox|tool|glossary|path|progress|404">, <html data-base="/learn/">. */
+   <body data-page="home|course|track|lesson|practice|playground|sandbox|primer|tool|glossary|path|progress|404">, <html data-base="/learn/">. */
 import { $, $$, runAll } from './core/dom.js';
 import { esc } from './core/format.js';
 import { progress, MASTERY_STREAK } from './core/store.js';
@@ -228,6 +228,8 @@ const pages = {
     $$('[data-code-cell]').forEach(host => mountCell(C, host));
     addCopyButtons();
   },
+
+  primer() { return pages.sandbox(); }, // /python-primer/: its runnable cells mount like the sandbox cell
 
   progress() {
     const gens = genData().map(g => [g.id, g.title, g.skill]);

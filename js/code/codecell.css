@@ -4,6 +4,7 @@
 .mal-cc-title{font-weight:600;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mal-cc-tag{font:11px var(--mono);color:var(--dim);border:1px solid var(--line2);border-radius:999px;padding:0 7px}
 .mal-cc-spacer{flex:1}
+.mal-cc-opt{color:var(--accent);border-color:var(--accent-line,var(--line2))}
 .mal-cc-btn{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:5px 11px;font:12px var(--sans);color:var(--text);cursor:pointer;white-space:nowrap}
 .mal-cc-btn:hover:not(:disabled){border-color:var(--accent)}
 .mal-cc-btn:disabled{opacity:.4;cursor:default}
@@ -31,3 +32,5 @@
 .mal-cc-stdout{color:var(--text)}
 .mal-cc-stderr{color:var(--warn)}
 .mal-cc-error{color:var(--bad)}
+/* lesson code tasks: the "New to Python?" line above the cell (page colours, outside the dark cell) */
+.code-primer{max-width:var(--col,740px);margin:0 auto 4px;font-size:14px;line-height:1.5;color:var(--muted)}

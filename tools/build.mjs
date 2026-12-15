@@ -10,7 +10,7 @@
 
    Renders every page to real HTML from content/course.js and the ready lesson modules (content/lessons/*.js):
    /  /course/  /tracks/<slug>/  /lessons/<slug>/ (status 'ready' only)  /practice/  /playground/  /python-sandbox/
-   /progress/ (noindex)  /404.html (noindex)  + sitemap.xml, robots.txt, .nojekyll.
+   /progress/ (noindex)  /404.html (noindex)  /preface/ and /python-primer/ (tools/pages/preface.mjs, primer.mjs)  + sitemap.xml, robots.txt, .nojekyll.
    LLM tool pages, the glossary and guided paths are built by tools/pages/*.mjs (from content/glossary.js and
    content/paths.js): /llm-xray/ /tokenizer-playground/ /llm-sampling-playground/ /logit-lens/ /glossary/ /<path slug>/.
    Interactive parts are placeholders with data-* config and a static fallback; js/app.js mounts them.
@@ -51,6 +51,7 @@ const TP = await imp('tools/pages/tool-pages.mjs');
 const { buildGlossaryPage } = await imp('tools/pages/glossary.mjs');
 const { buildPathPages } = await imp('tools/pages/path-pages.mjs');
 const PF = await imp('tools/pages/preface.mjs');
+const PP = await imp('tools/pages/primer.mjs');
 const { GENERATORS, SKILL_GROUPS, byId } = await imp('js/practice/generators/index.js');
 const { makeRng } = await imp('js/core/rng.js');
 const { esc } = await imp('js/core/format.js');
@@ -203,6 +204,7 @@ function courseTreeHTML(cur) {
   <div class="ctree-head"><span>Contents</span><span class="ctree-prog" data-prog-count></span></div>
   <ul class="ctree-pre">
     <li><a class="cl${cur.preface ? ' current' : ''}" href="${href(PF.PREFACE_PATH)}"${cur.preface ? ' aria-current="page"' : ''}><span class="ct">${PF.PREFACE_LABEL}</span></a></li>
+    <li><a class="cl${cur.primer ? ' current' : ''}" href="${href(PP.PRIMER_PATH)}"${cur.primer ? ' aria-current="page"' : ''}><span class="ct">${esc(PP.PRIMER_LABEL)}</span></a></li>
     <li><a class="cl${cur.course ? ' current' : ''}" href="${href('course/')}"${cur.course ? ' aria-current="page"' : ''}><span class="ct">Course map</span></a></li>
   </ul>
   ${COURSE.tracks.map(t => {
@@ -305,6 +307,8 @@ const lastmod = {}; // urlPath → YYYY-MM-DD
 
 const firstReady = READY[0];
 const PREFACE_MIN = PF.prefaceMinutes({ href, esc, COURSE, lessonPath });
+const PRIMER_CTX = { href, esc, M, COURSE, lessonPath, lessonInfo, PREFACE_PATH: PF.PREFACE_PATH, PREFACE_LABEL: PF.PREFACE_LABEL };
+const PRIMER_LINK = { href: href(PP.PRIMER_PATH), minutes: PP.primerMinutes(PRIMER_CTX) }; // the "New to Python?" line under every lesson code task
 const prefaceLink = cls => `<p class="pre-start${cls ? ` ${cls}` : ''}">New here? <a href="${href(PF.PREFACE_PATH)}">Start with the introduction</a>: what an LLM is, and why understanding one needs this math (${PREFACE_MIN} min read).</p>`;
 
 /* home */
@@ -424,7 +428,7 @@ for (const l of READY) {
   const nextReady = LESSONS.slice(idx + 1).find(x => x.status === 'ready');
   const pagerLink = (x, cls, label) => `<a class="pager-link ${cls}" href="${href(lessonPath(x))}"><span class="lbl">${label}</span><span>${esc(x.num)} ${esc(x.title)}</span></a>`;
   const pagerSide = (adj, readyOne, cls, word) => {
-    if (cls === 'prev' && l === LESSONS[0]) return `<a class="pager-link prev" href="${href(PF.PREFACE_PATH)}"><span class="lbl">${word}</span><span>${PF.PREFACE_LABEL}</span></a>`; // 1.1 ← the preface
+    if (cls === 'prev' && l === LESSONS[0]) return `<a class="pager-link prev" href="${href(PP.PRIMER_PATH)}"><span class="lbl">${word}</span><span>${esc(PP.PRIMER_LABEL)}</span></a>`; // 1.1 ← the primer ← the preface
     if (adj?.status === 'ready') return pagerLink(adj, cls, word);
     if (readyOne) return pagerLink(readyOne, cls, `${word} ready lesson`);
     if (adj) return `<div class="pager-link ${cls} planned"><span class="lbl">${word}</span><span>${esc(adj.num)} ${esc(adj.title)} <em>coming soon</em></span></div>`;
@@ -450,7 +454,7 @@ for (const l of READY) {
   ${outline.length >= 3 ? `<details class="toc"><summary>In this lesson: ${outline.length} parts</summary><ol>${outline.map(o => `<li><a href="#${o.id}">${o.html}</a></li>`).join('')}</ol></details>` : ''}
 </header>
 <div class="lesson-body">
-${M.lessonBlocksHTML(mod, { practice, outline, blockIds: anchors.blockIds, widgetSrc: name => WIDGET_SRC[name] || null })}
+${M.lessonBlocksHTML(mod, { practice, outline, blockIds: anchors.blockIds, widgetSrc: name => WIDGET_SRC[name] || null, primer: PRIMER_LINK })}
 </div>
 <footer class="lesson-foot col">
   <div class="complete-row">
@@ -575,8 +579,9 @@ plot(xs, xs**2, label="y = x²")
 /* LLM tool pages, glossary, guided paths (tools/pages/*.mjs) */
 {
   const ctx = { layout, href, abs, esc, attrJSON: M.attrJSON, crumbsHTML, crumbsLD, ORG, M, BASE, lessonInfo, lessonPath, trackPath, isoMinutes,
-    WIDGET_SRC, COURSE, fileDate, maxDate, existing, GLOSSARY, PATHS };
-  for (const r of [...TP.buildToolPages(ctx), buildGlossaryPage(ctx), ...buildPathPages(ctx), PF.buildPrefacePage(ctx)]) { pages.push(r.page); lastmod[r.urlPath] = r.lastmod; }
+    WIDGET_SRC, COURSE, fileDate, maxDate, existing, GLOSSARY, PATHS, PREFACE_PATH: PF.PREFACE_PATH, PREFACE_LABEL: PF.PREFACE_LABEL,
+    PRIMER_PATH: PP.PRIMER_PATH, PRIMER_LABEL: PP.PRIMER_LABEL, PRIMER_MIN: PRIMER_LINK.minutes };
+  for (const r of [...TP.buildToolPages(ctx), buildGlossaryPage(ctx), ...buildPathPages(ctx), PF.buildPrefacePage(ctx), PP.buildPrimerPage(ctx)]) { pages.push(r.page); lastmod[r.urlPath] = r.lastmod; }
 }
 
 /* progress (noindex) */

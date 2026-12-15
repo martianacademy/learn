@@ -1,6 +1,7 @@
 /* /preface/ — "Start here": what an LLM is, and why understanding one needs linear algebra, calculus, probability and
    ML basics. Imported by tools/build.mjs; zero dependencies. Not a lesson: it is not in content/course.js, so it never
-   counts toward progress ("N/62 done"). The course tree lists it above Track 1; lesson 1.1's Previous links here.
+   counts toward progress ("N/62 done"). The course tree lists it above Track 1; its Next is the optional Python & NumPy
+   primer (tools/pages/primer.mjs), whose Next is lesson 1.1.
 
    Every number on the page comes from a checked source (kept in sync with the lessons):
    - next-token probabilities for "The capital of France is": assets/llm-data/sampling.json (Qwen2.5-0.5B-Instruct,
@@ -10,6 +11,8 @@
    - tiny X-ray model: 1,768 weights, 19 stages, 24-token vocabulary (lessons 9.9, 9.12)
    - cross-entropy uses the natural log, −ln p (lessons 6.4, 9.9): −ln 0.302 ≈ 1.20, −ln 0.9 ≈ 0.11
    - track lesson counts and minutes: computed from content/course.js at build time */
+
+import { PRIMER_PATH, PRIMER_LABEL } from './primer.mjs';
 
 export const PREFACE_PATH = 'preface/';
 export const PREFACE_LABEL = 'Introduction';
@@ -36,7 +39,7 @@ const NEXT = [ // [label shown, probability] — assets/llm-data/sampling.json
 ];
 const VOCAB = 151936;
 
-function body({ href, esc, COURSE, lessonPath, minutes }) {
+function body({ href, esc, COURSE, lessonPath, minutes, PRIMER_MIN }) {
   const first = COURSE.tracks[0].lessons[0];
   const rest = 1 - NEXT.reduce((a, [, p]) => a + p, 0);
   const bars = [...NEXT, [`all other ${(VOCAB - NEXT.length).toLocaleString('en-US')} tokens together`, rest]];
@@ -57,6 +60,15 @@ function body({ href, esc, COURSE, lessonPath, minutes }) {
   <p class="lede">You want to understand how ChatGPT, Claude or Gemini work. So why does this course start with numbers and straight lines? This page answers that in plain words: what an LLM is, what is inside it, and which piece of math explains which part.</p>
 </header>
 <div class="lesson-body">
+
+<div class="blk blk-text col">
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+  <li><b>What you need:</b> school arithmetic (adding, multiplying, fractions, negative numbers) and a web browser. Nothing to install.</li>
+  <li><b>Python is optional.</b> Almost every lesson has a small Python task, but you finish a lesson with its practice problems and quiz alone. Every lesson can be completed without writing any code; the code tasks are a bonus.</li>
+  <li><b>Want to try the code tasks?</b> If you have never programmed, read the <a href="${href(PRIMER_PATH)}">Python &amp; NumPy primer</a> first${PRIMER_MIN ? ` (about ${PRIMER_MIN} minutes)` : ''}. It teaches just enough Python and NumPy, from zero, with examples you run right in your browser.</li>
+</ul>
+</div>
 
 <div class="blk blk-text col">
 <h2 id="what-is-an-llm">1. What an LLM is</h2>
@@ -186,14 +198,14 @@ function body({ href, esc, COURSE, lessonPath, minutes }) {
 <h2 id="honest-note">9. An honest note</h2>
 <p>You will not build ChatGPT here. Real chat models are trained on enormous amounts of text with thousands of GPUs, and that takes a team and a lot of money.</p>
 <p>What you will get is understanding. By lesson 9.12 you can take one real prediction of a tiny transformer (1,768 weights, small enough to show every number) and follow it through all 19 stages, from the input tokens to the final chance of the next token, and say what every number does. Qwen2.5-0.5B runs the same 19 stages; only the sizes are bigger. After that, an LLM is no longer magic. It is math you know.</p>
-<p>Ready? Start with <a href="${href(lessonPath(first))}">lesson ${esc(first.num)}: ${esc(first.title)}</a>.</p>
+<p>Ready? Start with <a href="${href(lessonPath(first))}">lesson ${esc(first.num)}: ${esc(first.title)}</a>. Want to do the optional code tasks too? Read the <a href="${href(PRIMER_PATH)}">Python &amp; NumPy primer</a> first.</p>
 </div>
 
 </div>
 <footer class="lesson-foot col">
   <nav class="pager" aria-label="Lessons">
     <span></span>
-    <a class="pager-link next" href="${href(lessonPath(first))}"><span class="lbl">Next</span><span>${esc(first.num)} ${esc(first.title)}</span></a>
+    <a class="pager-link next" href="${href(PRIMER_PATH)}"><span class="lbl">Next (optional)</span><span>${esc(PRIMER_LABEL)}</span></a>
   </nav>
   <p class="more"><a href="${href('course/')}">Course map</a> · <a href="${href('practice/')}">Practice problems</a> · <a href="${href('glossary/')}">Glossary</a></p>
 </footer>
@@ -202,7 +214,7 @@ function body({ href, esc, COURSE, lessonPath, minutes }) {
 
 /* "On this page" entries (ids match the h2s above) */
 export const PREFACE_TOC = [
-  ['what-is-an-llm', 'What an LLM is'], ['only-numbers', 'Inside, only numbers'], ['why-linear-algebra', 'Why linear algebra'],
+  ['before-you-start', 'Before you start'], ['what-is-an-llm', 'What an LLM is'], ['only-numbers', 'Inside, only numbers'], ['why-linear-algebra', 'Why linear algebra'],
   ['why-calculus', 'Why calculus'], ['why-probability', 'Why probability'], ['why-ml-basics', 'Why ML basics'],
   ['road-map', 'The road map'], ['what-you-need', 'What you need'], ['honest-note', 'An honest note'],
 ].map(([id, html]) => ({ id, html, level: 1 }));
