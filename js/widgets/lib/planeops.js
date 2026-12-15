@@ -10,6 +10,11 @@
    lines[i].at = index of the step after which the line is shown (−1: from the start).
    planPoint(p)  planDistance(a, b)  planMidpoint(a, b)  planMachine(rule, xs)  planUndo(rule, y)
    planSlope(a, b)  planLine(m, c)  planIntercepts(eq)  planSubst(eq1, eq2)
+   planSwap(p)  planQuadrants(p)  planPythagoras(a, b)  planPyProof(a, b)   (1.2 visuals)
+   More prims (1.2): { k: 'poly', pts, c, fill (alpha), stroke (width), cells: { o, u, v } (unit grid), label, from: [dx, dy]
+     (slides in from that offset), nob (ignored for the view bounds) } and { k: 'hide', id }. A prim with an id replaces
+     every earlier prim with the same id ('hide' removes it). Plan extras: view: [x0, x1, y0, y1] (fixed view),
+     axes: false (grid only); step extras: dur 'row' | 'slide', fadeBelow (fade hops of the steps before this index).
    Bad input throws an Error with a short English message the widget can show. */
 import { Q } from './frac.js';
 import { toQ, show } from './numops.js';
@@ -251,6 +256,249 @@ export function planMidpoint(a, b) {
   plan.answer = `M = ${ptxt(mx, my)}`;
   plan.summary = `halfway across, halfway up → M = ${ptxt(mx, my)}`;
   plan.startMsg = 'Find the point halfway between A and B.';
+  return plan;
+}
+
+/* ---------- 1.2 the order of a pair: (x, y) and (y, x) ---------- */
+export function planSwap(p) {
+  const [x, y] = typeof p === 'string' ? parsePair(p) : p.map(toQ);
+  inRange('both numbers', x, y);
+  const plan = mk('swap', { x, y, same: x.sub(y).isZero() });
+  plan.base.push({ k: 'dot', p: [0, 0], c: 'start', ring: true });
+  const mv = (q, ax) => (q.sign() ? `${steps1(q, 'step')} ${AX[ax][q.sign() < 0 ? 1 : 0]}` : ax === 'x' ? 'no steps across' : 'no steps up or down');
+  line(plan, 'Start at the origin (0, 0). The first number always moves across, the second up or down.', -1);
+  const c1 = walk(plan.steps, [ZERO, ZERO], 'x', x, 'hop', 12, `${ptxt(x, y)} x`);
+  walk(plan.steps, c1, 'y', y, 'amber', 12, `${ptxt(x, y)} y`);
+  const P1 = { k: 'dot', p: P(x, y), c: 'land', big: true, label: ptxt(x, y), lp: 'ur' };
+  if (plan.steps.length) plan.steps[plan.steps.length - 1].prims.push(P1); else plan.base.push(P1);
+  line(plan, `${ptxt(x, y)}: ${mv(x, 'x')}, then ${mv(y, 'y')}.`);
+  const first = plan.steps.length;
+  if (plan.same) {
+    plan.steps.push({ say: `Swap them: ${ptxt(y, x)} is the same pair, because both numbers are equal.`, prims: [], dur: 'read' });
+    line(plan, `Swapped: ${ptxt(y, x)}. Both numbers are equal, so it is the same point.`);
+    plan.answer = `${ptxt(x, y)} = ${ptxt(y, x)}: the same point`;
+    plan.summary = `both numbers are ${show(x)}, so swapping them changes nothing`;
+  } else {
+    const c2 = walk(plan.steps, [ZERO, ZERO], 'x', y, 'hop', 12, `${ptxt(y, x)} x`);
+    walk(plan.steps, c2, 'y', x, 'amber', 12, `${ptxt(y, x)} y`);
+    for (let i = first; i < plan.steps.length; i++) plan.steps[i].fadeBelow = first; // the first walk fades while the second is drawn
+    const P2 = { k: 'dot', p: P(y, x), c: 'line1', big: true, label: ptxt(y, x), lp: 'ul' };
+    if (plan.steps.length > first) plan.steps[plan.steps.length - 1].prims.push(P2);
+    else plan.steps.push({ say: `Swapped: ${ptxt(y, x)}`, prims: [P2], dur: 'read' });
+    line(plan, `${ptxt(y, x)}: ${mv(y, 'x')}, then ${mv(x, 'y')}.`);
+    line(plan, `Different points: swapping the numbers swaps “across” and “up”.`);
+    plan.answer = `${ptxt(x, y)} ≠ ${ptxt(y, x)}`;
+    plan.summary = `${ptxt(x, y)} and ${ptxt(y, x)} land in different places: the order matters`;
+  }
+  plan.startMsg = `Walk to ${ptxt(x, y)}, then to the swapped pair ${ptxt(y, x)}.`;
+  return plan;
+}
+
+/* ---------- 1.2 the four quadrants ---------- */
+export const QUADRANTS = [null,
+  { name: 'I', where: 'top right', signs: '(+, +)', sx: 1, sy: 1, c: 'hop', rule: 'x > 0 and y > 0' },
+  { name: 'II', where: 'top left', signs: '(−, +)', sx: -1, sy: 1, c: 'amber', rule: 'x < 0 and y > 0' },
+  { name: 'III', where: 'bottom left', signs: '(−, −)', sx: -1, sy: -1, c: 'line1', rule: 'x < 0 and y < 0' },
+  { name: 'IV', where: 'bottom right', signs: '(+, −)', sx: 1, sy: -1, c: 'line2', rule: 'x > 0 and y < 0' }];
+/* where a point is: { q: 1–4 or 0, axis: ''|'x'|'y'|'origin', text } (exact, from the signs) */
+export function classifyPoint(x, y) {
+  x = toQ(x); y = toQ(y);
+  const sx = x.sign(), sy = y.sign();
+  if (!sx && !sy) return { q: 0, axis: 'origin', text: 'the origin: on both axes, not in any quadrant' };
+  if (!sx) return { q: 0, axis: 'y', text: 'x = 0, so it is on the y-axis, not in any quadrant' };
+  if (!sy) return { q: 0, axis: 'x', text: 'y = 0, so it is on the x-axis, not in any quadrant' };
+  const q = sx > 0 ? (sy > 0 ? 1 : 4) : sy > 0 ? 2 : 3;
+  return { q, axis: '', text: `x is ${sx > 0 ? '+' : '−'}, y is ${sy > 0 ? '+' : '−'} → quadrant ${QUADRANTS[q].name}` };
+}
+export function planQuadrants(p) {
+  const [x, y] = typeof p === 'string' ? parsePair(p) : p.map(toQ);
+  inRange('both numbers', x, y);
+  const R = Math.max(6, Math.ceil(Math.max(Math.abs(N(x)), Math.abs(N(y)))) + 1), F = 1000;
+  const cl = classifyPoint(x, y);
+  const plan = mk('quadrants', { x, y, quadrant: cl.q, axis: cl.axis, view: [-R, R, -R, R] });
+  const corner = q => { const { sx, sy } = QUADRANTS[q]; return [[0, 0], [sx * F, 0], [sx * F, sy * F], [0, sy * F]]; };
+  const region = (q, how) => ({ k: 'poly', id: `q${q}`, pts: corner(q), c: QUADRANTS[q].c, nob: true,
+    fill: how === 'strong' ? 0.3 : how === 'dim' ? 0.05 : 0.13 });
+  const tags = q => {
+    const { sx, sy, name, signs, c } = QUADRANTS[q], cx = sx * (R - 1.6), cy = sy * (R - 1.15);
+    return [{ k: 'text', p: [cx, cy + 0.42], t: name, c, size: 20, bold: true, at: 'c', fixed: true, bg: false },
+      { k: 'text', p: [cx, cy - 0.62], t: signs, c, size: 13, at: 'c', fixed: true, bg: false }];
+  };
+  for (const q of [1, 2, 3, 4]) {
+    const Qd = QUADRANTS[q];
+    plan.steps.push({ say: `Quadrant ${Qd.name} (${Qd.where}): ${Qd.rule}, signs ${Qd.signs}.`, prims: [region(q), ...tags(q)], dur: 'read' });
+    line(plan, `${Qd.name} ${Qd.where}: ${Qd.rule} ${Qd.signs}`);
+  }
+  const axisSeg = (ax, how) => ({ k: 'line', id: `ax-${ax}`, p: [0, 0], q: ax === 'x' ? [1, 0] : [0, 1], nob: true, c: how === 'strong' ? 'land' : 'muted', w: how === 'strong' ? 5 : 3.5 });
+  plan.steps.push({ say: 'The axes are the borders. A point with a 0 in it, like (0, −4) or (5, 0), is on an axis: in no quadrant.', prims: [
+    axisSeg('x'), axisSeg('y'),
+    { k: 'dot', id: 'ex1', p: [0, -4], c: 'text', small: true, label: '(0, −4)', lp: 'r' },
+    { k: 'dot', id: 'ex2', p: [5, 0], c: 'text', small: true, label: '(5, 0)', lp: 'd' }], dur: 'read' });
+  line(plan, 'On an axis (a 0 in the pair): no quadrant.');
+  const Pdot = { k: 'dot', id: 'P', p: P(x, y), c: 'text', big: true, label: `P ${ptxt(x, y)}`, lp: 'ur' };
+  const prims = [{ k: 'hide', id: 'ex1' }, { k: 'hide', id: 'ex2' }];
+  if (cl.q) {
+    for (const q of [1, 2, 3, 4]) prims.push(region(q, q === cl.q ? 'strong' : 'dim'));
+    prims.push({ k: 'poly', id: 'qbox', pts: corner(cl.q), c: QUADRANTS[cl.q].c, fill: 0, stroke: 2.5, nob: true });
+  } else {
+    for (const q of [1, 2, 3, 4]) prims.push(region(q, 'dim'));
+    if (cl.axis !== 'y') prims.push(axisSeg('x', 'strong'));
+    if (cl.axis !== 'x') prims.push(axisSeg('y', 'strong'));
+  }
+  if (!x.isZero() && !y.isZero()) prims.push({ k: 'seg', a: P(x, ZERO), b: P(x, y), c: 'muted', dash: true, thin: true }, { k: 'seg', a: P(ZERO, y), b: P(x, y), c: 'muted', dash: true, thin: true });
+  prims.push(Pdot);
+  const say = cl.q ? `P = ${ptxt(x, y)}: ${cl.text} (${QUADRANTS[cl.q].where}).` : `P = ${ptxt(x, y)}: ${cl.text}.`;
+  plan.steps.push({ say, prims, dur: 'read' });
+  line(plan, say);
+  plan.answer = cl.q ? `${ptxt(x, y)}: quadrant ${QUADRANTS[cl.q].name} ${QUADRANTS[cl.q].signs}` : `${ptxt(x, y)}: on ${cl.axis === 'origin' ? 'both axes' : `the ${cl.axis}-axis`}, no quadrant`;
+  plan.summary = cl.q ? `P ${ptxt(x, y)} is in quadrant ${QUADRANTS[cl.q].name}: signs ${QUADRANTS[cl.q].signs}` : `P ${ptxt(x, y)} is on ${cl.axis === 'origin' ? 'both axes' : `the ${cl.axis}-axis`}: not in any quadrant`;
+  plan.startMsg = 'The two axes cut the plane into four quadrants, I to IV, counter-clockwise from the top right.';
+  return plan;
+}
+
+/* ---------- 1.2 Pythagoras ---------- */
+const LEN_MAX = 12;
+export function parseLength(src, name) {
+  const s = String(src ?? '').trim().replace(/[−–]/g, '-');
+  let q;
+  try { q = toQ(s); } catch { throw new Error(`Type a length for ${name}, like 3 or 1.5 (you typed “${s}”).`); }
+  if (q.sign() <= 0) throw new Error(`A side length must be more than 0 (${name} = ${show(q)}).`);
+  if (N(q) > LEN_MAX) throw new Error(`Keep ${name} at ${LEN_MAX} or less, so the picture fits.`);
+  return q;
+}
+/* exact areas: a², b², c² = a² + b², and c (exact text, or √… ≈) */
+export function pythagoras(a, b) {
+  a = toQ(a); b = toQ(b);
+  const a2 = a.mul(a), b2 = b.mul(b), c2 = a2.add(b2);
+  return { a2, b2, c2, c: sqrtQ(c2) };
+}
+/* the rearrangement proof: big square (a + b)², four triangles of a·b/2; the empty space is c² in picture 1 and
+   a² + b² in picture 2, and both equal (a + b)² − 4·(a·b/2) */
+export function rearrangeAreas(a, b) {
+  a = toQ(a); b = toQ(b);
+  const s = a.add(b), big = s.mul(s), tri = a.mul(b).div(TWO), four = tri.mul(Q.int(4));
+  return { s, big, tri, four, gap: big.sub(four), a2b2: a.mul(a).add(b.mul(b)) };
+}
+/* row strips of a square with corner o and edge vectors u (along a row) and v (across rows), side L (Q):
+   [{ pts, area (Q), total (Q), h (Q) }] — every row is 1 tall except a last, thinner one */
+function rowsOf(o, u, v, L) {
+  const out = [], n = Math.ceil(N(L) - 1e-12), Ln = N(L);
+  let total = ZERO;
+  for (let k = 1; k <= n; k++) {
+    const h = L.sub(Q.int(k - 1)).sub(ONE).sign() >= 0 ? ONE : L.sub(Q.int(k - 1));
+    const f0 = (k - 1) / Ln, f1 = (k - 1 + N(h)) / Ln, at = f => [o[0] + v[0] * f, o[1] + v[1] * f];
+    const p0 = at(f0), p1 = at(f1);
+    const area = L.mul(h); total = total.add(area);
+    out.push({ pts: [p0, [p0[0] + u[0], p0[1] + u[1]], [p1[0] + u[0], p1[1] + u[1]], p1], area, total, h });
+  }
+  return out;
+}
+const sqTxt = q => `${pr(show(q))}²`;
+const cTxt = c => (c.exact ? show(c.exact) : `${c.text} ≈ ${(Math.round(c.approx * 1000) / 1000).toFixed(3)}`);
+export function planPythagoras(aSrc, bSrc) {
+  const a = typeof aSrc === 'string' ? parseLength(aSrc, 'a') : toQ(aSrc), b = typeof bSrc === 'string' ? parseLength(bSrc, 'b') : toQ(bSrc);
+  const { a2, b2, c2, c } = pythagoras(a, b), A = N(a), B = N(b);
+  const plan = mk('pythagoras', { a, b, a2, b2, c2, c, axes: false, tight: true });
+  const O = [0, 0], R = [A, 0], T = [A, B], nC = [-B, A];
+  plan.base.push({ k: 'poly', pts: [O, R, T], c: 'muted', fill: 0.14 }, { k: 'seg', a: O, b: R, c: 'muted' }, { k: 'seg', a: R, b: T, c: 'muted' }, { k: 'seg', a: O, b: T, c: 'muted' });
+  plan.steps.push({ say: 'A right angle is a square corner, like the corner of a page (90°). This triangle has one, marked at the bottom right.', prims: [
+    { k: 'right', p: R, a: O, b: T, big: true }, { k: 'text', id: 'deg', p: R, t: '90°', c: 'text', at: 'ul' }], dur: 'read' });
+  line(plan, 'Right angle = a square corner (90°).');
+  plan.steps.push({ say: `The two sides that make the right angle are the legs: a = ${show(a)} across and b = ${show(b)} up.`, prims: [
+    { k: 'seg', id: 'leg-a', a: O, b: R, c: 'hop', w: 3.5, label: `a = ${show(a)}` }, { k: 'seg', id: 'leg-b', a: R, b: T, c: 'amber', w: 3.5, label: `b = ${show(b)}` }], dur: 'read' });
+  line(plan, `Legs: a = ${show(a)}, b = ${show(b)}.`);
+  plan.steps.push({ say: 'The side across from the right angle is the hypotenuse, c. It is always the longest side.', prims: [
+    { k: 'seg', id: 'leg-c', a: O, b: T, c: 'land', w: 3.5, label: 'c = ?' }], dur: 'read' });
+  line(plan, 'Hypotenuse c = the long side, opposite the right angle.');
+  // once a side has its square, its label shrinks to the letter (the square's label carries the number)
+  const sides = { a: [O, R, 'hop'], b: [R, T, 'amber'], c: [O, T, 'land'] };
+  const side = key => [{ k: 'seg', id: `leg-${key}`, a: sides[key][0], b: sides[key][1], c: sides[key][2], w: 3.5, label: key }, ...(key === 'a' ? [{ k: 'hide', id: 'deg' }] : [])];
+  // a square on each side, filled one row of unit squares at a time
+  const square = (key, L, area, o, u, v, col, name) => {
+    const sq = [o, [o[0] + u[0], o[1] + u[1]], [o[0] + u[0] + v[0], o[1] + u[1] + v[1]], [o[0] + v[0], o[1] + v[1]]];
+    const center = [o[0] + (u[0] + v[0]) / 2, o[1] + (u[1] + v[1]) / 2];
+    const whole = L.d === 1n;
+    plan.steps.push({ say: `Draw a square on side ${name}: ${show(L)} by ${show(L)}. ${whole ? 'Count the unit squares inside, row by row.' : 'Fill it row by row (the last row is thinner).'}`, prims: [
+      ...side(key), { k: 'poly', id: `sq-${key}`, pts: sq, c: col, fill: 0.06, stroke: 2, cells: { o, u, v } }], dur: 'read' });
+    const rows = rowsOf(o, u, v, L);
+    rows.forEach((r, k) => {
+      const say = k === 0 ? `Row 1: ${show(r.area)} unit square${r.area.isOne() ? '' : 's'}.`
+        : r.h.isOne() ? `Row ${k + 1}: ${show(r.total.sub(r.area))} + ${show(r.area)} = ${show(r.total)}.`
+          : `Last row is only ${show(r.h)} tall: ${show(L)} × ${show(r.h)} = ${show(r.area)}, total ${show(r.total)}.`;
+      plan.steps.push({ say, prims: [{ k: 'poly', pts: r.pts, c: col, fill: 0.26 }], dur: 'row' });
+    });
+    plan.steps[plan.steps.length - 1].prims.push({ k: 'text', p: center, t: `${name}² = ${show(area)}`, c: col, size: 14, bold: true, at: 'c', fixed: true });
+    line(plan, `Square on ${name}: ${show(L)} × ${show(L)} = ${show(area)} unit squares.`);
+  };
+  square('a', a, a2, O, [A, 0], [0, -A], 'hop', 'a');
+  square('b', b, b2, R, [B, 0], [0, B], 'amber', 'b');
+  // the square on c: tilted. Whole unit squares fit only when c is a whole number
+  const cq = c.exact;
+  if (cq && cq.d === 1n) square('c', cq, c2, O, [A, B], nC, 'land', 'c');
+  else {
+    const sq = [O, T, [A - B, B + A], [-B, A]], center = [(A - B) / 2, (A + B) / 2];
+    plan.steps.push({ say: `Draw a square on side c. Its side is not a whole number, so unit squares don't fit in neat rows. Its area is c² = ${show(c2)} square units.`, prims: [
+      ...side('c'),
+      { k: 'poly', id: 'sq-c', pts: sq, c: 'land', fill: 0.22, stroke: 2, cells: { o: O, u: [A, B], v: nC } },
+      { k: 'text', p: center, t: `c² = ${show(c2)}`, c: 'land', size: 14, bold: true, at: 'c', fixed: true }], dur: 'read' });
+    line(plan, `Square on c: area c² = ${show(c2)} (its side is not a whole number).`);
+  }
+  plan.steps.push({ say: `Compare: a² + b² = ${show(a2)} + ${show(b2)} = ${show(c2)} = c². The two small squares together are exactly as big as the big one.`, prims: [], dur: 'read' });
+  line(plan, `a² + b² = ${show(a2)} + ${show(b2)} = ${show(c2)} = c²`);
+  const root = c.exact ? `c = √${show(c2)} = ${show(c.exact)}` : `c = √${show(c2)}${c.text !== `√${show(c2)}` ? ` = ${c.text}` : ''} ≈ ${(Math.round(c.approx * 1000) / 1000).toFixed(3)}`;
+  const why = c.exact ? `a square with area ${show(c2)} has side ${show(c.exact)} (${show(c.exact)} × ${show(c.exact)} = ${show(c2)})`
+    : `a square with area ${show(c2)} has side about ${(Math.round(c.approx * 1000) / 1000).toFixed(3)}`;
+  plan.steps.push({ say: `Square root: c² = ${show(c2)}, so ${root}: ${why}.`, prims: [
+    { k: 'seg', id: 'leg-c', a: O, b: T, c: 'land', w: 4.5, bg: true, label: c.exact ? `c = √${show(c2)} = ${show(c.exact)}` : `c ≈ ${(Math.round(c.approx * 100) / 100).toFixed(2)}` }], dur: 'read' });
+  line(plan, `${root}: the side of a square with area ${show(c2)}.`);
+  plan.answer = `${sqTxt(a)} + ${sqTxt(b)} = ${show(a2)} + ${show(b2)} = ${show(c2)}, c = ${cTxt(c)}`;
+  plan.summary = `a² + b² = ${show(a2)} + ${show(b2)} = ${show(c2)} = c², so c = ${cTxt(c)}`;
+  plan.startMsg = `A right triangle with legs a = ${show(a)} and b = ${show(b)}.`;
+  return plan;
+}
+
+/* the rearrangement proof: four copies of the triangle in an (a + b) × (a + b) square, two ways */
+export function planPyProof(aSrc, bSrc) {
+  const a = typeof aSrc === 'string' ? parseLength(aSrc, 'a') : toQ(aSrc), b = typeof bSrc === 'string' ? parseLength(bSrc, 'b') : toQ(bSrc);
+  const ar = rearrangeAreas(a, b), { a2, b2, c2, c } = pythagoras(a, b), A = N(a), B = N(b), S = A + B;
+  const plan = mk('pyproof', { a, b, ...ar, a2, b2, c2, c, axes: false, tight: true });
+  const tri = (n, pts) => ({ k: 'poly', id: `t${n}`, pts, c: 'line1', fill: 0.32, stroke: 1.5, label: String(n), lsize: 14 });
+  // picture 1: the corners of the tilted square are (a, 0), (S, a), (b, S), (0, b)
+  const T1 = [[0, 0], [A, 0], [0, B]], T2 = [[A, 0], [S, 0], [S, A]], T3 = [[S, A], [S, S], [B, S]], T4 = [[B, S], [0, S], [0, B]];
+  const shift = (pts, dx, dy) => pts.map(([x, y]) => [x + dx, y + dy]);
+  const big = [[0, 0], [S, 0], [S, S], [0, S]];
+  const sTxt = `${show(a)} + ${show(b)} = ${show(ar.s)}`;
+  plan.steps.push({ say: `A big square with side a + b = ${sTxt}. Its area is ${show(ar.s)} × ${show(ar.s)} = ${show(ar.big)}.`, prims: [
+    { k: 'poly', pts: big, c: 'text', fill: 0, stroke: 2.5 },
+    { k: 'text', p: [A / 2, 0], t: `a = ${show(a)}`, c: 'hop', at: 'd' }, { k: 'text', p: [A + B / 2, 0], t: `b = ${show(b)}`, c: 'amber', at: 'd' },
+    { k: 'text', id: 'left1', p: [0, B / 2], t: 'b', c: 'amber', at: 'l' }, { k: 'text', id: 'left2', p: [0, B + A / 2], t: 'a', c: 'hop', at: 'l' }], dur: 'read' });
+  line(plan, `Big square: side a + b = ${sTxt}, area ${show(ar.big)}.`);
+  plan.steps.push({ say: `Put 4 copies of the right triangle in its corners. Each has area a × b ÷ 2 = ${show(ar.tri)}, so the 4 cover ${show(ar.four)}.`, prims: [
+    tri(1, T1), tri(2, T2), tri(3, T3), tri(4, T4)], dur: 'read' });
+  line(plan, `4 triangles: 4 × (${show(a)} × ${show(b)} ÷ 2) = 4 × ${show(ar.tri)} = ${show(ar.four)}.`);
+  const tilt = [[A, 0], [S, A], [B, S], [0, B]];
+  plan.steps.push({ say: `The empty middle is a square with side c (each side is a hypotenuse). Its area: ${show(ar.big)} − ${show(ar.four)} = ${show(ar.gap)}. So c² = ${show(ar.gap)}.`, prims: [
+    { k: 'poly', id: 'gap', pts: tilt, c: 'land', fill: 0.3, stroke: 2 },
+    { k: 'text', id: 'gapl', p: [S / 2, S / 2], t: `c² = ${show(c2)}`, c: 'land', size: 14, bold: true, at: 'c', fixed: true }], dur: 'read' });
+  line(plan, `Picture 1, empty space: ${show(ar.big)} − ${show(ar.four)} = ${show(ar.gap)} = c².`);
+  // picture 2: slide three triangles (triangle 2 stays): T4 by (a, −b), T1 by (0, a), T3 by (−b, 0)
+  const hide = [{ k: 'hide', id: 'gap' }, { k: 'hide', id: 'gapl' }];
+  plan.steps.push({ say: `Now move the triangles. Slide triangle 4 right ${show(a)} and down ${show(b)}.`, prims: [...hide, { ...tri(4, shift(T4, A, -B)), from: [-A, B] }], dur: 'slide' });
+  plan.steps.push({ say: `Slide triangle 1 up ${show(a)}.`, prims: [{ ...tri(1, shift(T1, 0, A)), from: [0, -A] }], dur: 'slide' });
+  plan.steps.push({ say: `Slide triangle 3 left ${show(b)}. Triangle 2 stays where it is.`, prims: [{ ...tri(3, shift(T3, -B, 0)), from: [B, 0] }], dur: 'slide' });
+  line(plan, 'Slide 3 triangles: same triangles, same big square.');
+  plan.steps.push({ say: `Now the empty space is two squares: a² = ${show(a2)} and b² = ${show(b2)}. Together ${show(a2)} + ${show(b2)} = ${show(ar.a2b2)}.`, prims: [
+    { k: 'poly', pts: [[0, 0], [A, 0], [A, A], [0, A]], c: 'hop', fill: 0.3, stroke: 2, cells: { o: [0, 0], u: [A, 0], v: [0, A] } },
+    { k: 'poly', pts: [[A, A], [S, A], [S, S], [A, S]], c: 'amber', fill: 0.3, stroke: 2, cells: { o: [A, A], u: [B, 0], v: [0, B] } },
+    { k: 'text', id: 'left1', p: [0, A / 2], t: 'a', c: 'hop', at: 'l' }, { k: 'text', id: 'left2', p: [0, A + B / 2], t: 'b', c: 'amber', at: 'l' },
+    { k: 'text', p: [A / 2, A / 2], t: `a² = ${show(a2)}`, c: 'hop', size: 14, bold: true, at: 'c', fixed: true },
+    { k: 'text', p: [A + B / 2, A + B / 2], t: `b² = ${show(b2)}`, c: 'amber', size: 14, bold: true, at: 'c', fixed: true }], dur: 'read' });
+  line(plan, `Picture 2, empty space: a² + b² = ${show(a2)} + ${show(b2)} = ${show(ar.a2b2)}.`);
+  plan.steps.push({ say: `Same big square minus the same 4 triangles, so the empty space did not change: c² = a² + b² (${show(c2)} = ${show(a2)} + ${show(b2)}).`, prims: [], dur: 'read' });
+  line(plan, `So c² = a² + b², and c = ${cTxt(c)}.`);
+  plan.answer = `c² = a² + b² = ${show(c2)}`;
+  plan.summary = `empty space ${show(ar.big)} − ${show(ar.four)} = ${show(ar.gap)}, both times → c² = a² + b²`;
+  plan.startMsg = `Why is c² = a² + b²? Build a big square from four copies of the triangle (a = ${show(a)}, b = ${show(b)}).`;
   return plan;
 }
 
@@ -574,7 +822,9 @@ export function planSubst(e1, e2) {
 export function planPoints(plan) {
   const out = [[0, 0]];
   const add = pr0 => {
-    if (pr0.k === 'dot' || pr0.k === 'text') out.push(pr0.p);
+    if (pr0.nob || pr0.k === 'hide') return;
+    if (pr0.k === 'poly') out.push(...pr0.pts);
+    else if (pr0.k === 'dot' || pr0.k === 'text') out.push(pr0.p);
     else if (pr0.a && pr0.b) out.push(pr0.a, pr0.b);
   };
   plan.base.forEach(add);

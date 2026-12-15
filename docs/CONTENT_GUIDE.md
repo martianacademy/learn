@@ -83,6 +83,10 @@ All `html` strings are trusted HTML written by us. Use `<p>`, `<h2>` (one per id
     why: 'Shown after answering, right or wrong. Explain the reasoning, and why the tempting wrong option is wrong.' } ] }
 
 { type: 'note', title: 'Summary', html: '<p>…</p>' }   // title defaults to "Note"
+
+{ type: 'deepdive', title: 'Why does Pythagoras’ theorem work?',   // click-to-open panel ("go deeper", optional)
+  teaser: 'optional one-line HTML under the title',  label: 'Deep dive' /* optional chip text */, open: false,
+  blocks: [ /* text, math, widget, ai, note, code blocks — no practice, quiz or nested deepdive */ ] }
 ```
 
 Notes on blocks:
@@ -98,6 +102,11 @@ Notes on blocks:
 - **Quizzes** test understanding, not arithmetic. 4 options, one clearly right, wrong options = real misconceptions.
   Vary the position of the right answer.
 - **Widgets.** Only use config keys listed in `docs/ARCHITECTURE.md`. The caption says what to look at or try.
+- **Deep dives** hold optional extra depth (a proof, a "why"), so the main path stays short. They are native
+  `<details>` (open without JavaScript, keyboard, find-in-page); `js/lesson/deepdive.js` adds the slide animation
+  (none with reduced motion), opens the panel for `#links` to it, and fires a `resize` when it opens so widgets
+  inside size themselves. Each one gets a level-2 "On this page" entry (id `deep-<title slug>`). Inside, use `<h3>`
+  (an `<h2>` throws at build time). Activities stay outside, because lesson completion counts them.
 
 ## 4. Practice generators
 

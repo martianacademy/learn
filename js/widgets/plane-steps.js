@@ -1,14 +1,15 @@
 /* Coordinate-plane step widget (Track 1, lessons 1.2–1.5): every idea is walked on the plane one numbered step at a
    time — plotting a point, distance, midpoint, a function machine, going backwards, slope, y = m·x + c, intercepts
    and substitution. The maths (exact fractions) lives in lib/planeops.js; this file only draws and plays the plans.
-   config: { mode: 'point'|'distance'|'midpoint'|'machine'|'undo'|'slope'|'line'|'intercepts'|'subst', tabs: false,
-             height, alt, and the mode's fields as strings:
-             point: p · distance, midpoint, slope: a, b · machine: rule, xs · undo: rule, y · line: m, c ·
-             intercepts: eq · subst: eq1, eq2 }
+   config: { mode: 'point'|'swap'|'quadrants'|'distance'|'pythagoras'|'pyproof'|'midpoint'|'machine'|'undo'|'slope'|'line'
+             |'intercepts'|'subst', tabs: false, height, alt, and the mode's fields as strings:
+             point, swap, quadrants: p · distance, midpoint, slope: a, b · pythagoras, pyproof: a, b (side lengths) ·
+             machine: rule, xs · undo: rule, y · line: m, c · intercepts: eq · subst: eq1, eq2 }
+   quadrants: click or drag on the plane to move the point P (whole numbers).
    Theme-aware: canvas colours from lib/theme.js + lib/plane-palette.js, side-card colours are CSS tokens. */
 import { MONO, clamp, esc } from './lib/format.js';
 import { Base, reducedMotion } from './base.js';
-import { planPoint, planDistance, planMidpoint, planMachine, planUndo, planSlope, planLine, planIntercepts, planSubst, planPoints } from './lib/planeops.js';
+import { planPoint, planSwap, planQuadrants, planPythagoras, planPyProof, planDistance, planMidpoint, planMachine, planUndo, planSlope, planLine, planIntercepts, planSubst, planPoints } from './lib/planeops.js';
 import { show } from './lib/numops.js';
 import { planePaletteFor } from './lib/plane-palette.js';
 import { watchTheme } from './lib/theme.js';
@@ -17,6 +18,14 @@ import { watchTheme } from './lib/theme.js';
 const MODES = {
   point: { tab: '(x, y)', title: 'Walk to a point', fields: [['p', 'the point (x, y)', 'point']], def: { p: '(3, 2)' },
     tip: 'Type a point like (3, 2) or (−2, 4). Numbers from −20 to 20.', make: v => planPoint(v.p) },
+  swap: { tab: '(y, x)', title: 'Does the order matter?', fields: [['p', 'the point (x, y)', 'point']], def: { p: '(3, 2)' },
+    tip: 'Type a point like (3, 2) or (−1, 4). The second walk swaps the two numbers.', make: v => planSwap(v.p) },
+  quadrants: { tab: 'quadrants', title: 'Which quadrant?', fields: [['p', 'the point P (x, y)', 'P']], def: { p: '(3, 2)' }, drag: 'p',
+    tip: 'Click or drag on the plane to move P, or type a point like (−2, 4) or (0, −4).', make: v => planQuadrants(v.p) },
+  pythagoras: { tab: 'a² + b²', title: 'Squares on the three sides', fields: [['a', 'side a (across)', 'a ='], ['b', 'side b (up)', 'b =']], def: { a: '3', b: '4' },
+    tip: 'Side lengths from 0 to 12, like 3 and 4, 5 and 12, 1 and 1, or 1.5 and 2.', make: v => planPythagoras(v.a, v.b) },
+  pyproof: { tab: 'why', title: 'Why c² = a² + b²', fields: [['a', 'side a', 'a ='], ['b', 'side b', 'b =']], def: { a: '3', b: '4' },
+    tip: 'Side lengths from 0 to 12, like 3 and 4, 2 and 5, or 1 and 1.', make: v => planPyProof(v.a, v.b) },
   distance: { tab: 'distance', title: 'Distance from A to B', fields: [['a', 'point A', 'A'], ['b', 'point B', 'B']], def: { a: '(1, 1)', b: '(4, 5)' },
     tip: 'Type two points like (1, 1) and (4, 5).', make: v => planDistance(v.a, v.b) },
   midpoint: { tab: 'midpoint', title: 'Midpoint of A and B', fields: [['a', 'point A', 'A'], ['b', 'point B', 'B']], def: { a: '(1, 2)', b: '(5, 8)' },
@@ -75,6 +84,7 @@ export class PlaneStepsWidget extends Base {
     for (const b of this.$$('[data-mode]')) b.addEventListener('click', () => this.setMode(b.dataset.mode), this.sig);
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(this.canvas.parentElement);
+    this.wireDrag();
     this.renderInputs();
   }
 
@@ -100,6 +110,30 @@ export class PlaneStepsWidget extends Base {
       this.compute(true);
     }, this.sig);
     this.compute(false);
+  }
+
+  /* modes with spec.drag: a click or drag on the plane sets that field to the nearest whole-number point
+     (kept inside the current view, so the view never grows while dragging) */
+  wireDrag() {
+    let down = false;
+    const at = e => {
+      const key = this.spec.drag;
+      if (!key || !this.plan || !this.v || !this.editable) return;
+      const r = this.canvas.getBoundingClientRect(), v = this.v, lim = this.plan.view ? Math.floor(this.plan.view[1]) - 1 : 9;
+      const x = clamp(Math.round(v.x0 + (e.clientX - r.left - v.L) / v.ux), -lim, lim), y = clamp(Math.round(v.y0 + (v.B - (e.clientY - r.top)) / v.uy), -lim, lim);
+      const txt = `(${x}, ${y})`;
+      if (this.vals[this.mode][key] === txt) return;
+      this.vals[this.mode][key] = txt;
+      const inp = this.$(`[data-k="${key}"]`);
+      if (inp) inp.value = pretty(txt);
+      this.compute(true);
+    };
+    this.canvas.addEventListener('pointerdown', e => {
+      if (!this.spec.drag) return;
+      down = true; this.canvas.setPointerCapture?.(e.pointerId); at(e);
+    }, this.sig);
+    this.canvas.addEventListener('pointermove', e => { if (down) at(e); }, this.sig);
+    for (const t of ['pointerup', 'pointercancel']) this.canvas.addEventListener(t, () => { down = false; }, this.sig);
   }
 
   /* inputs → plan (or a friendly error, keeping the last good picture) */
@@ -146,6 +180,8 @@ export class PlaneStepsWidget extends Base {
     const s = this.plan.steps[i];
     if (!s) return 400;
     if (s.dur === 'hop') return clamp(2400 / this.plan.steps.filter(x => x.dur === 'hop').length, 170, 460);
+    if (s.dur === 'row') return 560;
+    if (s.dur === 'slide') return 1300;
     return s.dur === 'move' ? 750 : 1150;
   }
   stop() { this.playing = false; cancelAnimationFrame(this._anim); this._anim = 0; this.t = 0; this.syncPlay(); }
@@ -182,12 +218,15 @@ export class PlaneStepsWidget extends Base {
 
   /* ---------- view ---------- */
   dataBounds() {
+    if (this.plan.view) return this.plan.view;
     const pts = planPoints(this.plan);
     let x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0]));
     let y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
     const grow = (a, b, min) => { const need = min - (b - a); return need > 0 ? [a - need / 2, b + need / 2] : [a, b]; };
-    [x0, x1] = grow(x0, x1, 5); [y0, y1] = grow(y0, y1, 5);
-    const px = Math.max(1, (x1 - x0) * 0.08), py = Math.max(1, (y1 - y0) * 0.08);
+    // tight plans (the Pythagoras pictures) fit their shapes closely; the others keep at least 5 units of plane in view
+    const minSpan = this.plan.tight ? 0 : 5, padMin = this.plan.tight ? 0.5 : 1;
+    [x0, x1] = grow(x0, x1, minSpan); [y0, y1] = grow(y0, y1, minSpan);
+    const px = Math.max(padMin, (x1 - x0) * 0.08), py = Math.max(padMin, (y1 - y0) * 0.08);
     return [x0 - px, x1 + px, y0 - py, y1 + py];
   }
   /* screen transform for the current canvas size: equal units on both axes unless the plan says 'free' */
@@ -222,13 +261,17 @@ export class PlaneStepsWidget extends Base {
     const moving = this.playing && this.t > 0 && this.shown < this.n;
     const cur = moving ? this.shown : this.shown - 1, curStep = P.steps[cur];
     // a step marked dim fades the moves before it (so its own drawing stands out); transient labels only on their step group
-    const dimBefore = curStep && curStep.dim ? cur : -1;
-    const all = [];
+    const dimBefore = curStep ? (curStep.fadeBelow ?? (curStep.dim ? cur : -1)) : -1;
+    let all = [];
     for (const pr of P.base) all.push([pr, 1, {}]);
     for (let i = 0; i < Math.min(this.shown, this.n); i++) for (const pr of P.steps[i].prims) all.push([pr, 1, { dim: i < dimBefore && /hop|arrow/.test(pr.k), old: curStep && P.steps[i].grp !== curStep.grp }]);
     if (moving) for (const pr of P.steps[this.shown].prims) all.push([pr, this.t, {}]);
-    // shapes in layers: lines and curves, then segments/arrows/hops, then dots on top; labels last
-    const order = { line: 0, curve: 0, right: 1, seg: 2, arrow: 2, hop: 2, dot: 3, text: 4 };
+    // a prim with an id replaces the earlier ones with that id; 'hide' only removes them
+    const lastOf = new Map();
+    all.forEach(([pr], j) => { if (pr.id) lastOf.set(pr.id, j); });
+    all = all.filter(([pr], j) => pr.k !== 'hide' && (!pr.id || lastOf.get(pr.id) === j));
+    // shapes in layers: filled shapes, lines and curves, then segments/arrows/hops, then dots on top; labels last
+    const order = { poly: -1, line: 0, curve: 0, right: 1, seg: 2, arrow: 2, hop: 2, dot: 3, text: 4 };
     all.sort((a, b) => order[a[0].k] - order[b[0].k]);
     for (const [pr, t] of all) if (pr.k === 'dot' && t >= 0.6) { const [sx, sy] = this.toS(...pr.p); this._boxes.push({ x: sx - 6, y: sy - 6, w: 12, h: 12 }); }
     for (const [pr, t, info] of all) this.prim(pr, t, info);
@@ -259,6 +302,7 @@ export class PlaneStepsWidget extends Base {
     if (sx > 1 && v.ux >= 7) lines(1, K.gridMinor, 'x');
     if (sy > 1 && v.uy >= 7) lines(1, K.gridMinor, 'y');
     lines(sx, K.gridMajor, 'x'); lines(sy, K.gridMajor, 'y');
+    if (this.plan.axes === false) { c.restore(); return; } // grid only (Pythagoras pictures)
     const [ox, oy] = this.toS(0, 0);
     c.strokeStyle = K.axis; c.lineWidth = 1.5; c.beginPath();
     c.moveTo(v.L, Math.round(oy) + 0.5); c.lineTo(v.R, Math.round(oy) + 0.5);
@@ -300,7 +344,7 @@ export class PlaneStepsWidget extends Base {
     if (pr.k === 'line') {
       const seg = this.clipLine(pr.p, pr.q);
       if (!seg) return;
-      c.save(); c.globalAlpha = Math.min(1, t * 1.4); c.strokeStyle = col; c.lineWidth = 2;
+      c.save(); c.globalAlpha = Math.min(1, t * 1.4); c.strokeStyle = col; c.lineWidth = pr.w || 2;
       c.beginPath(); c.moveTo(...seg[0]); c.lineTo(...seg[1]); c.stroke(); c.restore();
       this.pathBoxes(seg);
       if (t >= 1 && pr.label) {
@@ -331,8 +375,8 @@ export class PlaneStepsWidget extends Base {
     }
     if (pr.k === 'right') {
       const [px, py] = this.toS(...pr.p), [ax] = this.toS(...pr.a), [, by] = this.toS(...pr.b);
-      const dx = Math.sign(ax - px) * 10, dy = Math.sign(by - py) * 10;
-      c.save(); c.globalAlpha = t; c.strokeStyle = K.muted; c.lineWidth = 1.2;
+      const m = pr.big ? 14 : 10, dx = Math.sign(ax - px) * m, dy = Math.sign(by - py) * m;
+      c.save(); c.globalAlpha = t; c.strokeStyle = pr.big ? K.text : K.muted; c.lineWidth = pr.big ? 1.8 : 1.2;
       c.beginPath(); c.moveTo(px + dx, py); c.lineTo(px + dx, py + dy); c.lineTo(px, py + dy); c.stroke(); c.restore();
       return;
     }
@@ -349,9 +393,10 @@ export class PlaneStepsWidget extends Base {
     if (pr.k === 'text') {
       if (t < 1) return;
       const [sx, sy] = this.toS(...pr.p);
-      this._labels.push({ t: pr.t, anchors: [[sx, sy]], prefs: [pr.at || 'u', 'u', 'd', 'r', 'l'], col, pri: 1, size: 12, gap: 10 });
+      this._labels.push({ t: pr.t, anchors: [[sx, sy]], prefs: pr.fixed ? ['c', 'u', 'd'] : [pr.at || 'u', 'u', 'd', 'r', 'l'], col, pri: pr.fixed ? 0.5 : 1, size: pr.size || 12, bold: pr.bold, bg: pr.bg ?? pr.fixed, gap: pr.at === 'c' ? 0 : 10 });
       return;
     }
+    if (pr.k === 'poly') { this.poly(pr, t, col); return; }
     // hop (arc), arrow, seg
     const [x1, y1] = this.toS(...pr.a), [x2, y2] = this.toS(...pr.b), len = Math.hypot(x2 - x1, y2 - y1);
     if (len < 0.5) return;
@@ -387,7 +432,40 @@ export class PlaneStepsWidget extends Base {
     } else {
       const mid = [(x1 + x2) / 2, (y1 + y2) / 2];
       const prefs = horiz ? ['u', 'd'] : Math.abs(x2 - x1) < 0.5 ? ['r', 'l'] : ((x2 - x1) * (y2 - y1) < 0 ? ['ul', 'dr'] : ['dr', 'ul']);
-      this._labels.push({ t: pr.label, anchors: [mid], prefs: [...prefs, 'u', 'd', 'r', 'l'], col, pri: 1, size: 12, gap: 6 });
+      this._labels.push({ t: pr.label, anchors: [mid], prefs: [...prefs, 'u', 'd', 'r', 'l'], col, pri: 1, size: 12, gap: 6, bg: pr.bg });
+    }
+  }
+
+  /* a filled polygon: fades in, or slides in from pr.from (an offset in plot units); cells = unit grid inside;
+     its label rides along at the centre */
+  poly(pr, t, col) {
+    const c = this.ctx, v = this.v;
+    const e = pr.from ? t * t * (3 - 2 * t) : 1, alpha = pr.from ? 1 : Math.min(1, t * 1.4);
+    const dx = pr.from ? pr.from[0] * (1 - e) : 0, dy = pr.from ? pr.from[1] * (1 - e) : 0;
+    const pts = pr.pts.map(([x, y]) => this.toS(x + dx, y + dy));
+    c.save();
+    c.beginPath(); c.rect(v.L, v.T, v.R - v.L, v.B - v.T); c.clip();
+    const path = () => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
+    if (pr.fill) { path(); c.globalAlpha = alpha * pr.fill; c.fillStyle = col; c.fill(); }
+    if (pr.cells) {
+      // unit grid: lines parallel to v at every whole unit along u, and parallel to u along v
+      const { o, u, v: w } = pr.cells, Lu = Math.hypot(...u), Lw = Math.hypot(...w);
+      c.globalAlpha = alpha * 0.55; c.strokeStyle = col; c.lineWidth = 1; c.beginPath();
+      for (const [dir, len, other] of [[u, Lu, w], [w, Lw, u]]) {
+        for (let k = 1; k < len - 1e-9; k++) {
+          const [ax, ay] = this.toS(o[0] + dir[0] * k / len + dx, o[1] + dir[1] * k / len + dy);
+          const [bx, by] = this.toS(o[0] + dir[0] * k / len + other[0] + dx, o[1] + dir[1] * k / len + other[1] + dy);
+          c.moveTo(ax, ay); c.lineTo(bx, by);
+        }
+      }
+      c.stroke();
+    }
+    if (pr.stroke) { path(); c.globalAlpha = alpha; c.strokeStyle = col; c.lineWidth = pr.stroke === true ? 2 : pr.stroke; if (pr.dash) c.setLineDash([5, 4]); c.stroke(); }
+    c.restore();
+    if (pr.stroke && !pr.nob) this.pathBoxes([...pts, pts[0]]);
+    if (pr.label && (t >= 1 || pr.from)) {
+      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      this._labels.push({ t: pr.label, anchors: [[cx, cy]], prefs: ['c'], col, pri: 0.5, size: pr.lsize || 13, bold: true, bg: true, gap: 0 });
     }
   }
 
@@ -409,12 +487,12 @@ export class PlaneStepsWidget extends Base {
   placeLabels() {
     const c = this.ctx, W = this.W, H = this.H, boxes = this._boxes;
     const v = this.v, [ox, oy] = this.toS(0, 0);
-    boxes.push({ x: v.L, y: oy - 1.5, w: v.R - v.L, h: 3, path: true }, { x: ox - 1.5, y: v.T, w: 3, h: v.B - v.T, path: true });
+    if (this.plan.axes !== false) boxes.push({ x: v.L, y: oy - 1.5, w: v.R - v.L, h: 3, path: true }, { x: ox - 1.5, y: v.T, w: 3, h: v.B - v.T, path: true });
     const over = (r, b) => Math.max(0, Math.min(r.x + r.w, b.x + b.w) - Math.max(r.x, b.x)) * Math.max(0, Math.min(r.y + r.h, b.y + b.h) - Math.max(r.y, b.y));
     const cost = r => boxes.reduce((s, b) => s + (((b.soft || b.path) && r.pri >= 3) ? 0 : over(r, b) * (b.path ? 0.5 : 1)), 0);
     const inside = r => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= TOP - 2 && r.y + r.h <= H - 2;
     for (const l of this._labels.sort((a, b) => a.pri - b.pri)) {
-      c.font = `${l.size}px ${MONO}`;
+      c.font = `${l.bold ? '600 ' : ''}${l.size}px ${MONO}`;
       const w = c.measureText(l.t).width + 6, h = l.size + 5, g = l.gap || 0;
       const off = { c: [0, 0], u: [0, -(h / 2 + g)], d: [0, h / 2 + g], r: [w / 2 + g, 0], l: [-(w / 2 + g), 0],
         ur: [w / 2 + g * 0.75, -(h / 2 + g * 0.75)], ul: [-(w / 2 + g * 0.75), -(h / 2 + g * 0.75)], dr: [w / 2 + g * 0.75, h / 2 + g * 0.75], dl: [-(w / 2 + g * 0.75), h / 2 + g * 0.75] };
@@ -433,6 +511,7 @@ export class PlaneStepsWidget extends Base {
       boxes.push(best);
       const x = best.x + w / 2, y = best.y + h / 2;
       c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+      if (l.bg) { c.fillStyle = this.pal.halo; c.beginPath(); if (c.roundRect) c.roundRect(best.x - 2, best.y, w + 4, h, 5); else c.rect(best.x - 2, best.y, w + 4, h); c.fill(); } // a pill, so grid lines don't cross the text
       c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = this.pal.halo;
       c.strokeText(l.t, x, y); c.fillStyle = l.col; c.fillText(l.t, x, y); c.restore();
     }

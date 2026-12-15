@@ -348,6 +348,26 @@ p.m, div.m { max-width: 100%; overflow-x: auto; }
 .blk-callout.ai { border-left-color: var(--accent); }
 .blk-callout.ai .lbl { color: var(--accent); }
 
+/* deep dive: a click-to-open panel (<details class="blk-deep">, js/lesson/deepdive.js animates it) */
+.blk-deep { border: 1px solid var(--line2); border-radius: var(--radius); background: var(--panel); }
+.blk-deep > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; padding: 16px 20px; border-radius: var(--radius); }
+.blk-deep > summary::-webkit-details-marker { display: none; }
+.blk-deep > summary:focus-visible { outline-offset: -2px; }
+.deep-lbl { grid-column: 1; font: 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.deep-title { grid-column: 1; font-size: 18px; font-weight: 600; color: var(--strong); line-height: 1.35; margin-top: 2px; }
+.deep-teaser { grid-column: 1; color: var(--muted); font-size: 14.5px; margin-top: 4px; }
+.deep-hint { grid-column: 2; grid-row: 1 / span 3; display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--accent); border: 1px solid var(--accent-line); border-radius: 999px; padding: 6px 10px 6px 14px; white-space: nowrap; }
+.deep-hint svg { transition: transform .28s ease; }
+.blk-deep > summary:hover .deep-hint { background: var(--accent-soft); }
+.deep-close, .blk-deep[open]:not(.closing) .deep-open { display: none; }
+.blk-deep[open]:not(.closing) .deep-close { display: inline; }
+.blk-deep[open]:not(.closing) .deep-hint svg { transform: rotate(180deg); }
+.deep-body { padding: 2px 20px 24px; border-top: 1px solid var(--line); }
+.blk-deep.is-animating .deep-body { overflow: hidden; }
+.deep-body > .blk:first-child { margin-top: 20px; }
+.deep-body .blk-widget { max-width: 100%; }
+.deep-body .blk-math { background: var(--bg); }
+
 /* activities (practice + quiz) */
 .blk-activity { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px 20px; }
 .blk-activity.is-done { border-color: rgba(74, 222, 128, .28); }
@@ -530,6 +550,11 @@ table.mat tr.hl td { background: rgba(122, 162, 247, .13); }
   .formula { font-size: 19px; }
   .blk-math { padding: 18px 14px 10px; }
   .blk-activity { padding: 16px 14px; }
+  .blk-deep > summary { padding: 14px 14px; column-gap: 10px; }
+  .deep-title { font-size: 16.5px; }
+  .deep-hint { padding: 6px 8px; }
+  .deep-hint > span { display: none !important; }
+  .deep-body { padding: 2px 12px 18px; }
   .ex-level { margin-left: 0; width: 100%; }
   .track-head { flex-wrap: wrap; row-gap: 2px; }
   /* long inline formulas wrap cleanly on narrow screens instead of widening the page or clipping mid-equation */

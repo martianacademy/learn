@@ -121,7 +121,7 @@ export function lessonOutline(lesson) {
 }
 
 /* "On this page" entries for a lesson, in block order: the idea headings (level 1), each practice set (level 2, under the
-   heading before it), the quiz and the closing Summary note (level 1). → { toc: [{ id, html, level }], blockIds: { blockIndex: id } }.
+   heading before it), each deep dive (level 2, by its title), the quiz and the closing Summary note (level 1). → { toc: [{ id, html, level }], blockIds: { blockIndex: id } }.
    practiceTitle(block) names a practice set (the build passes the generator title). blockIds go on the practice / quiz / summary sections (lessonBlocksHTML opts.blockIds) so the links have targets. */
 export function lessonAnchors(lesson, outline = lessonOutline(lesson), practiceTitle = b => b.title || '') {
   const used = new Set([...outline.map(o => o.id), ...RESERVED_IDS]);
@@ -138,6 +138,9 @@ export function lessonAnchors(lesson, outline = lessonOutline(lesson), practiceT
     } else if (b.type === 'quiz') {
       blockIds[i] = uniq('quiz');
       toc.push({ id: blockIds[i], html: esc(b.title || 'Quiz'), level: 1 });
+    } else if (b.type === 'deepdive') {
+      blockIds[i] = uniq(`deep-${slugify(b.title || 'deep dive')}`);
+      toc.push({ id: blockIds[i], html: esc(b.title || 'Deep dive'), level: 2 });
     } else if (b.type === 'note' && /^(summary|recap)$/i.test(b.title || '')) {
       blockIds[i] = uniq(slugify(b.title));
       toc.push({ id: blockIds[i], html: esc(b.title), level: 1 });
@@ -152,14 +155,29 @@ export function lessonAnchors(lesson, outline = lessonOutline(lesson), practiceT
      type and (optional) the generator's module file name in js/practice/generators/ so the page can import only it.
    opts.widgetSrc(name) → [file, exportName] | null: the module in js/widgets/ that defines the widget (same purpose).
    opts.outline: lessonOutline(lesson) → the idea headings (<h2> in text blocks) get these ids, for the outline links. */
+/* block types allowed inside a deep dive (activities stay at the top level: lesson completion counts them by index) */
+const DEEP_OK = new Set(['text', 'math', 'widget', 'ai', 'note', 'code']);
+
 export function lessonBlocksHTML(lesson, opts = {}) {
   let h2 = 0;
   const withIds = html => (opts.outline ? html.replace(/<h2>/g, () => { const o = opts.outline[h2++]; return o ? `<h2 id="${o.id}">` : '<h2>'; }) : html);
   const idAttr = i => (opts.blockIds?.[i] ? ` id="${opts.blockIds[i]}"` : '');
-  return lesson.blocks.map((b, i) => {
+  /* one block → HTML. inDeep: the block sits inside a deep dive (no ids, no outline headings) */
+  const one = (b, i, inDeep = false) => {
+    if (inDeep && !DEEP_OK.has(b.type)) throw new Error(`lesson ${lesson.id}: a "${b.type}" block can't go inside a deepdive (allowed: ${[...DEEP_OK].join(', ')})`);
+    if (inDeep && b.type === 'text' && /<h2[\s>]/.test(b.html)) throw new Error(`lesson ${lesson.id}: use <h3>, not <h2>, inside a deepdive`);
     switch (b.type) {
       case 'text':
-        return `<div class="blk blk-text col">${withIds(b.html)}</div>`;
+        return `<div class="blk blk-text col">${inDeep ? b.html : withIds(b.html)}</div>`;
+      case 'deepdive': {
+        /* a click-to-open panel ("Why does … work?"): native <details>, so it opens without JavaScript; js/lesson/deepdive.js
+           adds the slide animation and makes widgets inside size themselves on open */
+        if (inDeep) throw new Error(`lesson ${lesson.id}: deepdive blocks can't be nested`);
+        if (!b.blocks?.length) throw new Error(`lesson ${lesson.id}: deepdive "${b.title}" has no blocks`);
+        return `<details class="blk blk-deep wide"${idAttr(i)}${b.open ? ' open' : ''}>
+          <summary class="deep-sum"><span class="deep-lbl">${esc(b.label || 'Deep dive')}</span><span class="deep-title">${esc(b.title || 'Deep dive')}</span>${b.teaser ? `<span class="deep-teaser">${b.teaser}</span>` : ''}<span class="deep-hint" aria-hidden="true"><span class="deep-open">Open</span><span class="deep-close">Close</span><svg viewBox="0 0 16 16" width="16" height="16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
+          <div class="deep-body">${b.blocks.map((c, k) => one(c, `${i}-${k}`, true)).join('\n')}</div></details>`;
+      }
       case 'math':
         return `<div class="blk blk-math col">
           <div class="formula">${b.formula}</div>
@@ -205,5 +223,9 @@ export function lessonBlocksHTML(lesson, opts = {}) {
       default:
         throw new Error(`lesson ${lesson.id}: unknown block type "${b.type}"`);
     }
-  }).join('\n');
+  };
+  return lesson.blocks.map((b, i) => one(b, i)).join('\n');
 }
+
+/* every block of a lesson, including the ones inside deep dives (for "does this lesson use widgets / code?") */
+export const allBlocks = lesson => lesson.blocks.flatMap(b => (b.type === 'deepdive' ? [b, ...(b.blocks || [])] : [b]));

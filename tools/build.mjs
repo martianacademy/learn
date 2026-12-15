@@ -438,7 +438,7 @@ for (const l of READY) {
   };
   const outline = M.lessonOutline(mod);
   const anchors = M.lessonAnchors(mod, outline, b => b.title || byId[b.generator]?.title || '');
-  const lessonCSS = [mod.blocks.some(b => b.type === 'code') && 'js/code/codecell.css', mod.blocks.some(b => b.type === 'widget') && 'js/widgets/widgets.css'].filter(Boolean);
+  const lessonCSS = [M.allBlocks(mod).some(b => b.type === 'code') && 'js/code/codecell.css', M.allBlocks(mod).some(b => b.type === 'widget') && 'js/widgets/widgets.css'].filter(Boolean);
   const body = `<article class="lesson" data-lesson-id="${l.id}">
 <div class="lesson-progress" aria-hidden="true"><div class="bar"></div></div>
 <header class="lesson-head col">

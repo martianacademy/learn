@@ -7,6 +7,7 @@
                        (plus practice/exercise.js), else practice/engine.js + the full generator registry
    [data-code-cell]  → mountCodeCell(el, { code: <pre> text, title, check })
    [data-quiz]       → answer buttons (answer index in .quiz-q[data-answer])
+   details.blk-deep  → deep-dive panels (js/lesson/deepdive.js); widgets inside mount at page load like the others
 
    Practice and quiz blocks are "activities" (data-block = index of the block in the lesson file, the key the
    progress store uses). When every activity is finished the lesson is marked complete automatically; the learner
@@ -14,6 +15,7 @@
 import { $, $$, runAll } from '../core/dom.js';
 import { esc } from '../core/format.js';
 import { progress } from '../core/store.js';
+import { wireDeepDives } from './deepdive.js';
 
 function blockError(host, what, e) {
   console.error(`${what} failed:`, e);
@@ -95,7 +97,7 @@ function wireQuiz(section, onDone) {
 
 export async function hydrateLesson(page) {
   const lessonId = page.dataset.lessonId;
-  const cleanups = [];
+  const cleanups = [wireDeepDives(page)]; // deep-dive panels: slide animation, open from #links
   const activities = $$('[data-block]', page).map(n => Number(n.dataset.block));
   const done = progress.blocksDone(lessonId);
   progress.visitLesson(lessonId);

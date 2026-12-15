@@ -304,5 +304,99 @@ function subst(texts) {
 }
 // ===== end plane-steps =====
 
+// ===== lesson 1.2 visuals: Pythagoras squares, the rearrangement proof, quadrants, pair order (planeops.js) =====
+{
+  const P = await import('../js/widgets/lib/planeops.js');
+  const q = x => P.ptxt(x, x).slice(1).split(',')[0]; // exact text of a Q, like "9", "2.25", "−3"
+  const shoelace = pts => Math.abs(pts.reduce((s, [x, y], i) => { const [u, v] = pts[(i + 1) % pts.length]; return s + x * v - u * y; }, 0)) / 2;
+  const num0 = t => (t.includes('/') ? Number(t.split('/')[0]) / Number(t.split('/')[1]) : Number(t));
+  const inPoly = (pts, [x, y]) => { // even-odd rule (sample points are never on an edge)
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, yi] = pts[i], [xj, yj] = pts[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  // exact areas for the named cases
+  const cases = [['3', '4', '9', '16', '25', '5'], ['5', '12', '25', '144', '169', '13'], ['1', '1', '1', '1', '2', null], ['1.5', '2', '2.25', '4', '6.25', '2.5'],
+    ['0.5', '1.2', '0.25', '1.44', '1.69', '1.3'], ['2', '3', '4', '9', '13', null], ['2/3', '1', '4/9', '1', '13/9', null]];
+  for (const [a, b, a2, b2, c2, c] of cases) {
+    const r = P.pythagoras(a, b);
+    check(`Pythagoras ${a}, ${b}: a² = ${a2}, b² = ${b2}, c² = ${c2}, c = ${c ?? r.c.text}`, q(r.a2) === a2 && q(r.b2) === b2 && q(r.c2) === c2
+      && (c ? r.c.exact && q(r.c.exact) === c : !r.c.exact) && close(r.c.approx, Math.hypot(num0(a), num0(b))), `${q(r.c2)}, c ${r.c.text} ≈ ${r.c.approx.toFixed(6)}`);
+  }
+  const r11 = P.pythagoras('1', '1');
+  check('1-1-√2: c = √2 ≈ 1.414 (lesson caption)', r11.c.text === '√2' && r11.c.approx.toFixed(3) === '1.414', r11.c.text);
+  check('lesson caption: (0, 0)–(2, 3) is √13 ≈ 3.606', P.pythagoras('2', '3').c.text === '√13' && P.pythagoras('2', '3').c.approx.toFixed(3) === '3.606', P.pythagoras('2', '3').c.approx.toFixed(4));
+  // the drawn squares: row strips (shoelace) add up to a², b², c²; the tilted square's area is c²
+  for (const [a, b] of [['3', '4'], ['5', '12'], ['1.5', '2'], ['1', '1'], ['6', '8']]) {
+    const p = P.planPythagoras(a, b), r = P.pythagoras(a, b);
+    const rows = c => p.steps.filter(s => s.dur === 'row').flatMap(s => s.prims).filter(x => x.k === 'poly' && x.c === c).reduce((s, x) => s + shoelace(x.pts), 0);
+    const sq = id => shoelace(p.steps.flatMap(s => s.prims).find(x => x.id === id).pts);
+    const cWhole = r.c.exact && r.c.exact.d === 1n;
+    check(`planPythagoras ${a}, ${b}: rows fill a² and b²${cWhole ? ' and c²' : ''}; squares drawn with areas a², b², c²`,
+      close(rows('hop'), r.a2.toNumber()) && close(rows('amber'), r.b2.toNumber()) && (!cWhole || close(rows('land'), r.c2.toNumber()))
+      && close(sq('sq-a'), r.a2.toNumber()) && close(sq('sq-b'), r.b2.toNumber()) && close(sq('sq-c'), r.c2.toNumber()) && p.steps.length <= 80,
+      `rows ${rows('hop')} + ${rows('amber')}${cWhole ? ` = ${rows('land')}` : ''}, tilted square ${sq('sq-c').toFixed(6)}, ${p.steps.length} steps`);
+  }
+  check('3-4-5 plan: 3 + 4 + 5 counted rows, ends with c = √25 = 5', P.planPythagoras('3', '4').steps.filter(s => s.dur === 'row').length === 12
+    && P.planPythagoras('3', '4').steps.at(-1).say.startsWith('Square root: c² = 25, so c = √25 = 5'), P.planPythagoras('3', '4').answer);
+  // the rearrangement: (a + b)² − 4·(ab/2) = c² = a² + b², exactly, for many pairs
+  let allEq = true, n = 0;
+  for (const a of ['1', '2', '3', '0.5', '1.5', '2/3', '7', '12']) for (const b of ['1', '4', '5', '2.5', '3/4', '12']) {
+    const A = P.rearrangeAreas(a, b), r = P.pythagoras(a, b); n++;
+    if (q(A.gap) !== q(r.c2) || q(A.a2b2) !== q(r.c2)) allEq = false;
+  }
+  check(`(a + b)² − 4·(ab/2) = a² + b² = c² exactly for ${n} pairs (integers, decimals, fractions)`, allEq, `${n} pairs`);
+  const A34 = P.rearrangeAreas('3', '4');
+  check('proof numbers in the lesson: 7 × 7 = 49, triangle 6, 4 × 6 = 24, 49 − 24 = 25 = 9 + 16', q(A34.s) === '7' && q(A34.big) === '49' && q(A34.tri) === '6' && q(A34.four) === '24' && q(A34.gap) === '25' && q(A34.a2b2) === '25', 'ok');
+  // geometry of both pictures: every point of the big square is covered exactly once (triangles + empty space)
+  for (const [a, b] of [['3', '4'], ['1', '1'], ['1.5', '5'], ['5', '2']]) {
+    const p = P.planPyProof(a, b), S = num0(a) + num0(b);
+    const prims = p.steps.flatMap(s => s.prims);
+    const last = id => prims.filter(x => x.id === id).at(-1), first = id => prims.find(x => x.id === id);
+    const pic1 = [1, 2, 3, 4].map(k => first(`t${k}`).pts).concat([first('gap').pts]);
+    const sq2 = p.steps.at(-2).prims.filter(x => x.k === 'poly').map(x => x.pts);
+    const pic2 = [1, 2, 3, 4].map(k => last(`t${k}`).pts).concat(sq2);
+    let bad1 = 0, bad2 = 0, rng = 12345;
+    const rand = () => ((rng = (rng * 1103515245 + 12345) % 2147483648) / 2147483648);
+    for (let i = 0; i < 4000; i++) {
+      const pt = [rand() * S, rand() * S];
+      if (pic1.filter(poly => inPoly(poly, pt)).length !== 1) bad1++;
+      if (pic2.filter(poly => inPoly(poly, pt)).length !== 1) bad2++;
+    }
+    // each slide is a pure move (same shape, same area); the 'from' offset brings it back to picture 1
+    const slidesOK = [1, 3, 4].every(k => { const L = last(`t${k}`), F = first(`t${k}`); return L.from && L.pts.every(([x, y], j) => close(x + L.from[0], F.pts[j][0]) && close(y + L.from[1], F.pts[j][1])); });
+    const r = P.pythagoras(a, b);
+    check(`planPyProof ${a}, ${b}: both pictures tile the ${S} × ${S} square (4000 samples), slides are moves, empty space c² = a² + b² = ${q(r.c2)}`,
+      bad1 === 0 && bad2 === 0 && slidesOK && close(shoelace(first('gap').pts), r.c2.toNumber()) && close(sq2.reduce((s, x) => s + shoelace(x), 0), r.c2.toNumber()),
+      `misses ${bad1}/${bad2}, gap ${shoelace(first('gap').pts).toFixed(6)}`);
+  }
+  check('“only for right triangles”: sides 3, 4, 6 make a triangle (3 + 4 > 6) but 3² + 4² = 25 ≠ 36 = 6²', 3 + 4 > 6 && 9 + 16 === 25 && 25 !== 36, '25 vs 36');
+  // quadrants: classification from the signs, axis points are in no quadrant
+  const cls = [['3', '2', 1, ''], ['-2', '4', 2, ''], ['-3', '-1', 3, ''], ['2', '-3', 4, ''], ['-3', '-4', 3, ''], ['0', '-4', 0, 'y'], ['5', '0', 0, 'x'], ['0', '0', 0, 'origin'],
+    ['-0.5', '0.25', 2, ''], ['1/3', '-2/3', 4, ''], ['0', '7', 0, 'y'], ['-6', '0', 0, 'x']];
+  const got = cls.map(([x, y]) => { const c = P.classifyPoint(x, y); return `${c.q}${c.axis}`; });
+  check(`classifyPoint: ${cls.length} points (4 table examples, quiz (−3, −4), 5 on an axis, fractions)`, got.join() === cls.map(([, , qd, ax]) => `${qd}${ax}`).join(), got.join(' '));
+  const lit = p => { const f = p.steps.at(-1).prims; return { strong: f.filter(x => x.k === 'poly' && x.fill === 0.3).map(x => x.id).join(), axes: f.filter(x => x.k === 'line' && x.c === 'land').map(x => x.id).join() }; };
+  const qa = P.planQuadrants('(-2, 4)'), qb = P.planQuadrants('(0, −4)'), qc = P.planQuadrants('(5, 0)'), qo = P.planQuadrants('(0, 0)');
+  check('planQuadrants: (−2, 4) lights quadrant II only; (0, −4) lights the y-axis, (5, 0) the x-axis, (0, 0) both; no quadrant then',
+    lit(qa).strong === 'q2' && lit(qa).axes === '' && lit(qb).strong === '' && lit(qb).axes === 'ax-y' && lit(qc).axes === 'ax-x' && lit(qo).axes === 'ax-x,ax-y'
+    && qb.answer === '(0, −4): on the y-axis, no quadrant' && qa.answer === '(−2, 4): quadrant II (−, +)', `${qa.answer} · ${qb.answer} · ${qc.answer} · ${qo.answer}`);
+  check('planQuadrants view grows for far points: (9, −2) → view ±10', P.planQuadrants('(9, -2)').view.join() === '-10,10,-10,10' && P.planQuadrants('(1, 1)').view.join() === '-6,6,-6,6', P.planQuadrants('(9, -2)').view.join());
+  // the order of a pair
+  const sw = P.planSwap('(3, 2)'), s2 = P.planSwap('(2, 2)'), s3 = P.planSwap('(-2, 4)');
+  const lands = p => p.steps.flatMap(s => s.prims).filter(x => x.k === 'dot' && x.big).map(x => x.p.join(',')).join(' ');
+  check('planSwap: (3, 2) and (2, 3) are different landings; (2, 2) swaps to itself; (−2, 4) ↔ (4, −2)', sw.answer === '(3, 2) ≠ (2, 3)' && lands(sw) === '3,2 2,3'
+    && s2.same && s2.answer === '(2, 2) = (2, 2): the same point' && lands(s3) === '-2,4 4,-2' && P.classifyPoint('4', '-2').q === 4, `${lands(sw)} · ${s2.answer} · ${lands(s3)}`);
+  // friendly errors
+  const bad = [() => P.planPythagoras('0', '3'), () => P.planPythagoras('-3', '4'), () => P.planPythagoras('13', '1'), () => P.planPythagoras('abc', '4'), () => P.planPyProof('3', ''),
+    () => P.planQuadrants('(0 4'), () => P.planQuadrants('(25, 1)'), () => P.planSwap('3, x')];
+  const msgs = bad.map(f => { try { f(); return 'NO ERROR'; } catch (e) { return e.message; } });
+  check(`${bad.length} bad inputs → friendly error messages`, msgs.every(m => m !== 'NO ERROR' && m.length > 15 && !/undefined|NaN|TypeError|Cannot read/.test(m)), msgs.join(' | '));
+}
+// ===== end lesson 1.2 visuals =====
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
