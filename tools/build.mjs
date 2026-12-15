@@ -15,6 +15,7 @@
    content/paths.js): /llm-xray/ /tokenizer-playground/ /llm-sampling-playground/ /logit-lens/ /glossary/ /<path slug>/.
    Interactive parts are placeholders with data-* config and a static fallback; js/app.js mounts them.
    Output is deterministic: the same sources give byte-identical files (sitemap lastmod comes from git, else mtime). */
+import { INDEXNOW_KEY } from './indexnow-key.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -655,6 +656,8 @@ fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="U
 ${indexable.map(p => `  <url><loc>${abs(p.urlPath)}</loc><lastmod>${lastmod[p.urlPath]}</lastmod></url>`).join('\n')}
 </urlset>
 `);
+/* IndexNow key file (tools/indexnow.mjs pings Bing & co. after each deploy) */
+fs.writeFileSync(path.join(OUT, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
 fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${abs('sitemap.xml')}\n`);
 
 console.log(`built ${pages.length} pages (${indexable.length} indexable) → ${path.relative(process.cwd(), OUT) || OUT}  base=${BASE}  site=${SITE}`);
