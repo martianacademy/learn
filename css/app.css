@@ -8,7 +8,7 @@
   --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
   --radius: 12px;
   /* text shades between --text and --muted (body copy, ledes) and for bold */
-  --strong: #f2f4f7; --text2: var(--text2); --text3: var(--text3);
+  --strong: #f2f4f7; --text2: #d3d7de; --text3: #c4c9d1;
   /* layout (shell only) */
   --navh: 56px; --side: 264px; --toc: 212px; --col: 740px; --wide: 1040px; --px: 32px;
   --accent-line: rgba(122, 162, 247, .45);
@@ -31,7 +31,7 @@
 :root[data-theme="light"] :is(.widget-host, .tool-host, .playground-host, .code-host, .sandbox-host) {
   --bg: #0a0b0d; --panel: #101216; --panel2: #161920; --line: #1f232a; --line2: #2a2f38;
   --text: #e7e9ee; --muted: #8a919c; --dim: #7c828d; --accent: #7aa2f7; --ok: #4ade80; --bad: #f87171; --warn: #fbbf24;
-  --strong: #f2f4f7; --text2: var(--text2); --text3: var(--text3);
+  --strong: #f2f4f7; --text2: #d3d7de; --text3: #c4c9d1;
   --accent-line: rgba(122, 162, 247, .45); --accent-soft: rgba(122, 162, 247, .08);
   color-scheme: dark; color: var(--text); border-radius: var(--radius);
 }
@@ -164,6 +164,10 @@ a.cl.done .tick::before { content: '✓'; }
 .site-foot a { color: var(--muted); }
 .site-foot a:hover { color: var(--text); }
 .foot-note { max-width: var(--wide); margin: 24px auto 0; color: var(--dim); font-size: 12.5px; }
+.pre-start { border-left: 2px solid var(--accent); padding: 2px 0 2px 14px; margin: 0 0 20px; color: var(--text3); font-size: 15px; }
+.hero .pre-start { margin: 22px 0 0; }
+.ctree-pre { margin: 0 0 6px; }
+.ctree-pre .cl { grid-template-columns: minmax(0, 1fr); font-weight: 600; color: var(--text); }
 .more { margin-top: 18px; font-size: 14.5px; color: var(--muted); }
 
 /* ---------------- page layout ---------------- */

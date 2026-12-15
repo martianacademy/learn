@@ -50,6 +50,7 @@ const { PATHS } = await imp('content/paths.js');
 const TP = await imp('tools/pages/tool-pages.mjs');
 const { buildGlossaryPage } = await imp('tools/pages/glossary.mjs');
 const { buildPathPages } = await imp('tools/pages/path-pages.mjs');
+const PF = await imp('tools/pages/preface.mjs');
 const { GENERATORS, SKILL_GROUPS, byId } = await imp('js/practice/generators/index.js');
 const { makeRng } = await imp('js/core/rng.js');
 const { esc } = await imp('js/core/format.js');
@@ -196,6 +197,7 @@ function topNavHTML(nav) {
 function courseTreeHTML(cur) {
   return `<nav class="ctree" id="course-tree" aria-label="Course">
   <div class="ctree-head"><a href="${href('course/')}">Course map</a><span class="ctree-prog" data-prog-count></span></div>
+  <div class="ctree-pre"><a class="cl${cur.preface ? ' current' : ''}" href="${href(PF.PREFACE_PATH)}"${cur.preface ? ' aria-current="page"' : ''}><span class="ct">${PF.PREFACE_LABEL}</span></a></div>
   ${COURSE.tracks.map(t => {
     const open = t.id === cur.track;
     const items = t.lessons.map(l => {
@@ -204,7 +206,7 @@ function courseTreeHTML(cur) {
       const here = l.id === cur.lesson;
       return `<li><a class="cl${here ? ' current' : ''}" href="${href(lessonPath(l))}" data-tree-lesson="${l.id}"${here ? ' aria-current="page"' : ''}>${inner}<span class="tick" aria-hidden="true"></span></a></li>`;
     }).join('');
-    const trackHere = open && !cur.lesson;
+    const trackHere = open && !cur.lesson && !cur.preface;
     return `<details class="ctrack"${open ? ' open' : ''}><summary><a href="${href(trackPath(t))}"${trackHere ? ' aria-current="page" class="current"' : ''}>${t.num}. ${esc(t.title)}</a></summary><ol>${items}</ol></details>`;
   }).join('\n  ')}
 </nav>`;
@@ -291,6 +293,8 @@ const pages = [];
 const lastmod = {}; // urlPath → YYYY-MM-DD
 
 const firstReady = READY[0];
+const PREFACE_MIN = PF.prefaceMinutes({ href, esc, COURSE, lessonPath });
+const prefaceLink = cls => `<p class="pre-start${cls ? ` ${cls}` : ''}">New here? <a href="${href(PF.PREFACE_PATH)}">Start with the preface</a>: what an LLM is, and why understanding one needs this math (${PREFACE_MIN} min read).</p>`;
 
 /* home */
 {
@@ -304,6 +308,7 @@ const firstReady = READY[0];
     <a class="btn primary lg" data-continue href="${href(lessonPath(firstReady))}">Start learning</a>
     <a class="btn lg" href="${href('course/')}">See the full course</a>
   </div>
+  ${prefaceLink('')}
 </section>
 <section class="col" aria-label="Your progress">${M.statRowHTML({ total: GENERATORS.length })}</section>
 ${genDataScript()}
@@ -345,6 +350,7 @@ const COURSE_DESC = `A free, interactive course that teaches linear algebra from
   const body = `<div class="page col">
 <h1 class="title">Course map: linear algebra for AI, from zero</h1>
 <p class="lede">${LESSONS.length} lessons in ${COURSE.tracks.length} tracks, from the number line to a tiny language model. ${READY.length} are ready now; the rest are on the way.</p>
+${prefaceLink('')}
 <nav class="jump" aria-label="Jump to a track">${COURSE.tracks.map(t => `<a class="chip" href="#track-${t.slug}">${t.num}. ${esc(t.title)}</a>`).join('')}</nav>
 ${COURSE.tracks.map(t => {
   const nReady = t.lessons.filter(l => l.status === 'ready').length;
@@ -407,6 +413,7 @@ for (const l of READY) {
   const nextReady = LESSONS.slice(idx + 1).find(x => x.status === 'ready');
   const pagerLink = (x, cls, label) => `<a class="pager-link ${cls}" href="${href(lessonPath(x))}"><span class="lbl">${label}</span><span>${esc(x.num)} ${esc(x.title)}</span></a>`;
   const pagerSide = (adj, readyOne, cls, word) => {
+    if (cls === 'prev' && l === LESSONS[0]) return `<a class="pager-link prev" href="${href(PF.PREFACE_PATH)}"><span class="lbl">${word}</span><span>${PF.PREFACE_LABEL}</span></a>`; // 1.1 ← the preface
     if (adj?.status === 'ready') return pagerLink(adj, cls, word);
     if (readyOne) return pagerLink(readyOne, cls, `${word} ready lesson`);
     if (adj) return `<div class="pager-link ${cls} planned"><span class="lbl">${word}</span><span>${esc(adj.num)} ${esc(adj.title)} <em>coming soon</em></span></div>`;
@@ -557,8 +564,8 @@ plot(xs, xs**2, label="y = x²")
 /* LLM tool pages, glossary, guided paths (tools/pages/*.mjs) */
 {
   const ctx = { layout, href, abs, esc, attrJSON: M.attrJSON, crumbsHTML, crumbsLD, ORG, M, BASE, lessonInfo, lessonPath, trackPath, isoMinutes,
-    WIDGET_SRC, fileDate, maxDate, existing, GLOSSARY, PATHS };
-  for (const r of [...TP.buildToolPages(ctx), buildGlossaryPage(ctx), ...buildPathPages(ctx)]) { pages.push(r.page); lastmod[r.urlPath] = r.lastmod; }
+    WIDGET_SRC, COURSE, fileDate, maxDate, existing, GLOSSARY, PATHS };
+  for (const r of [...TP.buildToolPages(ctx), buildGlossaryPage(ctx), ...buildPathPages(ctx), PF.buildPrefacePage(ctx)]) { pages.push(r.page); lastmod[r.urlPath] = r.lastmod; }
 }
 
 /* progress (noindex) */
