@@ -97,7 +97,7 @@ export function codeCellStaticHTML({ code, title = 'Python', check = '', height 
 /* plain text of an HTML fallback (for aria-label) */
 const plainText = html => String(html).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
-const RESERVED_IDS = new Set(['main', 'menu-btn', 'side-stats']);
+const RESERVED_IDS = new Set(['main', 'menu-btn', 'side-stats', 'site-nav', 'theme-btn', 'page-toc', 'course-tree', 'top-nav']);
 const slugify = html => plainText(html).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'part';
 
 /* the lesson's idea headings, in order: [{ id, html }] — <h2> without attributes inside text blocks (CONTENT_GUIDE:
@@ -117,7 +117,34 @@ export function lessonOutline(lesson) {
   return out;
 }
 
+/* "On this page" entries for a lesson, in block order: the idea headings (level 1), each practice set (level 2, under the
+   heading before it), the quiz and the closing Summary note (level 1). → { toc: [{ id, html, level }], blockIds: { blockIndex: id } }.
+   practiceTitle(block) names a practice set (the build passes the generator title). blockIds go on the practice / quiz / summary sections (lessonBlocksHTML opts.blockIds) so the links have targets. */
+export function lessonAnchors(lesson, outline = lessonOutline(lesson), practiceTitle = b => b.title || '') {
+  const used = new Set([...outline.map(o => o.id), ...RESERVED_IDS]);
+  const uniq = base => { let id = base, n = 1; while (used.has(id)) id = `${base}-${++n}`; used.add(id); return id; };
+  const toc = [], blockIds = {};
+  let h2 = 0;
+  lesson.blocks.forEach((b, i) => {
+    if (b.type === 'text') {
+      for (const _ of b.html.matchAll(/<h2>/g)) { const o = outline[h2++]; if (o) toc.push({ id: o.id, html: o.html, level: 1 }); }
+    } else if (b.type === 'practice') {
+      blockIds[i] = uniq(`practice-${slugify(b.generator)}`);
+      const t = practiceTitle(b);
+      toc.push({ id: blockIds[i], html: `Practice${t ? `: ${esc(t)}` : ''}`, level: 2 });
+    } else if (b.type === 'quiz') {
+      blockIds[i] = uniq('quiz');
+      toc.push({ id: blockIds[i], html: esc(b.title || 'Quiz'), level: 1 });
+    } else if (b.type === 'note' && /^(summary|recap)$/i.test(b.title || '')) {
+      blockIds[i] = uniq(slugify(b.title));
+      toc.push({ id: blockIds[i], html: esc(b.title), level: 1 });
+    }
+  });
+  return { toc, blockIds };
+}
+
 /* lesson body.
+   opts.blockIds: { blockIndex: id } from lessonAnchors → id attributes on practice / quiz / summary sections.
    opts.practice(block) → { title, sample, type, file } gives the generator title, one sample prompt (HTML), its answer
      type and (optional) the generator's module file name in js/practice/generators/ so the page can import only it.
    opts.widgetSrc(name) → [file, exportName] | null: the module in js/widgets/ that defines the widget (same purpose).
@@ -125,6 +152,7 @@ export function lessonOutline(lesson) {
 export function lessonBlocksHTML(lesson, opts = {}) {
   let h2 = 0;
   const withIds = html => (opts.outline ? html.replace(/<h2>/g, () => { const o = opts.outline[h2++]; return o ? `<h2 id="${o.id}">` : '<h2>'; }) : html);
+  const idAttr = i => (opts.blockIds?.[i] ? ` id="${opts.blockIds[i]}"` : '');
   return lesson.blocks.map((b, i) => {
     switch (b.type) {
       case 'text':
@@ -147,14 +175,14 @@ export function lessonBlocksHTML(lesson, opts = {}) {
       case 'ai':
         return `<aside class="blk blk-callout ai col"><div class="lbl">${esc(b.title || 'Why this matters in AI')}</div><div>${b.html}</div></aside>`;
       case 'note':
-        return `<aside class="blk blk-callout note col"><div class="lbl">${esc(b.title || 'Note')}</div><div>${b.html}</div></aside>`;
+        return `<aside class="blk blk-callout note col"${idAttr(i)}><div class="lbl">${esc(b.title || 'Note')}</div><div>${b.html}</div></aside>`;
       case 'code':
         return `<section class="blk blk-code wide">${b.intro ? `<div class="code-intro">${b.intro}</div>` : ''}
           ${codeCellStaticHTML({ code: b.code, title: b.title || 'Python', check: b.check || '', height: b.height || 0, autorun: !!b.autorun })}</section>`;
       case 'practice': {
         const p = opts.practice ? opts.practice(b) : { title: b.generator, sample: '' };
         const cfg = { generator: b.generator, count: b.count || 5, ...(b.level ? { level: b.level } : {}) };
-        return `<section class="blk blk-activity col" data-block="${i}">
+        return `<section class="blk blk-activity col"${idAttr(i)} data-block="${i}">
           <div class="act-head"><span class="lbl">Practice</span><h3 class="act-title">${esc(b.title || p.title)}</h3><span class="act-done">Done</span></div>
           ${b.intro ? `<p class="act-intro">${b.intro}</p>` : ''}
           <div class="ex-host" data-practice="${attrJSON(cfg)}"${p.file ? ` data-gen-file="${esc(p.file)}"` : ''} style="--ph:${practiceReserve(p.type)}px">
@@ -162,7 +190,7 @@ export function lessonBlocksHTML(lesson, opts = {}) {
             <p class="muted small">${cfg.count} auto-checked problems with hints and step-by-step solutions load here.</p></div></div></section>`;
       }
       case 'quiz':
-        return `<section class="blk blk-activity col" data-block="${i}" data-quiz>
+        return `<section class="blk blk-activity col"${idAttr(i)} data-block="${i}" data-quiz>
           <div class="act-head"><span class="lbl">Quiz</span><h3 class="act-title">${esc(b.title || 'Check your understanding')}</h3><span class="act-done">Done</span></div>
           <div class="quiz">${b.questions.map((q, qi) => `<div class="quiz-q" data-answer="${q.answer}">
             <div class="quiz-n">Question ${qi + 1} of ${b.questions.length}</div>
